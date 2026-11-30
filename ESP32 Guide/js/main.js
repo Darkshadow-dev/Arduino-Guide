@@ -409,91 +409,6 @@ wireOverlay.addEventListener("click",(e)=>{
   }
 
 });
-
-
-/*-------------- 3D model renderer--------------- */
-
-//const renderer = new THREE.WebGLRenderer({
-  //canvas: document.getElementById("uno3d"),
-  //antialias: true,
-  //alpha: true // <- this removes black background
-//});
-
-//renderer.setClearColor(0x000000, 0); // fully transparent
-//It all works <---------------------------------With out it! <-------------------
-/*--------------___ Feedback functiones ___---------------------*/
-
-function toggleCustomType(){
-  const sel = document.getElementById("type");
-  const custom = document.getElementById("customType");
-
-  if(sel.value === "custom"){
-    custom.style.display = "block";
-    custom.focus();
-  }else{
-    custom.style.display = "none";
-    custom.value = "";
-  }
-}
-        function sendMail(form) {
-            const name = document.getElementById("name").value;
-            const email = document.getElementById("email").value;
-            const subject = document.getElementById("subject").value;
-            const message = document.getElementById("message").value;
-            // Format mailto link
-            const mailtoLink = `mailto:guidecommunity.contacts@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-                "Name: " + name + "\n" +
-                "Email: " + email + "\n\n" +
-                "Message:\n" + message
-            )}`;
-
-            // Open user's email client
-            window.location.href = mailtoLink;
-        }
-function submitFeedback(){
-
-  const typeSelect = document.getElementById("type");
-  const customType = document.getElementById("customType");
-  const idea = document.getElementById("idea").value;
-  const user = document.getElementById("user").value || "Anonymous";
-
-  const finalType = 
-    typeSelect.value === "custom"
-    ? customType.value
-    : typeSelect.value;
-
-  const subject = "Arduino Guide Feedback: " + finalType;
-
-  const body =
-    "Type: " + finalType + "\n" +
-    "User: " + user + "\n\n" +
-    "Message:\n" + idea;
-
-  const mailtoLink =
-    `mailto:guidecommunity.contacts@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-  window.location.href = mailtoLink;
-}
-
-/*-------------------___ pdf download ___-------------------------------*/
-
-/* Go to Feedback.html for the script leave it there*/
-
-
-
-/*--------------------___ CLI download ___-----------------------------------*/
-function DownloadScript(){
-
-  const url = "https://github.com/user-attachments/files/28847876/Arduino-CLI-Help.py";
-
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "arduino_cli_installer.py";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
 /*-------------------___ Example copy function + download ___---------------------------*/
 
 function filterExamples(level){
@@ -784,6 +699,18 @@ const GUIDE_ACCOUNT_KEYS = [
     "userId",
     "arduino_name",
 
+    /* Main guide navigation */
+    "arduino-last-page",
+
+    /* Arduino Code Editor — compile state */
+    "arduino_compiled",
+    "arduino_compiled_code",
+    "arduino_compiled_name",
+    "arduino_compile_success",
+
+    /* Examples — newer selection state */
+    "arduinoGuide_examplesCategory",
+    "arduinoGuide_selectedExample",
     /* Quiz Hub / Code Challenge */
     "arduino-saved-projects",
     "arduino-code-progress"
@@ -1674,6 +1601,7 @@ window.addEventListener(
 
     }
 );
+
 
 
 

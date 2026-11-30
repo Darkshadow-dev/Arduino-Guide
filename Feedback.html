@@ -1415,90 +1415,132 @@
   </div>
 </section>
 
+<!-- Arduino Guide download page fragment: no html/head/body wrapper -->
+<section id="download-pdf" class="page" aria-labelledby="ag-download-title">
+  <div class="ag-download-shell">
 
-<section id="download-pdf" class="page">
 
-  <h2>Download for Offline Use</h2>
-  <p>Export the Arduino Guide for offline reading.</p>
+    <div class="ag-download-summary" aria-live="polite">
+      <div><strong id="ag-selected-count">0</strong><span> chapters selected</span></div>
+      <div><strong id="ag-estimated-note">A4 PDF</strong><span> · generated in your browser</span></div>
+    </div>
 
-  <hr>
+    <div class="ag-download-toolbar">
+      <div>
+        <h3>Choose guide content</h3>
+        <p>All available chapters are selected by default.</p>
+      </div>
+      <div class="ag-download-toolbar-actions">
+        <button type="button" class="ag-button ag-button-quiet" id="pdfSelectAll">Select all</button>
+        <button type="button" class="ag-button ag-button-quiet" id="pdfSelectNone">Clear</button>
+      </div>
+    </div>
 
-  <h3>Select pages</h3>
+    <div class="ag-download-groups" id="downloadList">
+      <div class="ag-download-group">
+        <h4>Arduino foundations</h4>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Guide.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Guide</strong><small>Start here · main guide</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Overview.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Overview</strong><small>Concepts and introduction</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Guide Extra.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Additional Guide</strong><small>Extra learning material</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Hardware.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Hardware</strong><small>Boards and components</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Uno.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Uno</strong><small>Board reference</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Extended.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Extended Arduino Guide</strong><small>More detailed explanations</small></span></label>
+      </div>
 
-  <div id="downloadList">
+      <div class="ag-download-group">
+        <h4>Tutorials and examples</h4>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Tutorial.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Basic Tutorials</strong><small>All 10 beginner tutorials</small></span></label>
+        <label class="ag-download-item ag-download-item-locked" id="pdfExtendedRow">
+          <input type="checkbox" id="pdfExtendedPage" value="Tutorials Extended.html" disabled>
+          <span class="ag-checkmark"></span>
+          <span class="ag-item-copy"><strong>Extended Tutorials</strong><small id="pdfExtendedStatus">Locked · complete all 10 basic tutorials</small></span>
+          <span class="ag-lock" aria-hidden="true">🔒</span>
+        </label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Hardware-Tutorial.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Hardware Tutorials</strong><small>Practical hardware lessons</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Examples.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Code Examples</strong><small>Examples discovered from the guide</small></span></label>
+      </div>
 
-    <label>
-      <input type="checkbox" checked value="Arduino%20Guide.html">
-      Arduino Guide — 1,861 KB
-    </label>
+      <div class="ag-download-group">
+        <h4>Reference and additional topics</h4>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Download.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino CLI Download</strong><small>Tools and setup information</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="ESP32 Basics.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>ESP32 Basics</strong><small>ESP32 learning material</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="hardwarevi-more.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Hardware Visual</strong><small>Visual hardware reference</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Important.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Important Information</strong><small>Useful notes and notices</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Talking.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Talking</strong><small>Additional guide content</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Quiz.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Quizzes</strong><small>Quiz questions and learning checks</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Testing.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Testing</strong><small>Testing and reference material</small></span></label>
+      </div>
+    </div>
 
-    <label>
-      <input type="checkbox" checked value="Examples.html">
-      Examples — 45.7 KB
-    </label>
+    <div class="ag-download-options">
+      <div>
+        <h3>PDF settings</h3>
+        <p>Designed for printing and reading on screen.</p>
+      </div>
+      <label class="ag-option">
+        <span>Paper size</span>
+        <select id="pdfPaperSize">
+          <option value="a4" selected>A4</option>
+          <option value="letter">US Letter</option>
+        </select>
+      </label>
+      <label class="ag-option">
+        <span>Layout</span>
+        <select id="pdfOrientation">
+          <option value="portrait" selected>Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </label>
+      <label class="ag-option">
+        <span>Image quality</span>
+        <select id="pdfQuality">
+          <option value="1.25">Balanced · smaller file</option>
+          <option value="1.6" selected>High · recommended</option>
+          <option value="2">Very high · larger file</option>
+        </select>
+      </label>
+    </div>
 
-    <label>
-      <input type="checkbox" checked value="Arduino%20Guide%20Extra.html">
-      Arduino Guide Extra — 1,737 KB
-    </label>
-
-    <label>
-      <input type="checkbox" checked value="Arduino%20Download.html">
-      More CLI Download — 105 KB
-    </label>
-
-    <label>
-      <input type="checkbox" checked value="Feedback.html">
-      Feedback — 1,448 KB
-    </label>
-
+    <div class="ag-download-run">
+      <div class="ag-download-progress-head">
+        <strong id="downloadStatus" role="status" aria-live="polite">Ready to create your PDF.</strong>
+        <span id="ag-progress-label">0%</span>
+      </div>
+      <progress id="downloadProgress" max="100" value="0">0%</progress>
+      <div class="ag-download-actions">
+        <button type="button" class="ag-button ag-button-primary" id="pdfStartButton">
+          <span aria-hidden="true">↓</span> Create PDF
+        </button>
+        <button type="button" class="ag-button ag-button-cancel" id="pdfCancelButton" disabled>Cancel</button>
+      </div>
+      <ul id="downloadErrors" class="ag-download-errors" aria-live="polite"></ul>
+      <p class="ag-download-footnote">
+        PDF generation happens in this browser. Keep this tab open until the download finishes.
+        Interactive editors, simulations, 3D canvases and the separate Community site are not exported.
+      </p>
+    </div>
   </div>
+</section>
 
-  <hr>
-
-  <h3>Export format</h3>
-
-  <div class="download-formats">
-
-    <label>
-      <input type="radio" name="exportFormat"
-             value="pdf" checked>
-      PDF — Images and formatted content
-    </label>
-
-    <label>
-      <input type="radio" name="exportFormat"
-             value="doc">
-      Word — Editable document
-    </label>
-
-    <label>
-      <input type="radio" name="exportFormat"
-             value="txt">
-      TXT — Plain text and code
-    </label>
-
+<section class="ag-extra-export" id="ag-extra-export" aria-labelledby="ag-extra-title">
+  <div class="ag-extra-heading">
+    <div>
+      <h2 id="ag-extra-title">Other export formats</h2>
+      <p>Export the chapters selected above as a Word document or a plain text file.</p>
+    </div>
   </div>
-
-  <hr>
-
-  <div class="download-actions">
-
-    <span id="downloadMsg">
-      Ready to export
-    </span>
-
-    <button
-      class="btn-action"
-      onclick="startDownload()"
-      id="dlBtn">
-
-      Download
-
-    </button>
-
+  <div class="ag-extra-actions">
+    <button type="button" class="ag-extra-button ag-extra-word" id="agExportDocx">▤ Export as Word (.docx)</button>
+    <button type="button" class="ag-extra-button ag-extra-txt" id="agExportTxt">≡ Export as TXT (.txt)</button>
   </div>
-
+  <div class="ag-extra-progress" id="agExtraExportProgress" hidden>
+    <div class="ag-extra-progress-top">
+      <span id="agExtraExportStatus" role="status" aria-live="polite">Preparing export…</span>
+      <span id="agExtraExportPercent">0%</span>
+    </div>
+    <div class="ag-extra-track"><div class="ag-extra-fill" id="agExtraExportBar"></div></div>
+  </div>
+  <p class="ag-extra-note">These exports use the chapter selections above. Extended Tutorials remain locked until all 10 basic tutorials are completed.</p>
 </section>
 
 
@@ -1519,1094 +1561,521 @@
 <script src="js/main.js" defer></script>
 
 <script>
+/*
+ * Arduino Guide PDF exporter
+ * Uses html2canvas + jsPDF. Libraries are loaded on demand if absent.
+ * Intended to be included by the existing Feedback.html page.
+ */
+"use strict";
 
-/* ============================================================
-   ARDUINO GUIDE — PDF EXPORTER
-   Full page export / Examples / Images / Code
-   ============================================================ */
+const ArduinoPDF = {
+  tutorialStorage: "arduinoTutorialProgress",
+  tutorialTotal: 10,
+  pageOpenDelay: 2000,
+  frameWidth: 1180,
+  pageTimeout: 35000,
+  running: false,
+  cancelled: false,
+  frame: null,
+  errors: [],
+  completed: [],
+  excludedPages: ["Feedback.html", "Arduino Community.html", "Arduino Code.html", "Code Blocks.html"],
+  skipSelectors: [
+    "nav", "header", "footer", ".navbar", ".sidebar", ".menu", ".navigation",
+    ".editor", ".code-editor", ".monaco-editor", ".ace_editor", ".simulator",
+    ".simulation", ".three-container", ".model-container", "model-viewer", "canvas",
+    "button", "input", "select", "textarea", "form", ".copy-button", ".run-button",
+    ".editor-toolbar", ".toolbar", ".controls", "[data-pdf-exclude]"
+  ],
 
-const PDF_EXPORT = {
+  el(id) { return document.getElementById(id); },
+  wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); },
 
-    files: [
-        "Arduino%20Guide.html",
-        "Examples.html",
-        "Arduino%20Guide%20Extra.html",
-        "Arduino%20Download.html",
-        "Feedback.html"
-    ],
+  getTutorialProgress() {
+    try {
+      const value = JSON.parse(localStorage.getItem(this.tutorialStorage) || "[]");
+      if (!Array.isArray(value)) return [];
+      return [...new Set(value.map(Number).filter(n =>
+        Number.isInteger(n) && n >= 1 && n <= this.tutorialTotal
+      ))];
+    } catch (error) {
+      console.warn("Tutorial progress could not be read:", error);
+      return [];
+    }
+  },
 
-    filename: "Arduino-Guide-Offline.pdf",
+  isExtendedUnlocked() {
+    const progress = this.getTutorialProgress();
+    return Array.from({ length: this.tutorialTotal }, (_, i) => i + 1)
+      .every(id => progress.includes(id));
+  },
 
-    width: 190,
-    height: 277,
-    margin: 10,
+  updateUnlock() {
+    const checkbox = this.el("pdfExtendedPage");
+    const row = this.el("pdfExtendedRow");
+    const status = this.el("pdfExtendedStatus");
+    if (!checkbox) return;
+    const count = this.getTutorialProgress().length;
+    const unlocked = this.isExtendedUnlocked();
+    checkbox.disabled = !unlocked;
+    if (!unlocked) checkbox.checked = false;
+    if (row) row.classList.toggle("ag-download-item-locked", !unlocked);
+    if (status) status.textContent = unlocked
+      ? "Unlocked · all 10 basic tutorials completed"
+      : `Locked · ${count}/10 basic tutorials completed`;
+  },
 
-    scale: 1.5,
+  selectedPages() {
+    const list = this.el("downloadList");
+    if (!list) return [];
+    return [...list.querySelectorAll('input[type="checkbox"]:checked')]
+      .filter(input => !input.disabled)
+      .map(input => input.value.trim())
+      .filter(file => file && !this.excludedPages.includes(file))
+      .filter(file => file !== "Tutorials Extended.html" || this.isExtendedUnlocked());
+  },
 
-    imageQuality: 0.92,
+  updateSelectionCount() {
+    const count = this.selectedPages().length;
+    const output = this.el("ag-selected-count");
+    if (output) output.textContent = String(count);
+  },
 
-    exampleGroups: [
+  status(message) {
+    const node = this.el("downloadStatus");
+    if (node) node.textContent = message;
+  },
 
-        {
-            title: "Basic",
-            examples: [
-                "blink",
-                "button",
-                "button-led",
-                "buzzer"
-            ]
-        },
+  progress(value, message) {
+    const bar = this.el("downloadProgress");
+    const label = this.el("ag-progress-label");
+    const percentage = Math.max(0, Math.min(100, Math.round(value)));
+    if (bar) bar.value = percentage;
+    if (label) label.textContent = `${percentage}%`;
+    if (message) this.status(message);
+  },
 
-        {
-            title: "Intermediate",
-            examples: [
-                "pwm",
-                "multi-led",
-                "analog",
-                "joystick",
-                "oled"
-            ]
-        },
+  reportError(message) {
+    this.errors.push(message);
+    const list = this.el("downloadErrors");
+    if (list) {
+      const item = document.createElement("li");
+      item.textContent = message;
+      list.appendChild(item);
+    }
+  },
 
-        {
-            title: "Advanced",
-            examples: [
-                "serial",
-                "timer",
-                "interrupts",
-                "eeprom",
-                "pwm-control"
-            ]
-        },
+  async loadScript(url, test) {
+    if (test()) return;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`Could not load PDF library: ${url}`));
+      document.head.appendChild(script);
+    });
+    if (!test()) throw new Error(`PDF library did not initialize: ${url}`);
+  },
 
-        {
-            title: "Voltage Monitor",
-            examples: [
-                "battery-monitor",
-                "usb-monitor",
-                "solar-monitor",
-                "power-supply-test",
-                "low-voltage-alert"
-            ]
-        },
-
-        {
-            title: "Test Circuits",
-            examples: [
-                "led-test",
-                "speaker-test",
-                "button-test",
-                "relay-test",
-                "sensor-test"
-            ]
-        }
-
-    ]
-
-};
-
-
-/* ============================================================
-   STATE
-   ============================================================ */
-
-let pdfExportRunning = false;
-
-
-/* ============================================================
-   HELPERS
-   ============================================================ */
-
-function pdfWait(ms) {
-
-    return new Promise(resolve =>
-        setTimeout(resolve, ms)
+  async ensureLibraries() {
+    await this.loadScript(
+      "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+      () => typeof window.html2canvas === "function"
     );
+    await this.loadScript(
+      "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+      () => !!(window.jspdf && window.jspdf.jsPDF)
+    );
+  },
 
-}
+  createFrame() {
+    this.removeFrame();
+    const frame = document.createElement("iframe");
+    Object.assign(frame.style, {
+      position: "fixed", left: "-12000px", top: "0",
+      width: `${this.frameWidth}px`, height: "1000px",
+      border: "0", visibility: "hidden"
+    });
+    frame.setAttribute("aria-hidden", "true");
+    frame.title = "Arduino Guide PDF renderer";
+    document.body.appendChild(frame);
+    this.frame = frame;
+    return frame;
+  },
 
+  removeFrame() {
+    if (this.frame) this.frame.remove();
+    this.frame = null;
+  },
 
-function pdfMessage(message) {
+  async openPage(file) {
+    const frame = this.createFrame();
+    await new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        reject(new Error(`Timed out opening ${file}`));
+      }, this.pageTimeout);
+      frame.onload = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      frame.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(new Error(`Failed to open ${file}`));
+      };
+      frame.src = encodeURI(file);
+    });
+    await this.wait(this.pageOpenDelay);
+    if (!frame.contentDocument) throw new Error(`Cannot access ${file}; pages must be same-origin.`);
+    return { frame, doc: frame.contentDocument, win: frame.contentWindow };
+  },
 
-    const element =
-        document.getElementById("downloadMsg");
+  async waitForImages(doc) {
+    const images = [...doc.images];
+    await Promise.all(images.map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise(resolve => {
+        const finish = () => resolve();
+        img.addEventListener("load", finish, { once: true });
+        img.addEventListener("error", finish, { once: true });
+        setTimeout(finish, 12000);
+      });
+    }));
+  },
 
-    if (element) {
-        element.textContent = message;
+  async prepareDocument(doc) {
+    try { if (doc.fonts && doc.fonts.ready) await doc.fonts.ready; } catch (_) {}
+    doc.querySelectorAll("details").forEach(node => { node.open = true; });
+    const pageSections = [...doc.querySelectorAll(".page")];
+    let roots;
+    if (pageSections.length) {
+      roots = pageSections.filter(section =>
+        section.id !== "notfound" && section.id !== "download-pdf"
+      );
+      roots.forEach(section => {
+        section.hidden = false;
+        Object.assign(section.style, {
+          display: "block", visibility: "visible", opacity: "1",
+          position: "relative", height: "auto", maxHeight: "none", overflow: "visible"
+        });
+      });
+    } else {
+      roots = [doc.body];
     }
 
-}
+    // Keep meaningful page content, but remove interactive controls and navigation.
+    roots.forEach(root => {
+      this.skipSelectors.forEach(selector => {
+        try { root.querySelectorAll(selector).forEach(node => node.remove()); } catch (_) {}
+      });
+      root.querySelectorAll("pre, code").forEach(node => {
+        node.style.whiteSpace = "pre-wrap";
+        node.style.overflowWrap = "anywhere";
+        node.style.wordBreak = "normal";
+        node.style.tabSize = "4";
+        node.style.fontFamily = "Consolas, 'Courier New', monospace";
+      });
+      root.querySelectorAll("img").forEach(img => {
+        img.style.maxWidth = "100%";
+        img.style.height = "auto";
+      });
+    });
+    await this.waitForImages(doc);
+    await this.wait(250);
+    return roots.filter(Boolean);
+  },
 
+  async loadPage(file) {
+    const page = await this.openPage(file);
+    const roots = await this.prepareDocument(page.doc);
+    return { ...page, file, roots };
+  },
 
-function pdfFileName(file) {
+  async captureElement(element) {
+    if (typeof window.html2canvas !== "function") {
+      throw new Error("html2canvas is not available.");
+    }
+    return window.html2canvas(element, {
+      scale: Number(this.el("pdfQuality")?.value || 1.6),
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: "#ffffff",
+      logging: false,
+      imageTimeout: 15000,
+      scrollX: 0,
+      scrollY: 0
+    });
+  },
 
-    return decodeURIComponent(file)
-        .replace(".html", "");
+  addCanvasToPDF(pdf, canvas, firstPage) {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const usableWidth = pageWidth - margin * 2;
+    const usableHeight = pageHeight - margin * 2;
+    const pxPerMm = canvas.width / usableWidth;
+    const sliceHeightPx = Math.max(1, Math.floor(usableHeight * pxPerMm));
+    let y = 0;
 
-}
+    while (y < canvas.height) {
+      if (this.cancelled) throw new Error("Export cancelled.");
+      if (!firstPage || y > 0) pdf.addPage();
 
+      const heightPx = Math.min(sliceHeightPx, canvas.height - y);
+      const slice = document.createElement("canvas");
+      slice.width = canvas.width;
+      slice.height = heightPx;
+      const context = slice.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, slice.width, slice.height);
+      context.drawImage(
+        canvas, 0, y, canvas.width, heightPx,
+        0, 0, canvas.width, heightPx
+      );
 
-function pdfCreateElement(doc, tag, className) {
+      const image = slice.toDataURL("image/jpeg", 0.94);
+      const imageHeightMm = heightPx / pxPerMm;
+      pdf.addImage(image, "JPEG", margin, margin, usableWidth, imageHeightMm, undefined, "FAST");
+      y += heightPx;
+    }
+    return false;
+  },
 
-    const element = doc.createElement(tag);
+  async addSection(pdf, section, file, isFirst) {
+    if (!section || !section.textContent.trim()) return isFirst;
+    const canvas = await this.captureElement(section);
+    this.addCanvasToPDF(pdf, canvas, isFirst);
+    return false;
+  },
 
-    if (className) {
-        element.className = className;
+  async exportExamples(pdf, page, isFirst) {
+    const doc = page.doc;
+    const menuItems = [...doc.querySelectorAll(".examples-menu .example-item[onclick]")];
+    const ids = [];
+    menuItems.forEach(item => {
+      const match = (item.getAttribute("onclick") || "").match(/loadExample\s*\(\s*['"]([^'"]+)['"]\s*\)/);
+      if (match && !ids.includes(match[1])) ids.push(match[1]);
+    });
+
+    if (!ids.length || typeof page.win.loadExample !== "function") {
+      const sections = page.roots.length ? page.roots : [doc.body];
+      for (const section of sections) {
+        isFirst = await this.addSection(pdf, section, page.file, isFirst);
+      }
+      return isFirst;
     }
 
-    return element;
+    const box = doc.querySelector("#exampleBox") || doc.querySelector(".example-box");
+    if (!box) return isFirst;
 
-}
+    for (let index = 0; index < ids.length; index++) {
+      if (this.cancelled) throw new Error("Export cancelled.");
+      const id = ids[index];
+      this.status(`Examples: ${id} (${index + 1}/${ids.length})`);
+      page.win.loadExample(id);
+      await this.wait(350);
+      await this.waitForImages(doc);
+      const title = doc.querySelector("#exampleTitle");
+      const text = doc.querySelector("#exampleText");
+      const code = doc.querySelector("#exampleCodeBlock");
+      const cli = doc.querySelector(".cli-cmd-container");
+      const wrapper = doc.createElement("div");
+      wrapper.style.cssText = "background:#fff;color:#111;padding:24px;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;";
+      [title, text, code, cli].filter(Boolean).forEach(node => wrapper.appendChild(node.cloneNode(true)));
+      wrapper.querySelectorAll("button,input,textarea,select").forEach(node => node.remove());
+      const canvas = await this.captureElement(wrapper);
+      this.addCanvasToPDF(pdf, canvas, isFirst);
+      isFirst = false;
+      wrapper.remove();
+    }
+    return isFirst;
+  },
 
+  async exportPDF() {
+    if (this.running) return;
+    this.errors = [];
+    this.completed = [];
+    this.cancelled = false;
 
-/* ============================================================
-   LOAD PAGE IN A REAL IFRAME
-   ============================================================ */
+    const files = this.selectedPages();
+    if (!files.length) {
+      this.status("Select at least one chapter first.");
+      return;
+    }
 
-async function pdfLoadPage(file) {
-
-    const iframe = document.createElement("iframe");
-
-    iframe.style.position = "fixed";
-    iframe.style.left = "-15000px";
-    iframe.style.top = "0";
-    iframe.style.width = "1200px";
-    iframe.style.height = "1000px";
-    iframe.style.border = "0";
-    iframe.style.visibility = "visible";
-
-    iframe.setAttribute("aria-hidden", "true");
-
-    document.body.appendChild(iframe);
+    this.running = true;
+    const start = this.el("pdfStartButton");
+    const cancel = this.el("pdfCancelButton");
+    const errors = this.el("downloadErrors");
+    if (start) start.disabled = true;
+    if (cancel) cancel.disabled = false;
+    if (errors) errors.replaceChildren();
+    this.progress(0, "Preparing PDF libraries...");
 
     try {
-
-        await new Promise((resolve, reject) => {
-
-            iframe.onload = resolve;
-            iframe.onerror = reject;
-
-            iframe.src = file;
-
-        });
-
-        const win = iframe.contentWindow;
-        const doc = iframe.contentDocument;
-
-        if (!win || !doc || !doc.body) {
-
-            throw new Error(
-                "Could not access " + file
-            );
-
-        }
-
-        // Wait for external stylesheets and fonts.
-
-        if (doc.fonts && doc.fonts.ready) {
-            await doc.fonts.ready;
-        }
-
-        await pdfWait(500);
-
-        return {
-            iframe,
-            win,
-            doc
-        };
-
-    }
-
-    catch (error) {
-
-        iframe.remove();
-
-        throw error;
-
-    }
-
-}
-
-
-/* ============================================================
-   REMOVE UNNECESSARY ELEMENTS
-   ============================================================ */
-
-function pdfCleanContent(element, options = {}) {
-
-    const doc = element.ownerDocument;
-
-    // Remove website-only components.
-
-    element.querySelectorAll(
-        "script, iframe, noscript, " +
-        "nav, footer, " +
-        ".live-counter, #liveCounter, " +
-        "#copyPopup, #rotateWarning, " +
-        ".community-editor, .community-chat, " +
-        ".code-editor, .editor-container, " +
-        ".online-counter"
-    ).forEach(el => el.remove());
-
-
-    // Remove community and editor sections.
-
-    element.querySelectorAll(
-        "#community, #community-page, " +
-        "#code-editor, #code, " +
-        ".community-page, .editor-page"
-    ).forEach(el => el.remove());
-
-
-    // Remove 3D viewers.
-
-    element.querySelectorAll(
-        "model-viewer, " +
-        ".three-container, " +
-        ".model-viewer, " +
-        ".arduino-3d, " +
-        "#arduino3D, " +
-        "[data-3d-model]"
-    ).forEach(el => {
-
-        const placeholder = doc.createElement("p");
-
-        placeholder.textContent =
-            "[Interactive 3D model not included in PDF]";
-
-        el.replaceWith(placeholder);
-
-    });
-
-
-    // Remove canvases.
-
-    element.querySelectorAll("canvas").forEach(el => {
-
-        const placeholder = doc.createElement("p");
-
-        placeholder.textContent =
-            "[Interactive visualization not included]";
-
-        el.replaceWith(placeholder);
-
-    });
-
-
-    // Remove interactive controls.
-
-    element.querySelectorAll(
-        "button, input, select, textarea"
-    ).forEach(el => {
-
-        if (!el.classList.contains("pdf-keep")) {
-            el.remove();
-        }
-
-    });
-
-
-    // Expand documentation details.
-
-    element.querySelectorAll("details").forEach(el => {
-        el.open = true;
-    });
-
-
-    // Hardware Visual: only one image.
-
-    if (options.hardwareVisual) {
-
-        const images = [
-            ...element.querySelectorAll("img")
-        ];
-
-        images.slice(1).forEach(img => img.remove());
-
-    }
-
-
-    // Text and code must remain selectable in source.
-    // Images remain in PDF mode.
-
-    return element;
-
-}
-
-
-/* ============================================================
-   IMAGE WAITING
-   ============================================================ */
-
-async function pdfWaitForImages(element) {
-
-    const images = [
-        ...element.querySelectorAll("img")
-    ];
-
-    for (const img of images) {
-
-        if (!img.complete) {
-
-            await new Promise(resolve => {
-
-                img.onload = resolve;
-                img.onerror = resolve;
-
-                // Avoid waiting forever.
-
-                setTimeout(resolve, 10000);
-
-            });
-
-        }
-
-    }
-
-}
-
-
-/* ============================================================
-   CREATE PDF DOCUMENT
-   ============================================================ */
-
-function pdfCreateDocument() {
-
-    const { jsPDF } = window.jspdf;
-
-    return new jsPDF(
-        "p",
-        "mm",
-        "a4"
-    );
-
-}
-
-
-/* ============================================================
-   ADD CONTENT TO PDF
-   ============================================================ */
-
-async function pdfAddElement(pdf, element, state) {
-
-    if (!element || !element.isConnected) {
-        return;
-    }
-
-    const canvas = await html2canvas(
-        element,
-        {
-            scale: PDF_EXPORT.scale,
-
-            useCORS: true,
-
-            allowTaint: false,
-
-            backgroundColor: "#ffffff",
-
-            logging: false,
-
-            imageTimeout: 15000,
-
-            windowWidth: 1200
-        }
-    );
-
-    if (!canvas.width || !canvas.height) {
-        return;
-    }
-
-    const image = canvas.toDataURL(
-        "image/jpeg",
-        PDF_EXPORT.imageQuality
-    );
-
-    const width = PDF_EXPORT.width;
-
-    const height =
-        canvas.height * width / canvas.width;
-
-    const usableHeight = PDF_EXPORT.height;
-
-    let remaining = height;
-    let position = 0;
-
-    while (remaining > 0) {
-
-        if (state.hasPage) {
-
-            pdf.addPage();
-
-        }
-
-        pdf.addImage(
-            image,
-            "JPEG",
-            PDF_EXPORT.margin,
-            PDF_EXPORT.margin + position,
-            width,
-            height,
-            undefined,
-            "FAST"
-        );
-
-        remaining -= usableHeight;
-
-        position -= usableHeight;
-
-        state.hasPage = true;
-
-    }
-
-    state.completed++;
-
-    pdfMessage(
-        `Rendering PDF... ${state.completed}/${state.total}`
-    );
-
-}
-
-
-/* ============================================================
-   CHAPTER TITLE
-   ============================================================ */
-
-function pdfCreateChapter(doc, name) {
-
-    const chapter = pdfCreateElement(
-        doc,
-        "section",
-        "pdf-export-chapter"
-    );
-
-    const title = pdfCreateElement(
-        doc,
-        "h1"
-    );
-
-    title.textContent = name;
-
-    title.style.fontSize = "30px";
-    title.style.marginBottom = "25px";
-    title.style.borderBottom = "2px solid #00979d";
-    title.style.paddingBottom = "12px";
-
-    chapter.appendChild(title);
-
-    return chapter;
-
-}
-
-
-/* ============================================================
-   NORMAL PAGE EXPORT
-   ============================================================ */
-
-async function pdfExportNormalPage(
-    pdf,
-    pageData,
-    file,
-    state
-) {
-
-    const {
-        doc
-    } = pageData;
-
-    const body = doc.body;
-
-    const staging = pdfCreateElement(
-        doc,
-        "div",
-        "pdf-export-staging"
-    );
-
-    staging.style.display = "block";
-    staging.style.position = "absolute";
-    staging.style.left = "0";
-    staging.style.top = "0";
-    staging.style.width = "1100px";
-    staging.style.background = "#ffffff";
-    staging.style.color = "#111111";
-    staging.style.padding = "25px";
-    staging.style.boxSizing = "border-box";
-    staging.style.zIndex = "-1";
-
-    body.appendChild(staging);
-
-    const pages = [
-        ...body.querySelectorAll(".page")
-    ].filter(page => {
-
-        if (
-            page.id === "download-pdf" ||
-            page.id === "notfound"
-        ) {
-            return false;
-        }
-
-        if (
-            page.id === "community" ||
-            page.id === "code-editor"
-        ) {
-            return false;
-        }
-
-        return true;
-
-    });
-
-
-    // Fallback if the page has no .page elements.
-
-    const sourcePages = pages.length
-        ? pages
-        : [body];
-
-
-    for (let i = 0; i < sourcePages.length; i++) {
-
-        const source = sourcePages[i];
-
-        const clone = source.cloneNode(true);
-
-        clone.classList.add("active");
-
-        clone.style.display = "block";
-        clone.style.visibility = "visible";
-        clone.style.position = "static";
-        clone.style.width = "100%";
-        clone.style.height = "auto";
-        clone.style.maxHeight = "none";
-        clone.style.overflow = "visible";
-        clone.style.background = "#ffffff";
-        clone.style.color = "#111111";
-
-        const isHardwareVisual =
-            source.id === "hardwarevi" ||
-            source.id === "hardware-visual";
-
-        pdfCleanContent(
-            clone,
-            {
-                hardwareVisual: isHardwareVisual
-            }
-        );
-
-        const chapter = pdfCreateChapter(
-            doc,
-            i === 0
-                ? pdfFileName(file)
-                : source.querySelector("h1, h2")?.textContent ||
-                  pdfFileName(file)
-        );
-
-        chapter.appendChild(clone);
-
-        staging.appendChild(chapter);
-
-        await pdfWaitForImages(chapter);
-
-        await pdfAddElement(
-            pdf,
-            chapter,
-            state
-        );
-
-        chapter.remove();
-
-    }
-
-    staging.remove();
-
-}
-
-
-/* ============================================================
-   EXAMPLES EXPORT
-   ============================================================ */
-
-async function pdfExportExamples(
-    pdf,
-    pageData,
-    state
-) {
-
-    const {
-        win,
-        doc
-    } = pageData;
-
-    const staging = pdfCreateElement(
-        doc,
-        "div",
-        "pdf-export-staging"
-    );
-
-    staging.style.position = "absolute";
-    staging.style.left = "0";
-    staging.style.top = "0";
-    staging.style.width = "1100px";
-    staging.style.padding = "25px";
-    staging.style.background = "#ffffff";
-    staging.style.color = "#111111";
-    staging.style.zIndex = "-1";
-
-    doc.body.appendChild(staging);
-
-
-    // Examples cover.
-
-    const cover = pdfCreateChapter(
-        doc,
-        "Arduino Examples"
-    );
-
-    const description = pdfCreateElement(
-        doc,
-        "p"
-    );
-
-    description.textContent =
-        "Practical Arduino examples, explanations, code and commands.";
-
-    cover.appendChild(description);
-
-    staging.appendChild(cover);
-
-    await pdfAddElement(pdf, cover, state);
-
-    cover.remove();
-
-
-    if (typeof win.loadExample !== "function") {
-
-        throw new Error(
-            "Examples.html does not expose loadExample()."
-        );
-
-    }
-
-
-    for (const group of PDF_EXPORT.exampleGroups) {
-
-        const heading = pdfCreateChapter(
-            doc,
-            group.title
-        );
-
-        staging.appendChild(heading);
-
-        await pdfAddElement(
-            pdf,
-            heading,
-            state
-        );
-
-        heading.remove();
-
-
-        for (const name of group.examples) {
-
-            pdfMessage(
-                "Loading example: " + name
-            );
-
-            // Load the real example.
-
-            win.loadExample(name);
-
-            // Allow dynamic content to update.
-
-            await pdfWait(350);
-
-            const source = doc.getElementById(
-                "exampleBox"
-            );
-
-            if (!source) {
-
-                console.warn(
-                    "Missing exampleBox:",
-                    name
-                );
-
-                continue;
-
-            }
-
-
-            const article = pdfCreateElement(
-                doc,
-                "article",
-                "pdf-example"
-            );
-
-            article.style.padding = "20px";
-            article.style.marginBottom = "25px";
-            article.style.border = "1px solid #cccccc";
-            article.style.background = "#ffffff";
-            article.style.color = "#111111";
-
-
-            // Title.
-
-            const title = source.querySelector(
-                "#exampleTitle"
-            );
-
-            if (title) {
-
-                const h2 = pdfCreateElement(
-                    doc,
-                    "h2"
-                );
-
-                h2.textContent =
-                    title.textContent.trim();
-
-                article.appendChild(h2);
-
-            }
-
-
-            // Explanation.
-
-            const text = source.querySelector(
-                "#exampleText"
-            );
-
-            if (text) {
-
-                const summary = pdfCreateElement(
-                    doc,
-                    "div"
-                );
-
-                const label = pdfCreateElement(
-                    doc,
-                    "h3"
-                );
-
-                label.textContent = "Explanation";
-
-                summary.appendChild(label);
-
-                const content = text.cloneNode(true);
-
-                pdfCleanContent(content);
-
-                summary.appendChild(content);
-
-                article.appendChild(summary);
-
-            }
-
-
-            // Code.
-
-            const code = source.querySelector(
-                ".code-block"
-            );
-
-            if (code) {
-
-                const section = pdfCreateElement(
-                    doc,
-                    "div"
-                );
-
-                const label = pdfCreateElement(
-                    doc,
-                    "h3"
-                );
-
-                label.textContent = "Arduino Code";
-
-                section.appendChild(label);
-
-                const pre = code.querySelector("pre");
-
-                if (pre) {
-
-                    const newPre = pdfCreateElement(
-                        doc,
-                        "pre"
-                    );
-
-                    newPre.textContent =
-                        pre.textContent;
-
-                    newPre.style.background = "#f1f1f1";
-                    newPre.style.padding = "15px";
-                    newPre.style.fontSize = "11px";
-                    newPre.style.whiteSpace = "pre-wrap";
-                    newPre.style.overflowWrap = "anywhere";
-
-                    section.appendChild(newPre);
-
-                }
-
-                article.appendChild(section);
-
-            }
-
-
-            // CLI commands.
-
-            const cli = source.querySelector(
-                ".cli-cmd-container"
-            );
-
-            if (cli) {
-
-                const section = pdfCreateElement(
-                    doc,
-                    "div"
-                );
-
-                const label = pdfCreateElement(
-                    doc,
-                    "h3"
-                );
-
-                label.textContent = "CLI Commands";
-
-                section.appendChild(label);
-
-                const commands = pdfCreateElement(
-                    doc,
-                    "pre"
-                );
-
-                commands.textContent =
-                    cli.innerText.trim();
-
-                commands.style.whiteSpace = "pre-wrap";
-                commands.style.background = "#f5f5f5";
-                commands.style.padding = "12px";
-
-                section.appendChild(commands);
-
-                article.appendChild(section);
-
-            }
-
-
-            if (!article.children.length) {
-                continue;
-            }
-
-            staging.appendChild(article);
-
-            await pdfWaitForImages(article);
-
-            await pdfAddElement(
-                pdf,
-                article,
-                state
-            );
-
-            article.remove();
-
-        }
-
-    }
-
-    staging.remove();
-
-}
-
-
-/* ============================================================
-   MAIN PDF GENERATOR
-   ============================================================ */
-
-async function downloadOfflinePDF() {
-
-    const selected = [
-        ...document.querySelectorAll(
-            "#downloadList input:checked"
-        )
-    ].map(input => input.value);
-
-    if (!selected.length) {
-
-        throw new Error(
-            "No pages selected."
-        );
-
-    }
-
-    const pdf = pdfCreateDocument();
-
-    const state = {
-        hasPage: false,
-        completed: 0,
-        total: selected.length * 3
-    };
-
-
-    for (let i = 0; i < selected.length; i++) {
-
-        const file = selected[i];
-
-        pdfMessage(
-            `Loading ${pdfFileName(file)}...`
-        );
-
-        const pageData = await pdfLoadPage(file);
+      await this.ensureLibraries();
+      const jsPDF = window.jspdf.jsPDF;
+      const orientation = this.el("pdfOrientation")?.value || "portrait";
+      const format = this.el("pdfPaperSize")?.value || "a4";
+      const pdf = new jsPDF({ orientation, unit: "mm", format, compress: true });
+      let isFirst = true;
+      let processed = 0;
+
+      for (const file of files) {
+        if (this.cancelled) throw new Error("Export cancelled.");
+        this.status(`Opening ${file} (${processed + 1}/${files.length})...`);
 
         try {
-
-            if (
-                decodeURIComponent(file) ===
-                "Examples.html"
-            ) {
-
-                await pdfExportExamples(
-                    pdf,
-                    pageData,
-                    state
-                );
-
-            } else {
-
-                await pdfExportNormalPage(
-                    pdf,
-                    pageData,
-                    file,
-                    state
-                );
-
+          const page = await this.loadPage(file);
+          if (file === "Examples.html") {
+            isFirst = await this.exportExamples(pdf, page, isFirst);
+          } else {
+            for (const section of page.roots) {
+              if (this.cancelled) throw new Error("Export cancelled.");
+              isFirst = await this.addSection(pdf, section, file, isFirst);
             }
-
+          }
+          this.completed.push(file);
+        } catch (error) {
+          if (String(error.message).includes("cancelled")) throw error;
+          this.reportError(`${file}: ${error.message}`);
+        } finally {
+          this.removeFrame();
         }
 
-        finally {
+        processed++;
+        this.progress((processed / files.length) * 90, `Processed ${file}`);
+      }
 
-            pageData.iframe.remove();
+      if (this.cancelled) throw new Error("Export cancelled.");
+      if (!this.completed.length) throw new Error("No pages could be exported.");
 
-        }
+      const total = pdf.getNumberOfPages();
+      for (let pageNo = 1; pageNo <= total; pageNo++) {
+        pdf.setPage(pageNo);
+        const width = pdf.internal.pageSize.getWidth();
+        const height = pdf.internal.pageSize.getHeight();
+        pdf.setFontSize(8);
+        pdf.setTextColor(110);
+        pdf.text(`Arduino Guide  •  ${pageNo} / ${total}`, width - 10, height - 5, { align: "right" });
+      }
 
+      pdf.save("Arduino-Guide.pdf");
+      this.progress(100, `PDF created · ${this.completed.length} chapter(s) exported.`);
+    } catch (error) {
+      this.status(error.message || "PDF export failed.");
+      if (!String(error.message).includes("cancelled")) this.reportError(error.message || String(error));
+    } finally {
+      this.removeFrame();
+      this.running = false;
+      if (start) start.disabled = false;
+      if (cancel) cancel.disabled = true;
+      if (this.cancelled) this.status("PDF export cancelled.");
+    }
+  },
+
+  cancelExport() {
+    if (!this.running) return;
+    this.cancelled = true;
+    this.status("Cancelling export...");
+  },
+
+  init() {
+    this.updateUnlock();
+    this.updateSelectionCount();
+
+    const list = this.el("downloadList");
+    if (list) {
+      list.addEventListener("change", () => this.updateSelectionCount());
     }
 
+    const all = this.el("pdfSelectAll");
+    if (all) all.addEventListener("click", () => {
+      list?.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        if (!input.disabled) input.checked = true;
+      });
+      this.updateSelectionCount();
+    });
 
-    if (!state.hasPage) {
+    const none = this.el("pdfSelectNone");
+    if (none) none.addEventListener("click", () => {
+      list?.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.checked = false;
+      });
+      this.updateSelectionCount();
+    });
 
-        throw new Error(
-            "No content was generated."
-        );
+    const start = this.el("pdfStartButton");
+    if (start) start.addEventListener("click", () => this.exportPDF());
 
-    }
+    const cancel = this.el("pdfCancelButton");
+    if (cancel) cancel.addEventListener("click", () => this.cancelExport());
 
-    pdfMessage("Saving PDF...");
+    // Refresh unlock state when this page becomes visible again.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) this.updateUnlock();
+    });
+  }
+};
 
-    pdf.save(PDF_EXPORT.filename);
+(() => {
+  "use strict";
+  const CONFIG = {
+    listSelector: "#downloadList",
+    extendedCheckboxId: "pdfExtendedPage",
+    progressStorageKey: "arduinoTutorialProgress",
+    basicTutorialCount: 10,
+    pageWaitMs: 2000,
+    docxLibraryUrl: "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",
+    outputName: "Arduino-Guide"
+  };
+  const ui = {
+    word: document.getElementById("agExportDocx"), txt: document.getElementById("agExportTxt"),
+    progress: document.getElementById("agExtraExportProgress"), status: document.getElementById("agExtraExportStatus"),
+    percent: document.getElementById("agExtraExportPercent"), bar: document.getElementById("agExtraExportBar")
+  };
+  if (!ui.word || !ui.txt) return;
+  let busy = false, docxPromise = null;
 
-}
+  function setProgress(value, message) {
+    const n = Math.max(0, Math.min(100, Math.round(value)));
+    if (ui.progress) ui.progress.hidden = false;
+    if (ui.status) { ui.status.textContent = message || "Working…"; ui.status.title = ""; }
+    if (ui.percent) ui.percent.textContent = `${n}%`;
+    if (ui.bar) ui.bar.style.width = `${n}%`;
+  }
+  function setBusy(value) { busy = value; ui.word.disabled = value; ui.txt.disabled = value; }
 
-
-/* ============================================================
-   DOWNLOAD BUTTON
-   ============================================================ */
-
-async function startDownload() {
-
-    if (pdfExportRunning) {
-        return;
-    }
-
-    const button = document.getElementById("dlBtn");
-
-    if (!button) {
-        return;
-    }
-
-    const selected = document.querySelectorAll(
-        "#downloadList input:checked"
-    );
-
-    if (!selected.length) {
-
-        pdfMessage(
-            "Select at least one page."
-        );
-
-        return;
-
-    }
-
-    if (
-        !window.jspdf ||
-        typeof html2canvas !== "function"
-    ) {
-
-        pdfMessage(
-            "PDF libraries failed to load."
-        );
-
-        return;
-
-    }
-
-    pdfExportRunning = true;
-
-    button.disabled = true;
-
-    button.classList.add("loading");
-
-    const oldText = button.textContent;
-
-    button.textContent = "Preparing...";
-
+  function getTutorialProgress() {
     try {
-
-        await downloadOfflinePDF();
-
-        pdfMessage(
-            "PDF download complete ✔"
-        );
-
+      const data = JSON.parse(localStorage.getItem(CONFIG.progressStorageKey) || "null");
+      if (Array.isArray(data)) return data;
+      if (data && typeof data === "object") {
+        if (Array.isArray(data.completed)) return data.completed;
+        if (Array.isArray(data.completedTutorials)) return data.completedTutorials;
+        return Object.keys(data).filter(k => data[k] === true || data[k] === 1 || data[k] === "completed");
+      }
+    } catch (error) { console.warn("Could not read tutorial progress", error); }
+    return [];
+  }
+  function isExtendedUnlocked() {
+    const ids = new Set(getTutorialProgress().map(v => String(v).toLowerCase().replace(/[^a-z0-9]/g, "")));
+    for (let n = 1; n <= CONFIG.basicTutorialCount; n++) {
+      if (![String(n), `tutorial${n}`, `basictutorial${n}`, `basic${n}`].some(id => ids.has(id))) return false;
     }
 
-    catch (error) {
-
-        console.error(
-            "PDF EXPORT ERROR:",
-            error
-        );
-
-        pdfMessage(
-            "PDF export failed."
-        );
-
-        alert(
-            "PDF export failed:\n\n" +
-            error.message +
-            "\n\nCheck the browser console for details."
-        );
-
-    }
-
-    finally {
-
-        pdfExportRunning = false;
-
-        button.disabled = false;
-
-        button.classList.remove("loading");
-
-        button.textContent = oldText;
-
-    }
-
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => ArduinoPDF.init(), { once: true });
+} else {
+  ArduinoPDF.init();
 }
 
-
-/* ============================================================
-   END PDF EXPORTER
-   ============================================================ */
 
 
 /* ============================================================
@@ -2669,6 +2138,9 @@ Secrets Found: unknown`
 </div>
 </body>
 </html>
+
+
+
 
 
 

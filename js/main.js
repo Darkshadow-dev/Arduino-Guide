@@ -2011,3 +2011,138 @@ window.getWorkspaceStatus = function () {
 
 };
 
+
+/* ================================================================
+   ARDUINO GUIDE LABS
+   Automatic unlock / Permanent local storage
+================================================================ */
+
+const AG_LABS_KEY = "ag_experimentalUnlocked";
+
+
+/* Check whether AG Labs has been unlocked */
+
+function isAGLabsUnlocked() {
+
+    return localStorage.getItem(AG_LABS_KEY) === "true";
+
+}
+
+
+/* Unlock AG Labs permanently */
+
+function unlockAGLabs() {
+
+    if (isAGLabsUnlocked()) return;
+
+    localStorage.setItem(AG_LABS_KEY, "true");
+
+    console.log("[AG Labs] Experimental features unlocked!");
+
+    updateAGLabs();
+
+}
+
+
+/* Update AG Labs availability */
+
+function updateAGLabs() {
+
+    const workspace =
+        localStorage.getItem("workspace") === "on";
+
+    const unlocked = isAGLabsUnlocked();
+
+    // Permanent unlock indicator
+    document.body.classList.toggle(
+        "ag-labs-unlocked",
+        unlocked
+    );
+
+    // Experimental features are usable in Workspace
+    document.body.classList.toggle(
+        "ag-labs-active",
+        workspace && unlocked
+    );
+
+}
+
+
+/* Check an individual experimental feature */
+
+function isAGExperimentEnabled(feature) {
+
+    if (!isAGLabsUnlocked()) return false;
+
+    if (localStorage.getItem("workspace") !== "on") {
+        return false;
+    }
+
+    const features = JSON.parse(
+        localStorage.getItem("ag_experimentalFeatures") || "{}"
+    );
+
+    return features[feature] === true;
+
+}
+
+
+/* Enable or disable an individual experiment */
+
+function setAGExperiment(feature, enabled) {
+
+    const features = JSON.parse(
+        localStorage.getItem("ag_experimentalFeatures") || "{}"
+    );
+
+    features[feature] = enabled;
+
+    localStorage.setItem(
+        "ag_experimentalFeatures",
+        JSON.stringify(features)
+    );
+
+    updateAGLabs();
+
+}
+
+
+/* Automatically unlock when Workspace activates */
+
+window.addEventListener("workspace-state-changed", () => {
+
+    if (localStorage.getItem("workspace") === "on") {
+        unlockAGLabs();
+    }
+
+    updateAGLabs();
+
+});
+
+
+/* Initialize on page load */
+
+function initializeAGLabs() {
+
+    if (localStorage.getItem("workspace") === "on") {
+        unlockAGLabs();
+    }
+
+    updateAGLabs();
+
+}
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeAGLabs,
+        { once: true }
+    );
+
+} else {
+
+    initializeAGLabs();
+
+}
+

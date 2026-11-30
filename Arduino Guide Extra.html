@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arduino Guide - Extended</title>
+<title>Arduino Guide - Components Explanation</title>
 <link rel="stylesheet" href="css/main.css">
 </head>
 
@@ -827,25 +827,13 @@ void loop() {
 
 <section id="breadboards" class="page">
 
-  <h2>Breadboards</h2>
-
-  <h3>
-    How a breadboard looks:
-    <a
-      class="next-link nl-blue nl-nounderline"
-      href="#breadboard-3d">
-      3D Breadboard
-    </a>
-  </h3>
-
-  <h3>
-    How a breadboard works:
-    <a
-      class="next-link nl-blue nl-nounderline"
-      href="#breadboard-how">
-      More on How
-    </a>
-  </h3>
+  <h1>Breadboards</h1>
+  <p>Functanability and Works</p>
+<div class="mini-nav">
+  <a href="#breadboards">About</a>
+  <a href="#breadboard-3d">3D Models</a>
+  <a href="#breadboard-how">Works and Functanability</a>
+</div>
 
   <p>
     A breadboard is a reusable prototyping board that allows electronic
@@ -994,8 +982,13 @@ void loop() {
 ========================================================= -->
 
 <section id="breadboard-how" class="page">
-
-  <h2>How Breadboards Work (In Detail)</h2>
+  <h1>How Breadboards Work (In Detail</h1>
+  <p>Functanability and Works</p>
+<div class="mini-nav">
+  <a href="#breadboards">About</a>
+  <a href="#breadboard-3d">3D Models</a>
+  <a href="#breadboard-how">Works and Functanability</a>
+</div>
 
   <p>
     The easiest way to understand a breadboard is to imagine that every
@@ -1117,8 +1110,13 @@ void loop() {
 ========================================================= -->
 
 <section id="breadboard-3d" class="page">
-
-  <h2>Breadboard 3D View</h2>
+  <h1>Breadboard 3D View</h1>
+  <p>Functanability and Works</p>
+<div class="mini-nav">
+  <a href="#breadboards">About</a>
+  <a href="#breadboard-3d">3D Models</a>
+  <a href="#breadboard-how">Works and Functanability</a>
+</div>
 
   <p>
     A 3D model gives you another way to understand the physical structure
@@ -1146,43 +1144,88 @@ void loop() {
 
   </div>
 
-  <div style="height:5vh;"></div>
+<div style="height:5vh;"></div>
 
-  <details>
-    <summary>What to Look For</summary>
+<h3>Breadboards Types and Sizes</h3>
 
-    <ul>
-      <li>Center gap</li>
-      <li>Groups of connected holes</li>
-      <li>Side power rails</li>
-      <li>Hole spacing</li>
-      <li>Physical component placement</li>
-      <li>Overall board layout</li>
-    </ul>
-
-  </details>
-
-  <div style="height:5vh;"></div>
-
-  <details>
-    <summary>Learning Tip</summary>
-
-    <p>
-      Compare the 3D model with the breadboard diagrams in this section.
-      Try identifying the center gap and the different groups of holes
-      before building your own circuit.
-    </p>
-
-  </details>
-
-  <div style="height:5vh;"></div>
-
-  <p>
-    <i>
-      Tip: Once the physical layout makes sense, wiring diagrams become
-      much easier to understand.
-    </i>
-  </p>
+<div class="table-wrap">
+  <table class="compare">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Size</th>
+        <th>Rows</th>
+        <th>Power Rails</th>
+        <th>Split Middle</th>
+        <th>Split Power</th>
+        <th>Best For</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>Solderless</b></td>
+        <td>Mini</td>
+        <td>35–46 mm (~170 points)</td>
+        <td>17</td>
+        <td>None</td>
+        <td>None</td>
+        <td>None</td>
+        <td>Small circuits, testing individual components</td>
+      </tr>
+      <tr>
+        <td><b>Solderless</b></td>
+        <td>Half-size</td>
+        <td>82–85 mm (~400 points)</td>
+        <td>30</td>
+        <td>Usually 2</td>
+        <td>Yes</td>
+        <td>Depends on model</td>
+        <td>Small Arduino projects</td>
+      </tr>
+      <tr>
+        <td><b>Solderless</b></td>
+        <td>Full-size</td>
+        <td>165–170 mm (~830 points)</td>
+        <td>63</td>
+        <td>Usually 4</td>
+        <td>Yes</td>
+        <td>Depends on model</td>
+        <td>Arduino Uno and medium projects</td>
+      </tr>
+      <tr>
+        <td><b>Solderless</b></td>
+        <td>Large / Multi-board</td>
+        <td>Varies (2,000+ points)</td>
+        <td>Varies</td>
+        <td>Multiple</td>
+        <td>Yes</td>
+        <td>Depends on model</td>
+        <td>Large and complex circuits</td>
+      </tr>
+      <tr>
+        <td><b>Solderable</b></td>
+        <td>Perfboard</td>
+        <td>Various sizes</td>
+        <td>Varies</td>
+        <td>None</td>
+        <td>No</td>
+        <td>No</td>
+        <td>Permanent circuit prototypes</td>
+      </tr>
+      <tr>
+        <td><b>Solderable</b></td>
+        <td>Stripboard / Veroboard</td>
+        <td>Various sizes</td>
+        <td>Varies</td>
+        <td>None</td>
+        <td>No</td>
+        <td>No</td>
+        <td>Permanent circuits with copper tracks</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
 </section>
 
@@ -1228,3 +1271,4 @@ void loop() {
 
 </body>
 </html>
+

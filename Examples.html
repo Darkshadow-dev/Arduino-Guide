@@ -32,6 +32,8 @@
   <option value="basic">Basic</option>
   <option value="intermediate">Intermediate</option>
   <option value="advanced">Advanced</option>
+  <option value="expert">Expert</option>
+  <option value="master">Master</option>
   <option value="voltage">Voltage Monitor</option>
   <option value="test">Test Circuits</option>
 
@@ -129,6 +131,103 @@
 </div>
 
 </div>
+
+
+<!-- ================= Expert ================= -->
+<div class="example-category" id="cat-expert">
+
+<h3>Expert</h3>
+
+<div class="example-item" onclick="loadExample('rtc-clock')">
+  <strong>Digital Clock with RTC</strong>
+  <span>DS3231 real-time clock and date display</span>
+</div>
+
+<div class="example-item" onclick="loadExample('oled-menu')">
+  <strong>OLED Display Menu</strong>
+  <span>Interactive menus with buttons</span>
+</div>
+
+<div class="example-item" onclick="loadExample('dc-motor-controller')">
+  <strong>DC Motor Speed Controller</strong>
+  <span>PWM and motor driver control</span>
+</div>
+
+<div class="example-item" onclick="loadExample('stepper-positioning')">
+  <strong>Stepper Motor Positioning</strong>
+  <span>Precise motor movement and positioning</span>
+</div>
+
+<div class="example-item" onclick="loadExample('ultrasonic-radar')">
+  <strong>Ultrasonic Radar</strong>
+  <span>Servo-mounted distance scanner</span>
+</div>
+
+<div class="example-item" onclick="loadExample('rfid-access')">
+  <strong>RFID Access Control</strong>
+  <span>Card-based security system</span>
+</div>
+
+<div class="example-item" onclick="loadExample('sd-data-logger')">
+  <strong>SD Card Data Logger</strong>
+  <span>Save and read sensor measurements</span>
+</div>
+
+<div class="example-item" onclick="loadExample('bluetooth-robot')">
+  <strong>Bluetooth-Controlled Robot</strong>
+  <span>Wireless movement control</span>
+</div>
+
+</div>
+
+
+<!-- ================= Master ================= -->
+<div class="example-category" id="cat-master">
+
+<h3>Master</h3>
+
+<div class="example-item" onclick="loadExample('pid-motor')">
+  <strong>PID Motor Controller</strong>
+  <span>Automatic motor speed regulation</span>
+</div>
+
+<div class="example-item" onclick="loadExample('robotic-arm')">
+  <strong>Robotic Arm</strong>
+  <span>Multi-servo coordinated movement</span>
+</div>
+
+<div class="example-item" onclick="loadExample('digital-scale')">
+  <strong>Digital Weighing System</strong>
+  <span>HX711 load cell measurements</span>
+</div>
+
+<div class="example-item" onclick="loadExample('can-bus')">
+  <strong>CAN Bus Communication</strong>
+  <span>Communication between controllers</span>
+</div>
+
+<div class="example-item" onclick="loadExample('autonomous-robot')">
+  <strong>Autonomous Robot</strong>
+  <span>Sensor-based navigation</span>
+</div>
+
+<div class="example-item" onclick="loadExample('wireless-network')">
+  <strong>Wireless Sensor Network</strong>
+  <span>Communication between multiple devices</span>
+</div>
+
+<div class="example-item" onclick="loadExample('smart-greenhouse')">
+  <strong>Smart Greenhouse</strong>
+  <span>Automated climate and watering control</span>
+</div>
+
+<div class="example-item" onclick="loadExample('control-panel')">
+  <strong>Multi-Function Control Panel</strong>
+  <span>Integrated display, sensors and motor control</span>
+</div>
+
+</div>
+
 
 <!-- ================= VOLTAGE ================= -->
 <div class="example-category" id="cat-voltage">
@@ -818,21 +917,43 @@ function getExampleCategory(example){
             "oled"
         ],
 
-        advanced: [
-            "serial",
-            "timer",
-            "interrupts",
-            "eeprom",
-            "pwm-control"
-        ],
+advanced: [
+    "serial",
+    "timer",
+    "interrupts",
+    "eeprom",
+    "pwm-control"
+],
 
-        voltage: [
-            "battery-monitor",
-            "usb-monitor",
-            "solar-monitor",
-            "power-supply-test",
-            "low-voltage-alert"
-        ],
+expert: [
+    "rtc-clock",
+    "oled-menu",
+    "dc-motor-controller",
+    "stepper-positioning",
+    "ultrasonic-radar",
+    "rfid-access",
+    "sd-data-logger",
+    "bluetooth-robot"
+],
+
+master: [
+    "pid-motor",
+    "robotic-arm",
+    "digital-scale",
+    "can-bus",
+    "autonomous-robot",
+    "wireless-network",
+    "smart-greenhouse",
+    "control-panel"
+],
+
+voltage: [
+    "battery-monitor",
+    "usb-monitor",
+    "solar-monitor",
+    "power-supply-test",
+    "low-voltage-alert"
+],
 
         test: [
             "led-test",
@@ -934,6 +1055,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
 </body>
 </html>
+
 
 
 

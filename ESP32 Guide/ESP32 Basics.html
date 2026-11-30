@@ -8,6 +8,7 @@
 <title>ESP32 Mini Guide | Arduino Guide</title>
 <link rel="stylesheet" href="css/main.css">
 <style>
+
 /* ==========================================
    ESP32 MINI GUIDE — DESIGN
    ========================================== */
@@ -481,7 +482,7 @@
 
                 <h3>Step 1 — Add the Espressif board package URL</h3>
 
-                <pre><code>arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)"><a class="next-link nl-green nl-md nl-noneunderline">arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json</a></code></pre>
 
                 <h3>Step 2 — Update the board index</h3>
 
@@ -843,6 +844,7 @@ arduino-cli lib list</code></pre>
 
 </section>
 
+<div id="copyPopup">Copied!</div>
 </main>
 
 <div id="footer"></div>
@@ -996,6 +998,25 @@ arduino-cli lib list</code></pre>
         initESP32Guide();
     }
 })();
+
+function showPopup(text){
+  const popup = document.getElementById("copyPopup");
+  popup.textContent = text;
+  popup.classList.add("show");
+
+  setTimeout(()=>{
+    popup.classList.remove("show");
+  },3000);
+}
+function copycmd(el){
+
+const cmd = el.innerText;
+
+navigator.clipboard.writeText(cmd);
+
+showPopup("Text copied");
+
+}
 </script>
 
 <div class="live-counter" id="liveCounter">
@@ -1009,5 +1030,7 @@ arduino-cli lib list</code></pre>
 
 </body>
 </html>
+
+
 
 
