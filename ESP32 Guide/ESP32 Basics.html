@@ -300,6 +300,9 @@
         transition: none !important;
     }
 }
+.cli-inline {
+    cursor: pointer;
+}
 </style>
 </head>
 
@@ -480,26 +483,27 @@
                     working from Command Prompt, scripts or another editor.
                 </p>
 
-                <h3>Step 1 — Add the Espressif board package URL</h3>
 
-                <pre><code class="cli-inline" onclick="copyCmd(this)"><a class="next-link nl-green nl-md nl-noneunderline">arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json</a></code></pre>
+<h3>Step 1 — Add the Espressif board package URL</h3>
 
-                <h3>Step 2 — Update the board index</h3>
+<pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></pre>
 
-                <pre><code>arduino-cli core update-index</code></pre>
+<h3>Step 2 — Update the board index</h3>
 
-                <h3>Step 3 — Install the ESP32 platform</h3>
+<pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli core update-index</code></pre>
 
-                <pre><code>arduino-cli core install esp32:esp32</code></pre>
+<h3>Step 3 — Install the ESP32 platform</h3>
 
-                <h3>Step 4 — Check installation</h3>
+<pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli core install esp32:esp32</code></pre>
 
-                <pre><code>arduino-cli core list</code></pre>
+<h3>Step 4 — Check installation</h3>
 
-                <p>
-                    The platform should appear in the list as
-                    <code>esp32:esp32</code>.
-                </p>
+<pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli core list</code></pre>
+
+<p>
+    The platform should appear in the list as
+    <code>esp32:esp32</code>.
+</p>
 
                 <p>
                     The first installation can take a while because CLI
@@ -532,7 +536,7 @@
 
                 <h3>ESP32_Test.ino</h3>
 
-                <pre><code>#define LED_PIN 2
+                <pre><code class="cli-inline" onclick="copyCmd(this)">#define LED_PIN 2
 
 void setup() {
     Serial.begin(115200);
@@ -612,25 +616,25 @@ void loop() {
 
                 <p>Its FQBN is:</p>
 
-                <pre><code>esp32:esp32:esp32</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)">esp32:esp32:esp32</code></pre>
 
                 <p>To see other available ESP32 board definitions:</p>
 
-                <pre><code>arduino-cli board listall esp32</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli board listall esp32</code></pre>
 
                 <h3>Step 3 — Compile the sketch</h3>
 
-                <pre><code>arduino-cli compile --fqbn esp32:esp32:esp32 ESP32_Test</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli compile --fqbn esp32:esp32:esp32 ESP32_Test</code></pre>
 
                 <h3>Step 4 — Upload it</h3>
 
                 <p>Replace COM5 with the port shown on your computer:</p>
 
-                <pre><code>arduino-cli upload -p COM5 --fqbn esp32:esp32:esp32 ESP32_Test</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli upload -p COM5 --fqbn esp32:esp32:esp32 ESP32_Test</code></pre>
 
                 <h3>Step 5 — Open the serial monitor</h3>
 
-                <pre><code>arduino-cli monitor -p COM5 -c baudrate=115200</code></pre>
+                <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli monitor -p COM5 -c baudrate=115200</code></pre>
 
                 <p>
                     You should see ESP32 started!, followed by LED ON
@@ -677,7 +681,7 @@ void loop() {
                         <h3>Board & platform</h3>
                     </div>
 
-                    <pre><code>arduino-cli board list
+                    <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli board list
 arduino-cli board listall esp32
 arduino-cli core list
 arduino-cli core update-index</code></pre>
@@ -688,7 +692,7 @@ arduino-cli core update-index</code></pre>
                         <h3>Compile, upload & monitor</h3>
                     </div>
 
-                    <pre><code>arduino-cli compile --fqbn esp32:esp32:esp32 ESP32_Test
+                    <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli compile --fqbn esp32:esp32:esp32 ESP32_Test
 arduino-cli upload -p COM5 --fqbn esp32:esp32:esp32 ESP32_Test
 arduino-cli monitor -p COM5 -c baudrate=115200</code></pre>
                 </div>
@@ -698,7 +702,7 @@ arduino-cli monitor -p COM5 -c baudrate=115200</code></pre>
                         <h3>Libraries</h3>
                     </div>
 
-                    <pre><code>arduino-cli lib search "library name"
+                    <pre><code class="cli-inline" onclick="copyCmd(this)">arduino-cli lib search "library name"
 arduino-cli lib install "library name"
 arduino-cli lib list</code></pre>
                 </div>
@@ -999,6 +1003,7 @@ arduino-cli lib list</code></pre>
     }
 })();
 
+
 function showPopup(text){
   const popup = document.getElementById("copyPopup");
   popup.textContent = text;
@@ -1008,15 +1013,19 @@ function showPopup(text){
     popup.classList.remove("show");
   },3000);
 }
-function copycmd(el){
 
-const cmd = el.innerText;
+function copyCmd(el){
+  const cmd = el.innerText.trim();
 
-navigator.clipboard.writeText(cmd);
-
-showPopup("Text copied");
-
+  navigator.clipboard.writeText(cmd)
+    .then(()=>{
+      showPopup("Command copied");
+    })
+    .catch(()=>{
+      showPopup("Copy failed");
+    });
 }
+
 </script>
 
 <div class="live-counter" id="liveCounter">
