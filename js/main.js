@@ -2146,159 +2146,34 @@ if (document.readyState === "loading") {
 
 }
 
+/* ================================================================
+   ARDUINO GUIDE OFFLINE SYSTEM
+================================================================ */
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+function initializeOfflineSystem() {
+
+    if (!("serviceWorker" in navigator)) {
+        console.warn("[Offline] Service Workers unsupported.");
+        return;
+    }
+
     navigator.serviceWorker.register("./service-worker.js")
-      .then(registration => {
-        console.log(
-          "Arduino Guide offline cache active:",
-          registration.scope
-        );
-      })
-      .catch(error => {
-        console.error(
-          "Offline cache registration failed:",
-          error
-        );
-      });
-  });
+        .then(registration => {
+
+            console.log("[Offline] Service Worker registered.");
+
+            registration.update();
+
+        })
+        .catch(error => {
+
+            console.error("[Offline] Registration failed:", error);
+
+        });
+
 }
 
+window.addEventListener("load", initializeOfflineSystem);
 
 
-const CACHE_NAME = "arduino-guide-offline-v1";
-
-const HOME_PAGE = new URL(
-  "./Arduino Guide.html",
-  self.registration.scope
-).href;
-
-const STATIC_TYPES = [
-  "script",
-  "style",
-  "image",
-  "font"
-];
-
-function shouldCache(url, request) {
-  if (url.origin !== self.location.origin) return false;
-
-  const path = url.pathname.toLowerCase();
-
-  // Never cache these sections or resources.
-  if (path.includes("community")) return false;
-  if (path.includes("/3d/")) return false;
-  if (/\.(glb|gltf|fbx|obj)$/i.test(path)) return false;
-
-  // Do not cache API or dynamically generated data.
-  if (
-    path.includes("/api/") ||
-    path.includes("firebase")
-  ) return false;
-
-  return (
-    request.mode === "navigate" ||
-    STATIC_TYPES.includes(request.destination)
-  );
-}
-
-// Install and cache the main guide page.
-self.addEventListener("install", event => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-
-      try {
-        await cache.add(HOME_PAGE);
-      } catch (error) {
-        console.warn("Could not precache home page:", error);
-      }
-
-      await self.skipWaiting();
-    })()
-  );
-});
-
-// Remove old versions of our cache.
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-
-      await Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith("arduino-guide-") &&
-            key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
-      );
-
-      await self.clients.claim();
-    })()
-  );
-});
-
-// Serve cached resources when offline.
-self.addEventListener("fetch", event => {
-  const request = event.request;
-
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-
-  if (!shouldCache(url, request)) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          const response = await fetch(request);
-
-          if (response.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(request, response.clone());
-          }
-
-          return response;
-        } catch (error) {
-          return (
-            await caches.match(request) ||
-            await caches.match(HOME_PAGE) ||
-            Response.error()
-          );
-        }
-      })()
-    );
-
-    return;
-  }
-
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-
-      const networkUpdate = fetch(request).then(async response => {
-        if (response.ok) {
-          await cache.put(request, response.clone());
-        }
-
-        return response;
-      });
-
-      if (cached) {
-        event.waitUntil(networkUpdate.catch(() => {}));
-        return cached;
-      }
-
-      try {
-        return await networkUpdate;
-      } catch (error) {
-        return Response.error();
-      }
-    })()
-  );
-});
 

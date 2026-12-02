@@ -125,32 +125,30 @@ function syncLivePresence() {
         ? "workspace"
         : "online";
 
-    // No unnecessary database writes
     if (currentPresence === desiredPresence) return;
 
     currentPresence = desiredPresence;
 
-    if (desiredPresence === "workspace") {
+    const targetRef = desiredPresence === "workspace"
+        ? workspaceRef
+        : onlineRef;
 
-        remove(onlineRef);
+    const oldRef = desiredPresence === "workspace"
+        ? onlineRef
+        : workspaceRef;
 
-        set(workspaceRef, true)
-            .catch(error => {
-                console.error("Workspace presence error:", error);
-            });
+    remove(oldRef)
+        .then(() => set(targetRef, true))
+        .catch(error => {
 
-    } else {
+            currentPresence = null;
 
-        remove(workspaceRef);
+            console.error("Presence sync error:", error);
 
-        set(onlineRef, true)
-            .catch(error => {
-                console.error("Online presence error:", error);
-            });
-
-    }
+        });
 
 }
+
 
 
 /* ================= CONNECTION DETECTION ================= */
@@ -226,4 +224,5 @@ window.addEventListener("workspace-state-changed", () => {
     syncLivePresence();
 
 });
+
 
