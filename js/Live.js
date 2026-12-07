@@ -1,25 +1,45 @@
+/* FILE MAP: renderWorkspaceCounter and updateCounter paint presence; startLivePresence initializes Firebase; syncLivePresence tracks online/workspace state. */
+let liveStartPromise = null;
+let liveStarted = false;
+let liveDatabase = null;
+let liveGoOffline = null;
+let liveGoOnline = null;
 
-import {
-    initializeApp
-} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+function renderWorkspaceCounter() {
+    const counter = document.getElementById("liveCounter");
+    if (!counter) return;
 
-import {
-    getDatabase,
-    ref,
-    onValue,
-    set,
-    remove,
-    onDisconnect
-} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
-import {
-    getAnalytics
-} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-analytics.js";
+    const workspaceEnabled = localStorage.getItem("workspace") === "on";
+    counter.classList.toggle("workspace-mode", workspaceEnabled);
 
-import {
-    getAuth,
-    onAuthStateChanged,
-    signInAnonymously
-} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+    if (workspaceEnabled) {
+        if (!counter.dataset.onlineMarkup) counter.dataset.onlineMarkup = counter.innerHTML;
+        const dot = counter.querySelector(".dot, .live-dot")?.outerHTML || "<span class=\"live-dot\"></span>";
+        counter.innerHTML = dot + "<span class=\"workspace-live-label\">Workspace 1</span>";
+    } else if (counter.dataset.onlineMarkup) {
+        counter.innerHTML = counter.dataset.onlineMarkup;
+        delete counter.dataset.onlineMarkup;
+    }
+}
+
+renderWorkspaceCounter();
+window.addEventListener("workspace-state-changed", renderWorkspaceCounter);
+window.addEventListener("storage", event => {
+    if (event.key === "workspace" || event.key === "workspaceMode") renderWorkspaceCounter();
+});
+
+async function startLivePresence() {
+    if (liveStarted || !navigator.onLine || localStorage.getItem("workspace") === "on") return;
+    if (liveStartPromise) return liveStartPromise;
+    liveStartPromise = (async () => {
+        const [sdk0, sdk1, sdk2] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js"),
+        import("https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js")
+        ]);
+    const { initializeApp } = sdk0;
+    const { getDatabase, ref, onValue, set, remove, onDisconnect, goOffline, goOnline } = sdk1;
+    const { getAuth, onAuthStateChanged, signInAnonymously } = sdk2;
 /* ================= FIREBASE CONFIG ================= */
 
 const firebaseConfig = {
@@ -39,9 +59,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-getAnalytics(app);
-
 const db = getDatabase(app);
+        liveDatabase = db; liveGoOffline = goOffline; liveGoOnline = goOnline;
 const auth = getAuth(app);
 window.firebaseDebug = function () {
     return {
@@ -218,11 +237,25 @@ onAuthStateChanged(auth, async (user) => {
 
 // Called whenever Workspace changes state
 window.addEventListener("workspace-state-changed", () => {
-
     currentPresence = null;
-
-    syncLivePresence();
-
+    if (localStorage.getItem("workspace") !== "on") syncLivePresence();
 });
 
 
+
+        liveStarted = true;
+    })().catch(error => {
+        liveStartPromise = null;
+        console.warn("[Live] Online presence is unavailable.", error);
+    });
+    return liveStartPromise;
+}
+
+window.addEventListener("online", startLivePresence);
+window.addEventListener("workspace-state-changed", () => {
+    if (localStorage.getItem("workspace") === "on") liveGoOffline?.(liveDatabase);
+    else { liveGoOnline?.(liveDatabase); startLivePresence(); }
+});
+startLivePresence();
+
+/* END FILE: root live presence module */

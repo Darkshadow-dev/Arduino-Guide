@@ -14,9 +14,8 @@
 <body>
 
 <div id="header"></div>
-<div id="rotateWarning">
-</div>
-<main><!-- Insert this complete page section inside <main>, before the #notfound page. -->
+<div id="rotateWarning" role="status" aria-live="polite"><div class="rotate-box"><h2>🔄 Rotate your device</h2><p>This guide is easiest to use in landscape. Turn your device sideways to continue.</p></div></div>
+<main><!-- Main ESP32 guide content. -->
 <section id="esp32" class="page active">
             <div class="extended-hero">
                 <h2>Getting Started with ESP32</h2>
@@ -322,7 +321,7 @@ arduino-cli lib list</code></pre>
 <div id="footer"></div>
 <script src="js/main.js"></script>
 <script type="module" src="js/Live.js"></script>
-<script src="js/components.js"></script>
+<script src="../js/components.js"></script>
 <div class="live-counter" id="liveCounter">
   <span class="dot"></span>
   Online: <span id="onlineCount">0</span>

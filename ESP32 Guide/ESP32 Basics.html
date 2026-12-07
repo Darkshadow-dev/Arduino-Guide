@@ -309,7 +309,7 @@
 <body>
 
 <div id="header"></div>
-<div id="rotateWarning"></div>
+<div id="rotateWarning" role="status" aria-live="polite"><div class="rotate-box"><h2>🔄 Rotate your device</h2><p>This guide is easiest to use in landscape. Turn your device sideways to continue.</p></div></div>
 
 <main>
 
@@ -359,7 +359,7 @@
 
 
     <!-- PAGE 1: INTRODUCTION -->
-    <div class="esp32-subpage" data-esp32-content="0">
+    <div class="esp32-subpage" id="esp32-0" data-esp32-content="0">
 
         <section class="extended-card">
             <div class="card-content">
@@ -379,6 +379,10 @@
                     board such as the ESP32-WROOM-32S, including common
                     30-pin boards. Other ESP32 models can have different
                     pins and features.
+                </p>
+
+                <p>
+                    Compare your board model with the official <a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/boards/boards.html" target="_blank" rel="noopener noreferrer">Espressif Arduino-ESP32 board documentation</a> before choosing pins or installing its board package.
                 </p>
 
                 <div class="tutorial-levels">
@@ -423,7 +427,7 @@
 
 
     <!-- PAGE 2: REQUIREMENTS -->
-    <div class="esp32-subpage" data-esp32-content="1" hidden>
+    <div class="esp32-subpage" id="esp32-1" data-esp32-content="1" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -469,7 +473,7 @@
 
 
     <!-- PAGE 3: INSTALLATION -->
-    <div class="esp32-subpage" data-esp32-content="2" hidden>
+    <div class="esp32-subpage" id="esp32-2" data-esp32-content="2" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -517,7 +521,7 @@
 
 
     <!-- PAGE 4: FIRST PROJECT -->
-    <div class="esp32-subpage" data-esp32-content="3" hidden>
+    <div class="esp32-subpage" id="esp32-3" data-esp32-content="3" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -592,7 +596,7 @@ void loop() {
 
 
     <!-- PAGE 5: COMPILE AND UPLOAD -->
-    <div class="esp32-subpage" data-esp32-content="4" hidden>
+    <div class="esp32-subpage" id="esp32-4" data-esp32-content="4" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -668,7 +672,7 @@ void loop() {
 
 
     <!-- PAGE 6: COMMAND REFERENCE -->
-    <div class="esp32-subpage" data-esp32-content="5" hidden>
+    <div class="esp32-subpage" id="esp32-5" data-esp32-content="5" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -719,7 +723,7 @@ arduino-cli lib list</code></pre>
 
 
     <!-- PAGE 7: GPIO AND SAFETY -->
-    <div class="esp32-subpage" data-esp32-content="6" hidden>
+    <div class="esp32-subpage" id="esp32-6" data-esp32-content="6" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -772,7 +776,7 @@ arduino-cli lib list</code></pre>
 
 
     <!-- PAGE 8: NEXT STEPS -->
-    <div class="esp32-subpage" data-esp32-content="7" hidden>
+    <div class="esp32-subpage" id="esp32-7" data-esp32-content="7" hidden>
 
         <section class="extended-card">
             <div class="card-content">
@@ -855,7 +859,7 @@ arduino-cli lib list</code></pre>
 
 <script src="js/main.js"></script>
 <script type="module" src="js/Live.js"></script>
-<script src="js/components.js"></script>
+<script src="../js/components.js"></script>
 
 <script>
 /* ==========================================

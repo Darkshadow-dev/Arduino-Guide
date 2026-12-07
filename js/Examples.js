@@ -1,4 +1,4 @@
-let selectedPort = "COM8";
+/* FILE MAP: examples data catalog consumed by Examples.html. Exported data: examples; the HTML page owns rendering and interaction functions. */
 const examples = {
 //Basic
 blink:{
@@ -3204,3 +3204,5 @@ void loop(){ // Starts the repeating loop.
 
 
 
+
+/* END FILE: Arduino example catalog */

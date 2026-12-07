@@ -223,9 +223,13 @@ body {
     border-radius: 6px;
     min-height: 65px;
     font-family: Consolas, monospace;
-    font-size: 10px;
+    font-size: 11px;
+    line-height: 1.45;
+    tab-size: 4;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    max-height: 240px;
+    overflow: auto;
 }
 
 .component-status {
@@ -245,6 +249,20 @@ body {
     border-radius: 7px;
     padding: 10px;
     margin-bottom: 9px;
+    cursor: grab;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+.structure-card:hover,
+.structure-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #168c99;
+    box-shadow: 0 8px 18px rgba(29, 79, 116, .18);
+}
+
+.structure-card:active {
+    cursor: grabbing;
+    transform: scale(.99);
 }
 
 .structure-card.loop {
@@ -276,18 +294,25 @@ body {
     width: 100%;
     margin-top: 9px;
     padding: 9px;
-    border: 0;
-    border-radius: 5px;
-    background: var(--accent);
+    border: 1px solid #067b80;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #00a5a7, #007e86);
     color: white;
     font-size: 11px;
     font-weight: bold;
     cursor: grab;
+    box-shadow: 0 3px 8px rgba(0, 106, 111, .2);
+    transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
 
 .drag-button:hover {
-    background: #007f84;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(0, 106, 111, .24);
 }
+
+.drag-button:active { cursor: grabbing; transform: translateY(0); }
+.drag-button:focus-visible { outline: 3px solid #47d9d1; outline-offset: 2px; }
 
 /* EMPTY STATE */
 
@@ -359,6 +384,21 @@ body {
     border: 1px solid #85d6a0;
     border-radius: 8px;
     overflow: hidden;
+    cursor: grab;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+.led-card:hover {
+    border-color: #21a678;
+    box-shadow: 0 7px 16px rgba(18, 102, 74, .16);
+}
+
+.led-card:active { cursor: grabbing; }
+.led-card.is-dragging { opacity: .58; transform: scale(.985); }
+.led-card input,
+.led-card select,
+.led-card summary { cursor: auto; }
+.led-card .led-remove-button { cursor: pointer; }
 }
 
 .led-card-header {
@@ -492,10 +532,24 @@ body {
     background: #007f84;
 }
 
-.led-drag-button {
-    background: #00979d;
-    color: white;
+.led-drag-hint {
+    flex: 1;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 8px;
+    border: 1px dashed #4caaa2;
+    border-radius: 6px;
+    background: #edfffb;
+    color: #17635e;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: grab;
+    user-select: none;
 }
+
+.led-drag-hint::before { content: "⠿"; margin-right: 6px; font-size: 15px; }
 
 .led-remove-button {
     background: #ffe0e0;
@@ -551,6 +605,15 @@ body {
                     Loop
                 </button>
 
+            </div>
+        </div>
+
+        <div class="nav-category">
+            <button class="category-toggle" type="button" data-category="snippets" data-items="snippetItems">
+                Arduino Patterns <span class="arrow">▼</span>
+            </button>
+            <div class="nav-items" id="snippetItems">
+                <button class="nav-item" data-type="snippet" data-value="arduino">Arduino / C++</button>
             </div>
         </div>
 
@@ -611,6 +674,16 @@ body {
                 <button class="nav-item" data-type="component" data-value="mosfet-output">MOSFET Output</button>
                 <button class="nav-item" data-type="component" data-value="dc-fan">DC Fan</button>
                 <button class="nav-item" data-type="component" data-value="solenoid">Solenoid</button>
+            </div>
+        </div>
+
+        <div class="nav-category">
+            <button class="category-toggle" type="button"
+                    data-category="displays" data-items="displayItems">
+                Displays <span class="arrow">▼</span>
+            </button>
+            <div class="nav-items" id="displayItems">
+                <button class="nav-item" data-type="component" data-value="oled-display">I²C OLED · SSD1306</button>
             </div>
         </div>
 
@@ -710,11 +783,32 @@ const componentList = {
         description: "Pulse a solenoid through a suitable driver and external power supply.",
         storage: "arduino-code-blocks-solenoids",
         kind: "solenoid"
+    },
+    "oled-display": {
+        title: "I²C OLED · SSD1306",
+        description: "Add an Adafruit SSD1306 OLED display to your existing Arduino sketch.",
+        storage: "arduino-code-blocks-oled-displays",
+        kind: "oled"
     }
 };
 
 const PWM_PINS = ["3", "5", "6", "9", "10", "11"];
 const DIGITAL_PINS = Array.from({ length: 14 }, (_, i) => String(i));
+
+const languageSnippets = {
+  arduino: {
+    title: "Arduino / C++",
+    description: "Reusable patterns for Arduino sketches.",
+    items: [
+      ["If / else", "if (condition) {\n  // Runs when true\n} else {\n  // Runs when false\n}"],
+      ["For loop", "for (int i = 0; i < 10; i++) {\n  // Repeat an action\n}"],
+      ["Function", "void myFunction() {\n  // Add instructions here\n}"],
+      ["Serial output", "Serial.begin(9600);\nSerial.println(\"Hello, world!\");"],
+      ["Button input", "const int buttonPin = 2;\npinMode(buttonPin, INPUT_PULLUP);\nif (digitalRead(buttonPin) == LOW) {\n  // Button is pressed\n}"],
+      ["Non-blocking timer", "if (millis() - previousMillis >= interval) {\n  previousMillis = millis();\n  // Run this without delay()\n}"]
+    ]
+  }
+};
 
 let selectedType = "structure";
 let selectedValue = "setup";
@@ -730,7 +824,8 @@ const componentData = {
     relay: [],
     mosfet: [],
     fan: [],
-    solenoid: []
+    solenoid: [],
+    oled: []
 };
 
 const nextIds = {
@@ -744,7 +839,8 @@ const nextIds = {
     relay: 1,
     mosfet: 1,
     fan: 1,
-    solenoid: 1
+    solenoid: 1,
+    oled: 1
 };
 
 /* =========================================================
@@ -809,7 +905,7 @@ function loadComponentData(kind) {
 }
 
 function saveAllComponentData() {
-    ["basic", "pwm", "rgb", "strip", "rgbStrip", "buzzer", "vibration", "relay", "mosfet", "fan", "solenoid"].forEach(saveComponentData);
+    ["basic", "pwm", "rgb", "strip", "rgbStrip", "buzzer", "vibration", "relay", "mosfet", "fan", "solenoid", "oled"].forEach(saveComponentData);
 }
 
 function renumberItems(kind) {
@@ -827,7 +923,8 @@ function renumberItems(kind) {
                 relay: "Relay",
                 mosfet: "MOSFET Output",
                 fan: "DC Fan",
-                solenoid: "Solenoid"
+                solenoid: "Solenoid",
+                oled: "OLED Display"
             }[kind] || "Component";
             item.name = `${prefix} ${index + 1}`;
         }
@@ -840,7 +937,7 @@ function createItem(kind) {
         strip: "LED Strip", rgbStrip: "RGB Strip",
         buzzer: "Buzzer", vibration: "Vibration Motor",
         relay: "Relay", mosfet: "MOSFET Output",
-        fan: "DC Fan", solenoid: "Solenoid"
+        fan: "DC Fan", solenoid: "Solenoid", oled: "OLED Display"
     };
     const item = {
         id: nextIds[kind]++,
@@ -875,6 +972,11 @@ function createItem(kind) {
         Object.assign(item, {
             pin: "6", activeLevel: "HIGH",
             onDuration: 500, offDuration: 200
+        });
+    } else if (kind === "oled") {
+        Object.assign(item, {
+            address: "0x3C", width: 128, height: 64,
+            message: "Hello, Arduino!"
         });
     }
 
@@ -917,6 +1019,13 @@ function safeComment(value) {
         .replace(/\*\//g, "* /");
 }
 
+function safeCppString(value) {
+    return String(value || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/[\r\n]/g, " ");
+}
+
 /* =========================================================
    CODE GENERATORS
    ========================================================= */
@@ -935,6 +1044,21 @@ digitalWrite(${pin}, HIGH);
 delay(${on});
 digitalWrite(${pin}, LOW);
 delay(${off});`
+        };
+    }
+
+    if (kind === "oled") {
+        const id = Math.max(1, Number(item.id) || 1);
+        const displayName = `guideOledDisplay${id}`;
+        const height = Number(item.height) === 32 ? 32 : 64;
+        const address = item.address === "0x3D" ? "0x3D" : "0x3C";
+        const message = safeCppString(item.message || "Hello, Arduino!");
+
+        return {
+            includes: "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>",
+            globals: `Adafruit_SSD1306 ${displayName}(128, ${height}, &Wire, -1);`,
+            setup: `if (!${displayName}.begin(SSD1306_SWITCHCAPVCC, ${address})) {\n  while (true) { delay(10); }\n}\n${displayName}.clearDisplay();\n${displayName}.setTextSize(1);\n${displayName}.setTextColor(SSD1306_WHITE);\n${displayName}.setCursor(0, 0);\n${displayName}.println("${message}");\n${displayName}.display();`,
+            loop: ""
         };
     }
 
@@ -1107,8 +1231,8 @@ function renderPanel() {
             : "Runs repeatedly while the Arduino is powered.";
 
         content.innerHTML = `
-            <div class="structure-card ${isSetup ? "" : "loop"}">
-                <div class="structure-drag" draggable="true" id="structureDrag">
+            <div class="structure-card ${isSetup ? "" : "loop"}" draggable="true" tabindex="0" aria-label="Drag the ${name} block into the editor">
+                <div class="structure-drag">
                     ⠿ ${name.toUpperCase()} — void ${structure}()
                 </div>
                 <div class="structure-description">
@@ -1125,14 +1249,24 @@ function renderPanel() {
                         : "The loop() function repeats continuously after setup() has completed."}
                 </div>
             </div>
-            <button class="drag-button" id="structureButton" draggable="true">
-                ⠿ Drag ${name} into editor
-            </button>
         `;
 
-        document.getElementById("structureDrag").addEventListener("dragstart", e => dragStructure(e, structure));
-        document.getElementById("structureButton").addEventListener("dragstart", e => dragStructure(e, structure));
+        content.querySelector(".structure-card").addEventListener("dragstart", e => dragStructure(e, structure));
         return;
+    }
+
+    if (selectedType === "snippet") {
+        const language = languageSnippets[selectedValue]; if (!language) return;
+        title.textContent = language.title; description.textContent = language.description;
+        const panel = document.createElement("div"); panel.className = "component-panel";
+        language.items.forEach(([name, code]) => {
+            const card = document.createElement("section"); card.className = "panel-section";
+            const heading = document.createElement("div"); heading.className = "panel-title"; heading.textContent = name;
+            const preview = document.createElement("pre"); preview.className = "code-preview"; preview.textContent = code;
+            const button = document.createElement("button"); button.className = "drag-button"; button.type = "button"; button.textContent = "Insert at editor cursor";
+            button.addEventListener("click", () => parent.postMessage({ type: "CODE_BLOCKS_INSERT_FRAGMENT", code }, location.origin));
+            card.append(heading, preview, button); panel.append(card);
+        }); content.append(panel); return;
     }
 
     const component = componentList[selectedValue];
@@ -1149,12 +1283,12 @@ function renderPanel() {
     content.innerHTML = `
         <div class="component-panel">
             <div class="panel-section">
-                <span class="component-status">Not implemented yet</span>
+                <span class="component-status">Not available for insertion</span>
             </div>
             <div class="panel-section">
                 <div class="placeholder">
                     ${escapeHTML(component.description)}
-                    This component will be implemented separately.
+                    This component is shown for reference but does not have an editor insertion block yet. Choose a supported component to add code to the sketch.
                 </div>
             </div>
         </div>
@@ -1177,10 +1311,14 @@ function renderComponentPanel(content, kind) {
         relay: "Add Relay",
         mosfet: "Add MOSFET Output",
         fan: "Add DC Fan",
-        solenoid: "Add Solenoid"
+        solenoid: "Add Solenoid",
+        oled: "Add SSD1306 OLED"
     };
 
     content.innerHTML = `
+        <button class="drag-button" id="dragDefaultComponent" type="button" draggable="true">
+            ⠿ Drag ${labels[kind].replace(/^Add /, "")} to editor
+        </button>
         <button class="add-led-button" id="addComponent" type="button">
             + ${labels[kind]}
         </button>
@@ -1190,6 +1328,11 @@ function renderComponentPanel(content, kind) {
     document.getElementById("addComponent").addEventListener("click", () => {
         createItem(kind);
         renderComponentPanel(content, kind);
+    });
+
+    document.getElementById("dragDefaultComponent").addEventListener("dragstart", event => {
+        const item = componentData[kind][0] || createItem(kind);
+        startComponentDrag(event, kind, item);
     });
 
     const list = document.getElementById("componentList");
@@ -1222,7 +1365,7 @@ function renderComponentPanel(content, kind) {
                     <div class="led-code"></div>
                 </details>
                 <div class="led-actions">
-                    <button class="led-drag-button" type="button" draggable="true">⠿ Drag to editor</button>
+                    <span class="led-drag-hint">Drag this card into editor</span>
                     <button class="led-remove-button" type="button">Remove</button>
                 </div>
             </div>
@@ -1250,6 +1393,34 @@ function renderFields(kind, item) {
             </div>
             ${durationField("ON Duration", "onValue", "onUnit", item.onValue, item.onUnit)}
             ${durationField("OFF Duration", "offValue", "offUnit", item.offValue, item.offUnit)}
+        `;
+    }
+
+    if (kind === "oled") {
+        return `
+            <div class="led-field">
+                <label>Display Name</label>
+                <input type="text" data-field="name" value="${escapeHTML(item.name)}">
+            </div>
+            <div class="led-field">
+                <label>I²C Address</label>
+                <select data-field="address">
+                    <option value="0x3C" ${item.address !== "0x3D" ? "selected" : ""}>0x3C · common default</option>
+                    <option value="0x3D" ${item.address === "0x3D" ? "selected" : ""}>0x3D</option>
+                </select>
+            </div>
+            <div class="led-field">
+                <label>Display Size</label>
+                <select data-field="height">
+                    <option value="64" ${Number(item.height) !== 32 ? "selected" : ""}>128 × 64</option>
+                    <option value="32" ${Number(item.height) === 32 ? "selected" : ""}>128 × 32</option>
+                </select>
+            </div>
+            <div class="led-field">
+                <label>Startup Message</label>
+                <input type="text" maxlength="40" data-field="message" value="${escapeHTML(item.message)}">
+            </div>
+            <div class="placeholder">Install the Adafruit SSD1306 and Adafruit GFX libraries. Wire VCC and GND to power, SDA to SDA, and SCL to SCL. On an Uno, SDA is A4 and SCL is A5.</div>
         `;
     }
 
@@ -1484,6 +1655,17 @@ function bindCardEvents(card, item, kind, index) {
     const cardContent = card.querySelector(".led-card-content");
     const toggle = card.querySelector(".led-card-toggle");
 
+    card.draggable = true;
+    card.addEventListener("dragstart", event => {
+        if (event.target.closest("input,select,textarea,summary,.led-remove-button")) {
+            event.preventDefault();
+            return;
+        }
+        card.classList.add("is-dragging");
+        startComponentDrag(event, kind, item);
+    });
+    card.addEventListener("dragend", () => card.classList.remove("is-dragging"));
+
     header.addEventListener("click", () => {
         item.collapsed = !item.collapsed;
         cardContent.hidden = item.collapsed;
@@ -1525,32 +1707,6 @@ function bindCardEvents(card, item, kind, index) {
         input.addEventListener("change", update);
     });
 
-    card.querySelector(".led-drag-button").addEventListener("dragstart", event => {
-        const generated = generateCode(kind, item);
-        const type = {
-            basic: "LED",
-            pwm: "PWM_LED",
-            rgb: "RGB_LED",
-            strip: "LED_STRIP",
-            rgbStrip: "RGB_LED_STRIP",
-            buzzer: "BUZZER",
-            vibration: "VIBRATION_MOTOR",
-            relay: "RELAY",
-            mosfet: "MOSFET_OUTPUT",
-            fan: "DC_FAN",
-            solenoid: "SOLENOID"
-        }[kind];
-
-        dragPayload(event, {
-            type,
-            id: item.id,
-            name: item.name,
-            setup: generated.setup,
-            loop: generated.loop,
-            component: { ...item }
-        });
-    });
-
     card.querySelector(".led-remove-button").addEventListener("click", () => {
         componentData[kind] = componentData[kind].filter(entry => entry.id !== item.id);
         renumberItems(kind);
@@ -1559,12 +1715,46 @@ function bindCardEvents(card, item, kind, index) {
     });
 }
 
+function startComponentDrag(event, kind, item) {
+    const generated = generateCode(kind, item);
+    const type = {
+        basic: "LED",
+        pwm: "PWM_LED",
+        rgb: "RGB_LED",
+        strip: "LED_STRIP",
+        rgbStrip: "RGB_LED_STRIP",
+        buzzer: "BUZZER",
+        vibration: "VIBRATION_MOTOR",
+        relay: "RELAY",
+        mosfet: "MOSFET_OUTPUT",
+        fan: "DC_FAN",
+        solenoid: "SOLENOID",
+        oled: "OLED"
+    }[kind];
+
+    dragPayload(event, {
+        type,
+        id: item.id,
+        name: item.name,
+        setup: generated.setup,
+        loop: generated.loop,
+        includes: generated.includes || "",
+        globals: generated.globals || "",
+        component: { ...item }
+    });
+}
+
 function updatePreview(card, item, kind) {
     const preview = card.querySelector(".led-code");
     if (!preview) return;
 
     const code = generateCode(kind, item);
-    preview.textContent = `SETUP:\n${code.setup}\n\nLOOP:\n${code.loop}`;
+    const sections = [];
+    if (code.includes) sections.push("LIBRARIES:\n" + code.includes);
+    if (code.globals) sections.push("GLOBAL:\n" + code.globals);
+    if (code.setup) sections.push("SETUP:\n" + code.setup);
+    if (code.loop) sections.push("LOOP:\n" + code.loop);
+    preview.textContent = sections.join("\n\n");
 }
 
 /* =========================================================
@@ -1582,6 +1772,7 @@ loadComponentData("relay");
 loadComponentData("mosfet");
 loadComponentData("fan");
 loadComponentData("solenoid");
+loadComponentData("oled");
 
 /* Categories and individual component cards start collapsed. */
 document.querySelectorAll(".nav-items").forEach(items => items.classList.remove("open"));
@@ -1592,7 +1783,6 @@ document.querySelectorAll(".category-toggle").forEach(button => {
 renderPanel();
 </script>
 
-<script type="module" src="service-worker.js"></script>
 </body>
 </html>
 

@@ -1143,6 +1143,7 @@ void loop() {
     </model-viewer>
 
   </div>
+  <p id="breadboard3dOfflineNote" class="offline-3d-note" role="status" hidden>The local 3D renderer or model could not be loaded. Check the cached guide files and refresh.</p>
 
 <div style="height:5vh;"></div>
 
@@ -1230,30 +1231,45 @@ void loop() {
 </section>
 
 
-<!-- =========================================================
-     404
-========================================================= -->
-
-<section id="notfound" class="page">
-
-  <h2>404 – Page Not Found</h2>
-
-  <p>
-    The section you tried to open does not exist.
-  </p>
-
-  <button onclick="goHome()">Go Home</button>
-
-</section>
-
 </main>
 
 
 <div id="footer"></div>
 
-<script
-  type="module"
-  src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js">
+<script type="module">
+let breadboard3DLoaded = false;
+function updateBreadboard3DAvailability() {
+  const viewer = document.querySelector("#uno3d-wrap model-viewer");
+  const notice = document.getElementById("breadboard3dOfflineNote");
+  if (!viewer) return;
+
+  viewer.hidden = false;
+  if (notice) notice.hidden = true;
+  if (!viewer.dataset.offlineErrorBound) {
+    viewer.dataset.offlineErrorBound = "true";
+    viewer.addEventListener("error", () => {
+      if (!notice) return;
+      notice.textContent = "The local breadboard model could not be loaded. Refresh this page after checking the cached guide files.";
+      notice.hidden = false;
+    });
+    viewer.addEventListener("load", () => {
+      if (notice) notice.hidden = true;
+    });
+  }
+
+  if (!breadboard3DLoaded) {
+    breadboard3DLoaded = true;
+    import("./3DRender.js").catch(error => {
+      breadboard3DLoaded = false;
+      console.warn("Local 3D renderer could not be loaded.", error);
+      if (notice) {
+        notice.textContent = "The local 3D renderer could not be loaded. Refresh this page after checking the cached guide files.";
+        notice.hidden = false;
+      }
+    });
+  }
+}
+updateBreadboard3DAvailability();
 </script>
 
 <script src="js/main.js"></script>

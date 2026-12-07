@@ -112,6 +112,11 @@
   }
 }
 
+.board-branch-card{
+  grid-column:1 / -1;
+  border-left:4px solid var(--accent);
+}
+
 /* =========================================================
    LESSON
 ========================================================= */
@@ -477,7 +482,7 @@
     id="advancedTutorialsBtn"
     class="lp-btn"
     style="display:none;"
-    onclick="window.location.href='Tutorials Extended.html#home';">
+    onclick="window.location.href='Tutorials%20Extended.html#home';">
     <b>Extended Tutorials →</b>
 </button>
 
@@ -660,6 +665,26 @@
 
 </div>
 
+<!-- ESP32 CROSS-REFERENCE START -->
+<div class="info-card board-branch-card">
+  <h3>Board and Wiring References</h3>
+  <p>
+    These step-by-step projects focus on the Arduino Uno. ESP32 boards use
+    different GPIO numbers and 3.3 V logic, so check the board-specific pin
+    map and wiring notes before adapting a circuit. Use the component reference
+    for part descriptions and Hardware Visual for circuit diagrams.
+  </p>
+  <a class="next-link nl-blue nl-nounderline" href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">
+    Open the ESP32 Mini Guide →
+  </a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Guide.html#hardware">
+    Component reference →
+  </a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Guide.html#hardwarevi">
+    Visual wiring →
+  </a>
+</div>
+<!-- ESP32 CROSS-REFERENCE END -->
 
   </div>
 
@@ -746,6 +771,8 @@ is ready for the next tutorial.
   </a>
 </p>
 
+<p>For installation options and platform-specific instructions, see the <a href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener noreferrer">official Arduino CLI installation guide</a>.</p>
+
 <p>
   Download the package matching your operating system.
 </p>
@@ -770,9 +797,9 @@ is ready for the next tutorial.
 
   <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#home">← Tutorial Home</a>
+<a class="next-link nl-blue nl-nounderline" href="#home">← Tutorial Home</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#setup">Next: Setup →</a>
+<a class="next-link nl-blue nl-nounderline" href="#setup">Next: Setup →</a>
 
   </div>
 
@@ -885,9 +912,9 @@ arduino-cli core install arduino:avr</code></pre> </div>
 
   <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#ide/cli-install">← Previous</a>
+<a class="next-link nl-blue nl-nounderline" href="#ide/cli-install">← Previous</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#f-p">Next: First Project →</a>
+<a class="next-link nl-blue nl-nounderline" href="#f-p">Next: First Project →</a>
 
   </div>
 
@@ -953,7 +980,7 @@ Make an LED turn ON and OFF repeatedly.
 
   <p>
     Connect the LED and resistor according to the wiring diagram
-    used in the Arduino Guide <a class="next-link nl-blue nl-nounderline" href="Arduino Guide.html#hardwarevi"> LED Example</a>.
+    used in the Arduino Guide <a class="next-link nl-blue nl-nounderline" href="Arduino%20Guide.html#hardwarevi"> LED Example</a>.
   </p>
 
   <p>
@@ -1293,9 +1320,9 @@ Copy </button>
   <div class="lesson-next">
 
 
-<a  class="next-link nl-blue nl-noinderline"href="#setup">← Previous</a>
+<a  class="next-link nl-blue nl-nounderline"href="#setup">← Previous</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#blink">Next: Code Tutorials →</a>
+<a class="next-link nl-blue nl-nounderline" href="#blink">Next: Code Tutorials →</a>
 
 
   </div>
@@ -1403,9 +1430,9 @@ void loop() {
 
   <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#f-p">← First Project</a>
+<a class="next-link nl-blue nl-nounderline" href="#f-p">← First Project</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#mm">Next: Serial Monitor →</a>
+<a class="next-link nl-blue nl-nounderline" href="#mm">Next: Serial Monitor →</a>
 
   </div>
 
@@ -1511,9 +1538,9 @@ void loop() {
 
   <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#blink">← Code Tutorials</a>
+<a class="next-link nl-blue nl-nounderline" href="#blink">← Code Tutorials</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#s-p">Second Project →</a>
+<a class="next-link nl-blue nl-nounderline" href="#s-p">Second Project →</a>
 
   </div>
 
@@ -1677,9 +1704,9 @@ void loop() {
 
 <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#mm">← Serial Monitor</a>
+<a class="next-link nl-blue nl-nounderline" href="#mm">← Serial Monitor</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#n-p">New Project →</a>
+<a class="next-link nl-blue nl-nounderline" href="#n-p">New Project →</a>
 
 </div>
 
@@ -1822,28 +1849,28 @@ void loop() {
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Code.html">Arduino Code Beta</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Code.html">Arduino Code Beta</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Download.html#download">Arduino Downloads</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Download.html#download">Arduino Downloads</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Guide.html#hardwarevi">Hardware Visual</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Guide.html#hardwarevi">Hardware Visual</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Examples.html#examples">Examples</a>
+  <a class="next-link nl-blue nl-nounderline" href="Examples.html#examples">Examples</a>
 </p>
 
 </details>
 
 <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#s-p">← Second Project</a>
+<a class="next-link nl-blue nl-nounderline" href="#s-p">← Second Project</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#m-p">More Projects →</a>
+<a class="next-link nl-blue nl-nounderline" href="#m-p">More Projects →</a>
 
 </div>
 
@@ -1995,19 +2022,19 @@ void loop() {
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Code.html">Code Beta</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Code.html">Code Beta</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Download.html#download">Downloads</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Download.html#download">Downloads</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Arduino Guide.html#hardwarevi">Hardware Visual</a>
+  <a class="next-link nl-blue nl-nounderline" href="Arduino%20Guide.html#hardwarevi">Hardware Visual</a>
 </p>
 
 <p>
-  <a class="next-link nl-blue nl-noinderline" href="Examples.html#examples">Examples</a>
+  <a class="next-link nl-blue nl-nounderline" href="Examples.html#examples">Examples</a>
 </p>
 
 </details>
@@ -2035,9 +2062,9 @@ void loop() {
 
 <div class="lesson-next">
 
-<a class="next-link nl-blue nl-noinderline" href="#n-p">← New Project</a>
+<a class="next-link nl-blue nl-nounderline" href="#n-p">← New Project</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#Q-W">Hardware →</a>
+<a class="next-link nl-blue nl-nounderline" href="#Q-W">Hardware →</a>
 
 </div>
 
@@ -2115,9 +2142,9 @@ void loop() {
   <div class="lesson-next">
 
 
-<a class="next-link nl-blue nl-noinderline" href="#m-p">← More Projects</a>
+<a class="next-link nl-blue nl-nounderline" href="#m-p">← More Projects</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#note">Next: Notes →</a>
+<a class="next-link nl-blue nl-nounderline" href="#note">Next: Notes →</a>
 
 
   </div>
@@ -2205,9 +2232,9 @@ void loop() {
   <div class="lesson-next">
 
 
-<a class="next-link nl-blue nl-noinderline" href="#Q-W">← Hardware</a>
+<a class="next-link nl-blue nl-nounderline" href="#Q-W">← Hardware</a>
 
-<a class="next-link nl-blue nl-noinderline" href="#home">Back to Tutorial Home →</a>
+<a class="next-link nl-blue nl-nounderline" href="#home">Back to Tutorial Home →</a>
 
 
   </div>

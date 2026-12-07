@@ -28,8 +28,8 @@
   <p>Arduino Guide - Community Support</p>
 <div class="mini-nav">
   <a href="#about">About</a>
-  <a href="#contact">Contact</a>
-  <a href="#feedback">Feedback</a>
+  <a href="#contact" data-online-only>Contact</a>
+  <a href="#feedback" data-online-only>Feedback</a>
   <a href="#download-pdf">Download</a>
   <a href="#update">Update</a>
 </div>
@@ -130,6 +130,387 @@
 
 <div class="addon-card">
   <div class="addon-header">
+    <h2 class="addon-title">Download Center and Legal Documents</h2>
+    <span class="addon-version">v2.7.2</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>PDF, Word and plain text downloads now share one responsive format panel</li>
+      <li>Legal documents open inline with optional review marks saved in account exports</li>
+      <li>Reviewed legal wording, project data-flow notes, and trademark attribution guidance</li>
+      <li>Offline cache refreshed to version 1.5.12</li>
+      <li>Update recorded <time datetime="2026-12-07T19:35:00+01:00">07/12/2026 · 19:35 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">All three export formats now appear together inside the download panel and use the chapter selection above. The controls wrap cleanly on narrow screens, and the PDF cancel control is separated from the format choices.</p>
+      <p class="addon-desc">Legal.html displays the complete local text of each legal note in expandable panels. The review checklist can mark every note or individual notes, and the marks are stored locally and included in account file exports. The checklist is optional and does not gate any feature. Browser selection and copy actions are blocked within the displayed text as a basic UI barrier.</p>
+      <p class="addon-desc">Legal wording now distinguishes the older Community client code in this folder from the separately hosted Community site. The copyright note also identifies the Arduino infinity mark in the current header artwork for review against Arduino's website and publication guidance.</p>
+      <p class="addon-desc">The service worker, Workspace scripts, and editor use cache version 1.5.12. Updated <time datetime="2026-12-07T19:35:00+01:00">07/12/2026 at 19:35 CET</time>.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Offline Controls and Local 3D Models</h2>
+    <span class="addon-version">v2.7.1</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Community, Contact, and Feedback navigation and submissions are disabled in Offline Workspace</li>
+      <li>Quiz answers and challenge code continue saving locally; challenge submissions wait until online</li>
+      <li>Arduino Uno and breadboard 3D models now use the bundled renderer and cached model files</li>
+      <li>Offline cache refreshed to version 1.5.11</li>
+      <li>Update recorded <time datetime="2026-12-07T14:41:00+01:00">07/12/2026 · 14:41 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">Offline Workspace now disables Community links, the Contact and Feedback tabs, and the Feedback forms. Quiz answers and challenge sketches remain saved in local browser storage. Challenge and project submission controls stay disabled until an internet connection is available.</p>
+      <p class="addon-desc">The Arduino Uno and breadboard models load the local <code>3DRender.js</code> renderer. Their GLB models and renderer are listed in the offline manifest, so the interactive models remain available in Workspace mode.</p>
+      <p class="addon-desc">The service worker, Workspace scripts, and editor use cache version 1.5.11. Updated <time datetime="2026-12-07T14:41:00+01:00">07/12/2026 at 14:41 CET</time>.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Account Route and Offline Workspace Repair</h2>
+    <span class="addon-version">v2.7.0</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Account files no longer restore a stale global last-page value over a URL fragment</li>
+      <li>Last-page memory is now kept separately for each guide file</li>
+      <li>Main and ESP32 guide Workspace buttons cache the offline manifest and show progress before switching modes</li>
+      <li>The offline notice appears once; online notices fade automatically</li>
+      <li>Offline cache refreshed to version 1.5.10</li>
+      <li>Update recorded <time datetime="2026-12-06T22:08:00+01:00">06/12/2026 · 22:08 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The saved <code>arduino-last-page</code> account value was overriding the page requested by the URL after account restoration. Route memory is now per file, and account import/export no longer manages that navigation key. Explicit URL fragments stay in control after account loading.</p>
+      <p class="addon-desc">The Workspace button on both the main guide and ESP32 guide saves the files listed in <code>offline-manifest.json</code> through the root service worker, shows a progress bar, and enters offline mode only after caching succeeds. The offline notice appears on first use, while online notices fade after a few seconds.</p>
+      <p class="addon-desc">The service worker and editor use cache version 1.5.10. Updated <time datetime="2026-12-06T22:08:00+01:00">06/12/2026 at 22:08 CET</time>.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Restored Working Route Script</h2>
+    <span class="addon-version">v2.6.9</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Restores the main guide script exactly from the supplied working copy</li>
+      <li>Aligns the ESP32 router with direct ID activation and load-time hash restoration</li>
+      <li>Refreshes offline caches so the restored script is loaded</li>
+      <li>Offline cache version 1.5.9</li>
+      <li>Update recorded <time datetime="2026-12-06T21:28:00+01:00">06/12/2026 · 21:28 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The root <code>js/main.js</code> is restored byte-for-byte from the supplied working script. The ESP32 router now uses the same direct ID activation and window-load hash restoration pattern while retaining delegated handling for its asynchronously loaded shared header.</p>
+      <p class="addon-desc">The service worker and editor offline caches now use version 1.5.9 to refresh the route scripts.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-06T21:28:00+01:00">06/12/2026 at 21:28 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Dropdown Route Persistence</h2>
+    <span class="addon-version">v2.6.7</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Requested page fragments stay in the URL when a route is temporarily unavailable</li>
+      <li>Valid routes are restored after the full document load and browser page restore</li>
+      <li>Applied to the main guide and ESP32 guide routers</li>
+      <li>Offline caches refreshed to version 1.5.7</li>
+      <li>Update recorded <time datetime="2026-12-06T21:04:00+01:00">06/12/2026 · 21:04 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">Route synchronization no longer replaces an unresolved nonempty fragment with <code>#home</code>. The router reapplies a valid requested route after the document finishes loading and whenever the browser restores a page.</p>
+      <p class="addon-desc">The update applies to the main guide and ESP32 guide routers. The service worker and editor offline caches now use version 1.5.7.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-06T21:04:00+01:00">06/12/2026 at 21:04 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Hash Route Startup Guard</h2>
+    <span class="addon-version">v2.6.6</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Hash routing waits until page sections are parsed before processing route changes</li>
+      <li>Prevents an early hash event from replacing a dropdown target with #home</li>
+      <li>Applied to the root and ESP32 routers</li>
+      <li>Offline cache version 1.5.6 refreshes the routing update</li>
+      <li>Update recorded <time datetime="2026-12-06T19:28:00+01:00">06/12/2026 · 19:28 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The shared router now ignores hashchange events until DOMContentLoaded has made the destination sections available. The initial URL hash is then applied once, preventing an early lookup from falling back to Home and rewriting the requested section.</p>
+      <p class="addon-desc">The root guide and ESP32 route controllers share the readiness guard. Offline cache version 1.5.6 refreshes both copies.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-06T19:28:00+01:00">06/12/2026 at 19:28 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Dropdown Section Navigation Fix</h2>
+    <span class="addon-version">v2.6.5</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Shared dropdown links now activate the section named in the URL</li>
+      <li>Routing handles the asynchronously loaded header and restores the hash as soon as the document is ready</li>
+      <li>Updated both the root guide and ESP32 page routers</li>
+      <li>Offline cache version 1.5.5 refreshes the routing changes</li>
+      <li>Update recorded <time datetime="2026-12-06T19:23:00+01:00">06/12/2026 · 19:23 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The header links are inserted after the main script starts, so one-time click listeners could miss them. Navigation now uses document-level delegation for links in the shared navigation. Links to another file continue to load normally; the destination activates the matching section from its hash as soon as the document markup is ready.</p>
+      <p class="addon-desc">The same routing update is applied to the root and ESP32 guide scripts. Browser back and forward continue to follow hash changes. Offline cache version 1.5.5 ensures prepared Workspaces receive the updated router.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-06T19:23:00+01:00">06/12/2026 at 19:23 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Guide Proofreading and Link Review</h2>
+    <span class="addon-version">v2.6.4</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Corrected spelling and unclear wiring instructions, and encoded local page paths as %20</li>
+      <li>Added plain-language project notes for privacy, editor behavior, safety and software licenses</li>
+      <li>Linked hardware and installation guidance to the official Arduino and Espressif documentation</li>
+      <li>Added the missing stylesheet for the legacy Community page and clarified unsupported editor blocks</li>
+      <li>Confirmed all 143 offline-manifest paths and local HTML references exist</li>
+      <li>Update recorded <time datetime="2026-12-04T23:51:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">A spell-check pass covered the project’s HTML, JavaScript, CSS, Python, shell, command, Markdown, text, JSON and SVG files. Local HTML asset and page references were checked, and paths with spaces now use %20 in browser URLs.</p>
+      <p class="addon-desc">The previously empty linked legal-information files now explain the current code’s data flows, editor behavior, hardware cautions and identified dependency notices. They are marked as project notes and drafts where owner-specific legal details still need confirmation.</p>
+      <p class="addon-desc">The legacy Community page now has its referenced responsive stylesheet, and the legal-information files are included in the offline cache. Cache version 1.5.4 refreshes the reviewed pages and scripts for prepared Workspaces.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T23:51:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Download Section Update</h2>
+    <span class="addon-version">v2.6.4</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>PDF, Word and plain-text downloads are now grouped inside the Download section</li>
+      <li>Added clearer format descriptions, offline setup steps and export-content limits</li>
+      <li>Added a direct link to the Basic Tutorials for unlocking Extended Tutorials</li>
+      <li>Update recorded <time datetime="2026-12-04T23:01:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">All three download formats now sit within the Download section and share its chapter selection. The page explains the formats, offline preparation steps, and excluded interactive or externally hosted content.</p>
+      <p class="addon-desc">The Extended Tutorials note links directly to the Basic Tutorials. Offline cache version 1.5.4 refreshes the reviewed Feedback page for prepared workspaces.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T23:01:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Complete Download Exports</h2>
+    <span class="addon-version">v2.6.2</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>PDF, Word and TXT exports now include every visible and hidden guide page in the selected chapters</li>
+      <li>Code block indentation is preserved in the text export, and local page URLs encode spaces as %20</li>
+      <li>Workspace cache version updated to refresh the download code</li>
+      <li>Update recorded <time datetime="2026-12-04T22:47:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The export readers now reveal every guide page and ESP32 subpage before collecting content, while leaving hidden interface popups out. Text extraction preserves leading spaces in code blocks and avoids repeating each page's main title.</p>
+      <p class="addon-desc">Local paths remain unchanged on disk. When a selected path is turned into a browser URL, spaces are encoded as %20, including pages served from GitHub Pages.</p>
+      <p class="addon-desc">The PDF and Word library loaders now time out cleanly, and generated downloads use a direct object-URL link with delayed cleanup.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T22:47:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Feedback Export Styling</h2>
+    <span class="addon-version">v2.6.1</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Word and TXT export buttons now use the matching styled panel and responsive layout</li>
+      <li>Workspace cache version updated so browsers receive the corrected stylesheet</li>
+      <li>Update recorded <time datetime="2026-12-04T21:46:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The Word and TXT panel is now inside the Download section and retains its own styling scope. Its controls match the download styling and stack full-width on small screens.</p>
+      <p class="addon-desc">The offline cache version is now 1.5.1, which refreshes the stylesheet in prepared Workspace caches.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T21:46:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Export, ESP32 and Performance Fixes</h2>
+    <span class="addon-version">v2.6.0</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short updates (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Fixed the ESP32 guide startup error when the Uno wiring overlay is absent</li>
+      <li>PDF, Word and TXT exports now have local libraries for offline use</li>
+      <li>Guide images load lazily and decode asynchronously; export rendering still loads them all</li>
+      <li>Extended tutorial tables scroll on narrow screens, with reduced-motion support</li>
+      <li>Update recorded <time datetime="2026-12-04T20:56:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The ESP32 page now skips its optional Uno wiring-overlay listener when that overlay is not present. Gallery controls also tolerate missing optional elements.</p>
+      <p class="addon-desc">PDF, Word and TXT use one shared chapter selection. The PDF and Word libraries are bundled locally with their license notices, so Workspace caching can prepare these formats without a CDN request.</p>
+      <p class="addon-desc">Guide images now use browser-native lazy loading and asynchronous decoding. PDF preparation switches selected page images back to eager loading before capture. Extended tutorial tables can be panned on phones and animations respect reduced-motion preferences.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T20:56:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Workspace &amp; Guide Improvements</h2>
+    <span class="addon-version">v2.5.0</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short updates (click to expand)</summary>
+    <ul class="addon-features">
+      <li>PDF, Word and TXT downloads use the same chapter selection</li>
+      <li>Offline mode only announces itself when switched on</li>
+      <li>Component cards can be dragged directly into the editor</li>
+      <li>Mobile guidance is dismissible and does not block the page</li>
+      <li>Quiz challenges check their requested Arduino features</li>
+      <li>ESP32 and hardware references are linked from the guide and tutorial pages</li>
+      <li>Update recorded <time datetime="2026-12-04T20:34:00+01:00">05/12/2026 · 00:10 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The PDF renderer now keeps its source pages renderable, and PDF, Word and TXT exports share the same selected and unlocked chapter list.</p>
+      <p class="addon-desc">Workspace notices now appear on an intentional mode change rather than repeating each time a guide file loads. The mobile orientation reminder is a small, dismissible tip so mobile users can still reach the editor and models.</p>
+      <p class="addon-desc">Code component cards now drag as a whole, the Uno simulator has a visual polish pass, and code challenges check for the Arduino features described by each challenge before compiling.</p>
+      <p class="addon-desc">ESP32 board notes and hardware reference links now appear inside the guide overview and tutorial pages. The other-projects link now opens the current local overview, which is available offline.</p>
+      <p class="addon-desc"><strong>Updated <time datetime="2026-12-04T20:34:00+01:00">05/12/2026 at 00:10 CET</time>.</strong></p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Arduino Blocks, Mobile and Download Fixes</h2>
+    <span class="addon-version">v2.4.0</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short updates (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Code Blocks now contains Arduino/C++ patterns and hardware component blocks only.</li>
+      <li>Drag an LED or I²C SSD1306 OLED into an existing sketch to add its code without replacing your sketch.</li>
+      <li>Stale section links now return to Home instead of opening a missing section.</li>
+      <li>Workspace progress and online/offline status appear beneath the header button; mobile rotation warnings now have working content.</li>
+      <li>PDF, Word and TXT exports read the selected guide chapters and report export errors.</li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The Arduino editor now has Arduino/C++ code patterns and reusable hardware blocks. Dropping a block merges its setup and loop code into the current sketch, preserving existing code. The SSD1306 OLED block adds its required libraries, a display object, initialization and startup text. Dropping a block again does not duplicate that component's generated code.</p>
+      <p class="addon-desc">Invalid or old section IDs now fall back to Home. The Workspace notice stays below its button and remains visible while offline; the online confirmation fades after a few seconds. Rotation warnings now update when the viewport orientation changes.</p>
+      <p class="addon-desc">The Feedback download page exports selected chapters to PDF, Word and plain text. Interactive editors, simulations, 3D canvases and the separate Community site remain outside the document exports.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Offline Workspace, Editor and Export Update</h2>
+    <span class="addon-version">v2.3.0</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short updates (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Workspace can prepare guide pages and learning images for offline use with visible progress.</li>
+      <li>Offline mode keeps reading and local code editing available.</li>
+      <li>Community, cloud compiling and simulator runs need an internet connection.</li>
+      <li>Code Blocks provides Arduino / C++ patterns and reusable hardware blocks.</li>
+      <li>Guide downloads include PDF, Word and plain text formats.</li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The Workspace button prepares the guide's local pages, styles, scripts and learning images for offline browsing, then switches to Offline mode when the cache is ready. The offline state remains visible; returning online gives a short confirmation.</p>
+      <p class="addon-desc">The editor remains available for local sketch editing and saving. Cloud compilation, online simulator runs and Community require an internet connection.</p>
+      <p class="addon-desc">Code Blocks provides Arduino / C++ snippets and hardware component integrations. Guide exports use the selected chapters; interactive editors, simulations, 3D canvases and the separate Community site are not exported. PDF and Word libraries are cached when Workspace is prepared online, and TXT export works without them.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
     <h2 class="addon-title">A New Era of Development</h2>
     <span class="addon-version">v2.2.0</span>
   </div>
@@ -163,7 +544,7 @@
 
       <p class="addon-desc">The editor, GSE, and their related systems have now passed 12,000 lines of code, while the entire Arduino Guide has passed 40,000 lines.</p>
 
-      <p class="addon-desc">New projects are also in development. Visit <a href="https://darkshadow-dev.github.io/Arduino-Guide/Guidelines%20More.html#home" target="_blank" rel="noopener noreferrer">Guidelines More</a> to see more about the other projects. WhiteArrowe Studio's YouTube channel has also been created.</p>
+      <p class="addon-desc">New projects are also in development. Visit <a href="Extended%20Guide.html#home">More from us</a> to see the current project overview. WhiteArrowe Studio's YouTube channel has also been created.</p>
 
       <p class="addon-desc">Development will continue, but more attention will now go toward WhiteArrowe Studio and a new survival game. Work will also continue on the secret project, which has been in development for months.</p>
 
@@ -299,7 +680,7 @@
       <p class="addon-desc">
         After months away, it is genuinely good to be back.
         We're doing this again. YAY!
-        it's 12:21 and i read this found one mistake in previus report fixed so lets go to more work jk lets go sleep 22.
+        It is 12:21. I read this, found and fixed a mistake in the previous report, and then planned more work. Just kidding—time to sleep.
       </p>
 
       <p class="addon-desc">
@@ -764,7 +1145,7 @@
 
       <li>Removed unused Hardware Visual showcases</li>
       <li>Stepper + DC motor demos removed</li>
-      <li>Name wasn't “motor” but “Mortor”</li>
+      <li>The motor diagram filename had a spelling error.</li>
 
       <li>Arduino CLI download idea (uncertain placement)</li>
       <li>Mobile CSS currently broken</li>
@@ -915,7 +1296,7 @@
       </p>
 
       <p class="addon-desc">
-        Navigation was restored after being accidentlly removed locally.
+        Navigation was restored after being accidentally removed locally.
       </p>
 
       <p class="addon-desc">
@@ -966,7 +1347,7 @@
 
       <li>Timer added (4s per file, was 6s test)</li>
 
-      <li>Download size display (KB/MB) coming soon</li>
+      <li>At the time of this older update, a download-size display was still planned</li>
       <li>Planned: total size calculation (1–2 days)</li>
 
       <li>Image preview system planned (creator view)</li>
@@ -1208,20 +1589,19 @@
     <summary class="addon-summary">Full log (click to expand)</summary>
 
     <div class="addon-content">
-      <p class="addon-desc">Finnesed quizz code and added C to quizz Note:</p>
-      <p class="addon-desc">Needs more C and img for rank</p>
-      <p class="addon-desc">Code editor compile works no upload exe app needed</p>
-      <p class="addon-desc">Music?</p>
-      <p class="addon-desc">Will start work on tutorials</p>
-      <p class="addon-desc">Cli download? NO?</p>
-      <p class="addon-desc">Community needs a whole ton of work</p>
-      <p class="addon-desc">More left untouched since 3 months ago?</p>
-      <p class="addon-desc">Finish img and animation for Hardware visual page</p>
-      <p class="addon-desc">Code fix??</p>
+      <p class="addon-desc">Finished the quiz code and added code questions to the quiz.</p>
+      <p class="addon-desc">More code and rank images are needed.</p>
+      <p class="addon-desc">The code editor can compile sketches without a separate upload application.</p>
+      <p class="addon-desc">Should music be added?</p>
+      <p class="addon-desc">Tutorial development will begin.</p>
+      <p class="addon-desc">CLI downloads are still undecided.</p>
+      <p class="addon-desc">The Community site needs more work.</p>
+      <p class="addon-desc">What has remained untouched for three months?</p>
+      <p class="addon-desc">Finish the images and animations for the Hardware Visual page.</p>
+      <p class="addon-desc">Fix the remaining code issues.</p>
       <p class="addon-desc">14/04/2026</p>
       <p class="addon-desc">
-        its 1:05 15/04/2026 and im done.(and yes this will be part of the web)
-        ahhhhhhhhhhhhhh done for now...
+        It was 1:05 on 15/04/2026, and I was done (yes, this will be part of the website). Done for now.
       </p>
     </div>
 
@@ -1328,7 +1708,7 @@
       </p>
 
       <p class="addon-desc"><strong>End of Big update.</strong></p>
-      <p class="addon-desc">More details coming soon.</p>
+      <p class="addon-desc">This older update did not include further details.</p>
       <p class="addon-desc">13/04/2026</p>
     </div>
 
@@ -1366,7 +1746,7 @@
       <label>MESSAGE:</label>
       <textarea id="message" rows="5"></textarea>
 
-      <button class="btn-submit">SEND MESSAGE</button>
+      <button class="btn-submit" data-online-only>SEND MESSAGE</button>
     </form>
   </div>
 
@@ -1408,7 +1788,7 @@
     <label>Your nickname (optional)</label>
     <input id="user">
 
-    <button class="btn-submit" onclick="submitFeedback()">Submit</button>
+    <button class="btn-submit" data-online-only onclick="submitFeedback()">Submit</button>
 
     <p id="formStatus"></p>
 
@@ -1418,7 +1798,14 @@
 <!-- Arduino Guide download page fragment: no html/head/body wrapper -->
 <section id="download-pdf" class="page" aria-labelledby="ag-download-title">
   <div class="ag-download-shell">
-
+    <div class="ag-download-header">
+      <div class="ag-download-mark" aria-hidden="true">↓</div>
+      <div>
+        <p class="ag-download-eyebrow">ARDUINO GUIDE · DOWNLOADS</p>
+        <h2 id="ag-download-title">Download guide chapters</h2>
+        <p class="ag-download-intro">Choose chapters to include, then create a PDF, Word document (.docx), or plain-text file (.txt). All three formats use the same chapter selection.</p>
+      </div>
+    </div>
 
     <div class="ag-download-summary" aria-live="polite">
       <div><strong id="ag-selected-count">0</strong><span> chapters selected</span></div>
@@ -1427,8 +1814,8 @@
 
     <div class="ag-download-toolbar">
       <div>
-        <h3>Choose guide content</h3>
-        <p>All available chapters are selected by default.</p>
+        <h3>Choose chapters</h3>
+        <p>All unlocked chapters are selected by default. Clear the selection or choose individual chapters below.</p>
       </div>
       <div class="ag-download-toolbar-actions">
         <button type="button" class="ag-button ag-button-quiet" id="pdfSelectAll">Select all</button>
@@ -1440,9 +1827,8 @@
       <div class="ag-download-group">
         <h4>Arduino foundations</h4>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Guide.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Guide</strong><small>Start here · main guide</small></span></label>
-        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Overview.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Overview</strong><small>Concepts and introduction</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Extended Guide.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Extended Guide</strong><small>Additional reference material</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Guide Extra.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Additional Guide</strong><small>Extra learning material</small></span></label>
-        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Hardware.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Hardware</strong><small>Boards and components</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Uno.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Uno</strong><small>Board reference</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Extended.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Extended Arduino Guide</strong><small>More detailed explanations</small></span></label>
       </div>
@@ -1456,26 +1842,24 @@
           <span class="ag-item-copy"><strong>Extended Tutorials</strong><small id="pdfExtendedStatus">Locked · complete all 10 basic tutorials</small></span>
           <span class="ag-lock" aria-hidden="true">🔒</span>
         </label>
-        <label class="ag-download-item"><input type="checkbox" checked value="Hardware-Tutorial.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Hardware Tutorials</strong><small>Practical hardware lessons</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Examples.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Code Examples</strong><small>Examples discovered from the guide</small></span></label>
       </div>
 
       <div class="ag-download-group">
         <h4>Reference and additional topics</h4>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Download.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino CLI Download</strong><small>Tools and setup information</small></span></label>
-        <label class="ag-download-item"><input type="checkbox" checked value="ESP32 Basics.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>ESP32 Basics</strong><small>ESP32 learning material</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="ESP32 Guide/ESP32 Basics.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>ESP32 Basics</strong><small>ESP32 learning material</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="hardwarevi-more.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Hardware Visual</strong><small>Visual hardware reference</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Important.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Important Information</strong><small>Useful notes and notices</small></span></label>
-        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Talking.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Arduino Talking</strong><small>Additional guide content</small></span></label>
         <label class="ag-download-item"><input type="checkbox" checked value="Arduino Quiz.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Quizzes</strong><small>Quiz questions and learning checks</small></span></label>
-        <label class="ag-download-item"><input type="checkbox" checked value="Arduino Testing.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Testing</strong><small>Testing and reference material</small></span></label>
+        <label class="ag-download-item"><input type="checkbox" checked value="Legal.html"><span class="ag-checkmark"></span><span class="ag-item-copy"><strong>Terms and Legal Notes</strong><small>Project terms and usage information</small></span></label>
       </div>
     </div>
 
     <div class="ag-download-options">
       <div>
         <h3>PDF settings</h3>
-        <p>Designed for printing and reading on screen.</p>
+        <p>These options affect PDF exports only.</p>
       </div>
       <label class="ag-option">
         <span>Paper size</span>
@@ -1503,61 +1887,56 @@
 
     <div class="ag-download-run">
       <div class="ag-download-progress-head">
-        <strong id="downloadStatus" role="status" aria-live="polite">Ready to create your PDF.</strong>
-        <span id="ag-progress-label">0%</span>
+        <strong id="downloadStatus" role="status" aria-live="polite">Choose a format to export your selected chapters.</strong>
+        <span id="ag-progress-label" aria-label="PDF progress">PDF · 0%</span>
       </div>
       <progress id="downloadProgress" max="100" value="0">0%</progress>
-      <div class="ag-download-actions">
+
+      <div class="ag-download-format-heading">
+        <h3>Download format</h3>
+        <p>All three options use the chapter selection above.</p>
+      </div>
+      <div class="ag-download-actions" aria-label="Download formats">
         <button type="button" class="ag-button ag-button-primary" id="pdfStartButton">
           <span aria-hidden="true">↓</span> Create PDF
         </button>
-        <button type="button" class="ag-button ag-button-cancel" id="pdfCancelButton" disabled>Cancel</button>
+        <button type="button" class="ag-button ag-button-format" id="agExportDocx">
+          <span aria-hidden="true">▤</span> Download Word (.docx)
+        </button>
+        <button type="button" class="ag-button ag-button-format" id="agExportTxt">
+          <span aria-hidden="true">≡</span> Download plain text (.txt)
+        </button>
       </div>
+      <div class="ag-download-cancel-row">
+        <button type="button" class="ag-button ag-button-cancel" id="pdfCancelButton" disabled>Cancel PDF</button>
+      </div>
+
       <ul id="downloadErrors" class="ag-download-errors" aria-live="polite"></ul>
+      <div class="ag-extra-export" id="ag-extra-export" aria-live="polite">
+      <div class="ag-extra-progress" id="agExtraExportProgress" hidden>
+        <div class="ag-extra-progress-top">
+          <span id="agExtraExportStatus" role="status" aria-live="polite">Preparing download…</span>
+          <span id="agExtraExportPercent">0%</span>
+        </div>
+        <div class="ag-extra-track"><div class="ag-extra-fill" id="agExtraExportBar"></div></div>
+      </div>
+      </div>
       <p class="ag-download-footnote">
-        PDF generation happens in this browser. Keep this tab open until the download finishes.
-        Interactive editors, simulations, 3D canvases and the separate Community site are not exported.
+        PDF includes chapter text and images. Word keeps headings and formatted code; plain text keeps code indentation. Interactive editors, simulations and 3D models are not included. Community content is hosted separately on the <a href="https://darkshadow-dev.github.io/community/Community.html" target="_blank" rel="noopener noreferrer">Community site</a>.
       </p>
+      <p class="ag-download-footnote">For offline exports, prepare Workspace while online and wait for its progress bar to finish. PDF and Word libraries are then cached; plain-text export needs no extra library. Extended Tutorials unlock after all 10 Basic Tutorials are completed. <a href="Arduino%20Tutorial.html#home">Open the Basic Tutorials</a>.</p>
     </div>
   </div>
 </section>
 
-<section class="ag-extra-export" id="ag-extra-export" aria-labelledby="ag-extra-title">
-  <div class="ag-extra-heading">
-    <div>
-      <h2 id="ag-extra-title">Other export formats</h2>
-      <p>Export the chapters selected above as a Word document or a plain text file.</p>
-    </div>
-  </div>
-  <div class="ag-extra-actions">
-    <button type="button" class="ag-extra-button ag-extra-word" id="agExportDocx">▤ Export as Word (.docx)</button>
-    <button type="button" class="ag-extra-button ag-extra-txt" id="agExportTxt">≡ Export as TXT (.txt)</button>
-  </div>
-  <div class="ag-extra-progress" id="agExtraExportProgress" hidden>
-    <div class="ag-extra-progress-top">
-      <span id="agExtraExportStatus" role="status" aria-live="polite">Preparing export…</span>
-      <span id="agExtraExportPercent">0%</span>
-    </div>
-    <div class="ag-extra-track"><div class="ag-extra-fill" id="agExtraExportBar"></div></div>
-  </div>
-  <p class="ag-extra-note">These exports use the chapter selections above. Extended Tutorials remain locked until all 10 basic tutorials are completed.</p>
-</section>
 
 
-<section id="notfound" class="page">
-    <h2>404 – Page Not Found</h2>
-    <p>The section you tried to open does not exist.</p>
-    <button onclick="goHome()">Go Home</button>
-</section>
 
 </main>
 
 <footer>
   Arduino Guide Ⓖ  <span id="ieSecret"> 1989</span>
-</footer><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</footer>
 <script src="js/main.js" defer></script>
 
 <script>
@@ -1571,7 +1950,7 @@
 const ArduinoPDF = {
   tutorialStorage: "arduinoTutorialProgress",
   tutorialTotal: 10,
-  pageOpenDelay: 2000,
+  pageOpenDelay: 250,
   frameWidth: 1180,
   pageTimeout: 35000,
   running: false,
@@ -1590,6 +1969,12 @@ const ArduinoPDF = {
 
   el(id) { return document.getElementById(id); },
   wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); },
+
+  resolvePageURL(file) {
+    const url = new URL(String(file).replace(/\\/g, "/"), document.baseURI);
+    if (url.origin !== location.origin) throw new Error("Guide pages must be loaded from this site.");
+    return url;
+  },
 
   getTutorialProgress() {
     try {
@@ -1667,14 +2052,37 @@ const ArduinoPDF = {
 
   async loadScript(url, test) {
     if (test()) return;
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = url;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error(`Could not load PDF library: ${url}`));
-      document.head.appendChild(script);
-    });
-    if (!test()) throw new Error(`PDF library did not initialize: ${url}`);
+    const local = url.includes("html2canvas") ? "./__offline_export__/html2canvas.min.js" : "./__offline_export__/jspdf.umd.min.js";
+    let lastError;
+    for (const source of [local, url]) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          const timer = setTimeout(() => {
+            script.remove();
+            reject(new Error("Timed out loading " + source));
+          }, 15000);
+          script.async = true;
+          script.onload = () => {
+            clearTimeout(timer);
+            if (test()) resolve();
+            else {
+              script.remove();
+              reject(new Error("The export library did not initialize from " + source));
+            }
+          };
+          script.onerror = () => {
+            clearTimeout(timer);
+            script.remove();
+            reject(new Error("Could not load " + source));
+          };
+          script.src = new URL(source, document.baseURI).href;
+          document.head.appendChild(script);
+        });
+        return;
+      } catch (error) { lastError = error; }
+    }
+    throw new Error("PDF export libraries are not available. Prepare the Workspace cache while online, then retry offline. " + (lastError?.message || ""));
   },
 
   async ensureLibraries() {
@@ -1694,7 +2102,7 @@ const ArduinoPDF = {
     Object.assign(frame.style, {
       position: "fixed", left: "-12000px", top: "0",
       width: `${this.frameWidth}px`, height: "1000px",
-      border: "0", visibility: "hidden"
+      border: "0", pointerEvents: "none"
     });
     frame.setAttribute("aria-hidden", "true");
     frame.title = "Arduino Guide PDF renderer";
@@ -1729,7 +2137,7 @@ const ArduinoPDF = {
         clearTimeout(timer);
         reject(new Error(`Failed to open ${file}`));
       };
-      frame.src = encodeURI(file);
+      frame.src = this.resolvePageURL(file).href;
     });
     await this.wait(this.pageOpenDelay);
     if (!frame.contentDocument) throw new Error(`Cannot access ${file}; pages must be same-origin.`);
@@ -1741,10 +2149,16 @@ const ArduinoPDF = {
     await Promise.all(images.map(img => {
       if (img.complete) return Promise.resolve();
       return new Promise(resolve => {
-        const finish = () => resolve();
+        let timer;
+        const finish = () => {
+          clearTimeout(timer);
+          img.removeEventListener("load", finish);
+          img.removeEventListener("error", finish);
+          resolve();
+        };
         img.addEventListener("load", finish, { once: true });
         img.addEventListener("error", finish, { once: true });
-        setTimeout(finish, 12000);
+        timer = setTimeout(finish, 12000);
       });
     }));
   },
@@ -1752,11 +2166,16 @@ const ArduinoPDF = {
   async prepareDocument(doc) {
     try { if (doc.fonts && doc.fonts.ready) await doc.fonts.ready; } catch (_) {}
     doc.querySelectorAll("details").forEach(node => { node.open = true; });
+    doc.querySelectorAll(".page, .esp32-subpage, [data-esp32-content]").forEach(node => {
+      node.hidden = false;
+      node.removeAttribute("hidden");
+      Object.assign(node.style, { display: "block", visibility: "visible", opacity: "1" });
+    });
     const pageSections = [...doc.querySelectorAll(".page")];
     let roots;
     if (pageSections.length) {
       roots = pageSections.filter(section =>
-        section.id !== "notfound" && section.id !== "download-pdf"
+        section.id !== "download-pdf"
       );
       roots.forEach(section => {
         section.hidden = false;
@@ -1782,6 +2201,7 @@ const ArduinoPDF = {
         node.style.fontFamily = "Consolas, 'Courier New', monospace";
       });
       root.querySelectorAll("img").forEach(img => {
+        img.loading = "eager";
         img.style.maxWidth = "100%";
         img.style.height = "auto";
       });
@@ -2026,49 +2446,255 @@ const ArduinoPDF = {
 
 (() => {
   "use strict";
-  const CONFIG = {
-    listSelector: "#downloadList",
-    extendedCheckboxId: "pdfExtendedPage",
-    progressStorageKey: "arduinoTutorialProgress",
-    basicTutorialCount: 10,
-    pageWaitMs: 2000,
-    docxLibraryUrl: "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",
-    outputName: "Arduino-Guide"
-  };
+
+  const OUTPUT_NAME = "Arduino-Guide";
+  const DOCX_LIBRARIES = [
+    "./__offline_export__/docx.umd.js",
+    "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"
+  ];
   const ui = {
-    word: document.getElementById("agExportDocx"), txt: document.getElementById("agExportTxt"),
-    progress: document.getElementById("agExtraExportProgress"), status: document.getElementById("agExtraExportStatus"),
-    percent: document.getElementById("agExtraExportPercent"), bar: document.getElementById("agExtraExportBar")
+    word: document.getElementById("agExportDocx"),
+    text: document.getElementById("agExportTxt"),
+    progress: document.getElementById("agExtraExportProgress"),
+    status: document.getElementById("agExtraExportStatus"),
+    percent: document.getElementById("agExtraExportPercent"),
+    bar: document.getElementById("agExtraExportBar")
   };
-  if (!ui.word || !ui.txt) return;
-  let busy = false, docxPromise = null;
+  if (!ui.word || !ui.text) return;
+
+  let busy = false;
+  let docxPromise = null;
 
   function setProgress(value, message) {
-    const n = Math.max(0, Math.min(100, Math.round(value)));
+    const percent = Math.max(0, Math.min(100, Math.round(value)));
     if (ui.progress) ui.progress.hidden = false;
-    if (ui.status) { ui.status.textContent = message || "Working…"; ui.status.title = ""; }
-    if (ui.percent) ui.percent.textContent = `${n}%`;
-    if (ui.bar) ui.bar.style.width = `${n}%`;
+    if (ui.status) ui.status.textContent = message;
+    if (ui.percent) ui.percent.textContent = percent + "%";
+    if (ui.bar) ui.bar.style.width = percent + "%";
   }
-  function setBusy(value) { busy = value; ui.word.disabled = value; ui.txt.disabled = value; }
 
-  function getTutorialProgress() {
-    try {
-      const data = JSON.parse(localStorage.getItem(CONFIG.progressStorageKey) || "null");
-      if (Array.isArray(data)) return data;
-      if (data && typeof data === "object") {
-        if (Array.isArray(data.completed)) return data.completed;
-        if (Array.isArray(data.completedTutorials)) return data.completedTutorials;
-        return Object.keys(data).filter(k => data[k] === true || data[k] === 1 || data[k] === "completed");
-      }
-    } catch (error) { console.warn("Could not read tutorial progress", error); }
+  function setBusy(value) {
+    busy = value;
+    ui.word.disabled = value;
+    ui.text.disabled = value;
+  }
+
+  function getSelectedFiles() {
+    if (typeof ArduinoPDF !== "undefined" && typeof ArduinoPDF.selectedPages === "function") {
+      return ArduinoPDF.selectedPages();
+    }
     return [];
   }
-  function isExtendedUnlocked() {
-    const ids = new Set(getTutorialProgress().map(v => String(v).toLowerCase().replace(/[^a-z0-9]/g, "")));
-    for (let n = 1; n <= CONFIG.basicTutorialCount; n++) {
-      if (![String(n), `tutorial${n}`, `basictutorial${n}`, `basic${n}`].some(id => ids.has(id))) return false;
+
+  function downloadBlob(blob, filename) {
+    if (!(blob instanceof Blob) || !blob.size) throw new Error("The export is empty and could not be downloaded.");
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    document.body.append(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
+  }
+
+  async function readChapters() {
+    const files = getSelectedFiles();
+    if (!files.length) throw new Error("Select at least one chapter first.");
+
+    const chapters = [];
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      setProgress(index / files.length * 82, "Reading " + file + " (" + (index + 1) + "/" + files.length + ")…");
+      const pageURL = ArduinoPDF.resolvePageURL(file);
+      const response = await fetch(pageURL.href);
+      if (!response.ok) throw new Error("Could not read " + file + " (" + response.status + ").");
+
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      doc.querySelectorAll(".page, .esp32-subpage, [data-esp32-content]").forEach(node => {
+        node.hidden = false;
+        node.removeAttribute("hidden");
+        Object.assign(node.style, { display: "block", visibility: "visible", opacity: "1" });
+      });
+      doc.querySelectorAll("details").forEach(node => { node.open = true; });
+      doc.querySelectorAll("[hidden]").forEach(node => node.remove());
+      doc.querySelectorAll("script,style,link[rel='stylesheet'],nav,header,footer,button,input,select,textarea,canvas,iframe,model-viewer,.three-container,.model-container,.simulator,.editor,.offline-3d-note")
+        .forEach(node => node.remove());
+      const root = doc.querySelector("main") || doc.querySelector("article") || doc.body;
+      const blocks = [];
+      const chapterTitle = (doc.querySelector("h1")?.textContent || doc.title || file).replace(/\s+/g, " ").trim();
+
+      root.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,blockquote,td,th").forEach(node => {
+        const tag = node.tagName.toLowerCase();
+        if (tag === "li" && node.querySelector("p,pre,blockquote,ul,ol")) return;
+        let text = (node.textContent || "").replace(/\r\n?/g, "\n");
+        if (tag === "pre") {
+          const lines = text.split("\n");
+          while (lines.length && !lines[0].trim()) lines.shift();
+          while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+          text = lines.join("\n");
+        } else {
+          text = text.replace(/\s+/g, " ").trim();
+        }
+        if (!text) return;
+        const type = /^h[1-6]$/.test(tag) ? tag : tag === "pre" ? "code" : "text";
+        if (type === "h1" && text.toLocaleLowerCase() === chapterTitle.toLocaleLowerCase()) return;
+        blocks.push({ type, text });
+      });
+
+      chapters.push({
+        file,
+        title: chapterTitle,
+        blocks
+      });
+    }
+    return chapters;
+  }
+
+  function toPlainText(chapters) {
+    const lines = ["ARDUINO GUIDE", "=".repeat(40), ""];
+    chapters.forEach(chapter => {
+      lines.push(chapter.title.toUpperCase(), "-".repeat(Math.max(4, chapter.title.length)), "");
+      chapter.blocks.forEach(block => {
+        if (/^h[1-6]$/.test(block.type)) lines.push("\n" + block.text + "\n");
+        else lines.push(block.text, "");
+      });
+      lines.push("", "");
+    });
+    return lines.join("\n").replace(/\n{4,}/g, "\n\n\n");
+  }
+
+  async function exportText() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const chapters = await readChapters();
+      setProgress(95, "Preparing plain text file…");
+      downloadBlob(new Blob(["\ufeff", toPlainText(chapters)], { type: "text/plain;charset=utf-8" }), OUTPUT_NAME + ".txt");
+      setProgress(100, "Text file created · " + chapters.length + " chapter(s).");
+    } catch (error) {
+      setProgress(0, error.message || "Text export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function loadDocxLibrary() {
+    if (window.docx?.Document) return Promise.resolve(window.docx);
+    if (docxPromise) return docxPromise;
+
+    docxPromise = (async () => {
+      let lastError;
+      for (const source of DOCX_LIBRARIES) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            const timer = setTimeout(() => {
+              script.remove();
+              reject(new Error("Timed out loading " + source));
+            }, 15000);
+            script.async = true;
+            script.onload = () => {
+              clearTimeout(timer);
+              if (window.docx?.Document) resolve();
+              else {
+                script.remove();
+                reject(new Error("Word export library did not initialize from " + source));
+              }
+            };
+            script.onerror = () => {
+              clearTimeout(timer);
+              script.remove();
+              reject(new Error("Could not load " + source));
+            };
+            script.src = new URL(source, document.baseURI).href;
+            document.head.append(script);
+          });
+          if (window.docx?.Document) return window.docx;
+          throw new Error("Word export library did not initialize.");
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw new Error("Word export library is unavailable. Prepare the Workspace cache while online, then retry offline. " + (lastError?.message || ""));
+    })().catch(error => {
+      docxPromise = null;
+      throw error;
+    });
+    return docxPromise;
+  }
+
+  function appendWordCode(children, docx, text) {
+    text.split("\n").forEach(line => {
+      children.push(new docx.Paragraph({
+        text: line || " ",
+        style: "CodeBlock",
+        indent: { left: 240 },
+        spacing: { after: 0 }
+      }));
+    });
+  }
+
+  async function exportWord() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const chapters = await readChapters();
+      setProgress(88, "Preparing Word document…");
+      const docx = await loadDocxLibrary();
+      const children = [];
+
+      chapters.forEach((chapter, chapterIndex) => {
+        children.push(new docx.Paragraph({
+          text: chapter.title,
+          heading: docx.HeadingLevel.HEADING_1,
+          pageBreakBefore: chapterIndex > 0
+        }));
+
+        chapter.blocks.forEach(block => {
+          if (/^h[1-6]$/.test(block.type)) {
+            const sourceLevel = Number(block.type.slice(1));
+            const headingLevel = Math.min(6, Math.max(2, sourceLevel === 1 ? 2 : sourceLevel));
+            const heading = docx.HeadingLevel["HEADING_" + headingLevel] || docx.HeadingLevel.HEADING_2;
+            children.push(new docx.Paragraph({ text: block.text, heading }));
+          } else if (block.type === "code") {
+            appendWordCode(children, docx, block.text);
+          } else {
+            children.push(new docx.Paragraph({ text: block.text, spacing: { after: 100 } }));
+          }
+        });
+      });
+
+      const wordDocument = new docx.Document({
+        styles: {
+          paragraphStyles: [{
+            id: "CodeBlock",
+            name: "Code Block",
+            basedOn: "Normal",
+            run: { font: "Consolas", size: 18, color: "263653" },
+            paragraph: { spacing: { before: 0, after: 40 }, indent: { left: 240 } }
+          }]
+        },
+        sections: [{ children }]
+      });
+
+      const blob = await docx.Packer.toBlob(wordDocument);
+      downloadBlob(blob, OUTPUT_NAME + ".docx");
+      setProgress(100, "Word document created · " + chapters.length + " chapter(s).");
+    } catch (error) {
+      setProgress(0, error.message || "Word export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  ui.text.addEventListener("click", exportText);
+  ui.word.addEventListener("click", exportWord);
+})();
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => ArduinoPDF.init(), { once: true });

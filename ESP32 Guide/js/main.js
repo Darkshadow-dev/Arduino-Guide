@@ -1,136 +1,168 @@
 /*------------------------------------___  Main Script ___------------------------*/
 
+/* FILE MAP: section routing, dropdowns, hardware animations, example tools, account sync, online-only controls and offline Workspace. Functions: getRouteHashId, getPageForRoute, activatePage, syncPageToHash, restorePageFromLocation, goHome, toggleDropdown, selectLink, updateDropdownTitles, startWireAnimation, filterExamples, copyCode, downloadCode, guideLoadLocalStorageData, guideLoadAccountFile, isOfflineFeatureRestricted, isOnlineOnlyControl, updateOfflineFeatureAvailability, initializeOfflineFeatureAvailability, getWorkspaceMode, ensureWorkspaceNotice, showWorkspaceNotice, getWorkspaceWorker, prepareOfflineWorkspace, updateWorkspace, toggleWorkspace. */
+
 /*-------------___ Page script ___----------------*/
 
-const STORAGE_KEY = "arduino-last-page";
+const LEGACY_STORAGE_KEY = "arduino-last-page";
+const STORAGE_KEY = `${LEGACY_STORAGE_KEY}:${window.location.pathname}`;
 
-/* ACTIVATE PAGE */
+try {
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
+} catch (error) {
+  console.warn("Could not clear the old guide page key:", error);
+}
+
+/* RESPONSIVE IMAGE LOADING START */
+function initializeGuideImageLoading() {
+  [...document.images].forEach((image, index) => {
+    const aboveFold = index < 2 || image.closest("header, #header");
+    if (!image.hasAttribute("loading")) image.loading = aboveFold ? "eager" : "lazy";
+    if (!image.hasAttribute("decoding")) image.decoding = "async";
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeGuideImageLoading, { once: true });
+} else {
+  initializeGuideImageLoading();
+}
+/* RESPONSIVE IMAGE LOADING END */
+
+/* ROUTE HASHES TO MULTI-PAGE SECTIONS */
+function getRouteHashId(hash = window.location.hash) {
+  const raw = typeof hash === "string" ? hash.replace(/^#/, "") : "";
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function getPageForRoute(id) {
+  return document.getElementById(getRouteHashId(id));
+}
+
 function activatePage(id, save = true) {
-
-  const target = document.getElementById(id);
+  const requested = getRouteHashId(typeof id === "string" ? id : "");
+  const target = getPageForRoute(requested);
+  if (!target) return null;
 
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
   });
 
-  if (target) {
+  target.classList.add("active");
 
-    target.classList.add("active");
-
-    updateDropdownTitles(id);
-
-    if (save) {
-      localStorage.setItem(STORAGE_KEY, id);
-    }
-
-  } else {
-
-    const notFound = document.getElementById("notfound");
-
-    if (notFound) {
-      notFound.classList.add("active");
-    }
-
-    if (save) {
-      localStorage.setItem(STORAGE_KEY, "notfound");
-    }
-  }
-
-  /* FORCE TOP */
+  updateDropdownTitles(requested);
+  if (save) localStorage.setItem(STORAGE_KEY, requested);
 
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
-
-  window.scrollTo({
-    top: 0,
-    left: 0,
-    behavior: "instant"
-  });
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
   requestAnimationFrame(() => {
-
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-
     window.scrollTo(0, 0);
-
   });
+
+  return requested;
+}
+
+function scrollToRouteAnchor(id, page) {
+  const anchor = document.getElementById(id);
+  if (anchor && page && anchor !== page) {
+    requestAnimationFrame(() => anchor.scrollIntoView({ block: "start" }));
+  }
+}
+
+function syncPageToHash() {
+  const id = getRouteHashId();
+  if (!id) return;
+
+  const page = getPageForRoute(id);
+  // Keep an unresolved fragment intact. Rewriting it to #home makes valid
+  // cross-page links impossible to recover from if a section loads late.
+  if (!page) return;
+
+  activatePage(id, false);
+  scrollToRouteAnchor(id, page);
 }
 
 /* HOME BUTTON */
 function goHome() {
-
-  activatePage("home");
-
-  history.pushState(null, "", "#home");
+  const activeId = activatePage("home");
+  history.pushState(null, "", "#" + activeId);
 }
 
-/* NAV LINK HANDLING */
-document.querySelectorAll("nav a").forEach(a => {
+/* DELEGATED NAV HANDLING
+   The shared header is fetched asynchronously, so handle its links at document level. */
+document.addEventListener("click", event => {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) return;
 
-  a.addEventListener("click", e => {
+  const link = event.target instanceof Element
+    ? event.target.closest("nav a[href]")
+    : null;
+  if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
 
-    const href = a.getAttribute("href");
+  let targetUrl;
+  try {
+    targetUrl = new URL(link.href, window.location.href);
+  } catch {
+    return;
+  }
 
-    if (!href || href.startsWith("http")) return;
+  if (
+    targetUrl.origin !== window.location.origin ||
+    targetUrl.pathname !== window.location.pathname ||
+    targetUrl.search !== window.location.search ||
+    !targetUrl.hash
+  ) return;
 
-    /* #section */
-    if (href.startsWith("#")) {
+  const id = getRouteHashId(targetUrl.hash);
+  const page = getPageForRoute(id);
+  if (!page) return;
 
-      e.preventDefault();
-
-      const id = href.substring(1);
-
-      activatePage(id);
-
-      history.pushState(null, "", href);
-
-      return;
-    }
-
-    /* page.html#section */
-    if (href.includes(".html#")) {
-
-      const [page, hash] = href.split("#");
-
-      if (location.pathname.endsWith(page)) {
-
-        e.preventDefault();
-
-        activatePage(hash);
-
-        history.pushState(null, "", "#" + hash);
-      }
-    }
-  });
+  event.preventDefault();
+  activatePage(id);
+  history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+  scrollToRouteAnchor(id, page);
 });
 
 /* BACK / FORWARD */
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", syncPageToHash);
+window.addEventListener("popstate", syncPageToHash);
 
-  const id = location.hash.substring(1);
+/* RESTORE THE TARGET SECTION AFTER THE DOCUMENT HAS LOADED */
+function restorePageFromLocation() {
+  const id = getRouteHashId();
 
-  activatePage(id, false);
-});
+  if (id) {
+    const page = getPageForRoute(id);
+    if (!page) return;
 
-/* RESTORE LAST PAGE */
-window.addEventListener("load", () => {
-
-  const hash = location.hash.substring(1);
-
-  const last =
-    localStorage.getItem(STORAGE_KEY) || "home";
-
-  if (hash) {
-
-    activatePage(hash);
-
-  } else {
-
-    activatePage(last);
-
-    history.replaceState(null, "", "#" + last);
+    activatePage(id);
+    scrollToRouteAnchor(id, page);
+    return;
   }
+
+  const firstPage = document.querySelector(".page")?.id || "home";
+  const savedPage = localStorage.getItem(STORAGE_KEY);
+  const activeId = activatePage(savedPage || firstPage) || activatePage(firstPage) || "home";
+  history.replaceState(null, "", "#" + activeId);
+}
+
+window.addEventListener("load", restorePageFromLocation, { once: true });
+window.addEventListener("pageshow", event => {
+  if (event.persisted) syncPageToHash();
 });
 /*----------- DROPDOWNS --------------*/
 function toggleDropdown(btn, e) {
@@ -274,6 +306,7 @@ document.querySelectorAll("[data-wire-anim]").forEach(anim=>{
 document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
   const slides = gallery.querySelectorAll(".wire-slide");
+  if (!slides.length) return;
 
   const prev = gallery.querySelector(".gallery-prev");
   const next = gallery.querySelector(".gallery-next");
@@ -289,7 +322,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
     current = i;
   }
 
-  prev.addEventListener("click", ()=>{
+  if(prev) prev.addEventListener("click", ()=>{
 
     let i = current - 1;
 
@@ -301,7 +334,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
   });
 
-  next.addEventListener("click", ()=>{
+  if(next) next.addEventListener("click", ()=>{
 
     let i = current + 1;
 
@@ -320,6 +353,8 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
   slides.forEach((slide,slideIndex)=>{
 
     slide.addEventListener("click", ()=>{
+
+      if(!wireOverlay || !wireZoomImg || !wireZoomAnim) return;
 
       wireOverlay.classList.add("active");
 
@@ -365,7 +400,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
       }
 
       /* OVERLAY ARROWS */
-      zoomPrev.onclick = ()=>{
+      if(zoomPrev) zoomPrev.onclick = ()=>{
 
         let i = slideIndex - 1;
 
@@ -377,7 +412,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
       };
 
-      zoomNext.onclick = ()=>{
+      if(zoomNext) zoomNext.onclick = ()=>{
 
         let i = slideIndex + 1;
 
@@ -399,6 +434,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
    CLOSE ZOOM
 ========================================= */
 
+if(wireOverlay){
 wireOverlay.addEventListener("click",(e)=>{
 
   if(
@@ -409,6 +445,7 @@ wireOverlay.addEventListener("click",(e)=>{
   }
 
 });
+}
 /*-------------------___ Example copy function + download ___---------------------------*/
 
 function filterExamples(level){
@@ -437,14 +474,6 @@ function filterExamples(level){
   });
 }
 
-function copyCode(btn){
-  const code = btn.parentElement.querySelector("pre").innerText;
-  navigator.clipboard.writeText(code).then(()=>{
-    btn.textContent="✓";
-    setTimeout(()=>btn.textContent="Copy",900);
-  });
-}
-
 function copyCode(button){
 
   const codeBlock = button.closest(".code-block");
@@ -457,9 +486,21 @@ function copyCode(button){
 
   const code = pre.textContent;
 
-  navigator.clipboard.writeText(code)
+  const notify = message => {
+    if (typeof showPopup === "function") {
+      showPopup(message);
+    } else {
+      const previous = button.textContent;
+      button.textContent = message === "Code copied" ? "✓ Copied" : "Copy failed";
+      setTimeout(() => { button.textContent = previous || "Copy"; }, 1200);
+    }
+  };
+
+  (navigator.clipboard?.writeText
+    ? navigator.clipboard.writeText(code)
+    : Promise.reject(new Error("Clipboard access is unavailable.")))
     .then(() => {
-      showPopup("Code copied");
+      notify("Code copied");
     })
     .catch(() => {
 
@@ -476,9 +517,9 @@ function copyCode(button){
 
       try{
         document.execCommand("copy");
-        showPopup("Code copied");
+        notify("Code copied");
       }catch(error){
-        showPopup("Copy failed");
+        notify("Copy failed");
       }
 
       textarea.remove();
@@ -533,7 +574,12 @@ function downloadCode(button){
 
   URL.revokeObjectURL(url);
 
-  showPopup("Code downloaded");
+  if (typeof showPopup === "function") showPopup("Code downloaded");
+  else {
+    const previous = button.textContent;
+    button.textContent = "✓ Downloaded";
+    setTimeout(() => { button.textContent = previous || "Download"; }, 1200);
+  }
 }
 
 
@@ -665,22 +711,59 @@ if(window.matchMedia("(hover:none)").matches){
 
 }
 function checkOrientation(){
+  let warning = document.getElementById("rotateWarning");
+  if (!warning) {
+    warning = document.createElement("div");
+    warning.id = "rotateWarning";
+    warning.innerHTML = '<div class="rotate-box"><h2></h2><p></p></div>';
+    document.body.appendChild(warning);
+  }
 
-  const mobile = window.innerWidth <= 900;
+  const box = warning.querySelector(".rotate-box") || warning;
+  let title = box.querySelector("h2");
+  let detail = box.querySelector("p");
+  if (!title) {
+    title = document.createElement("h2");
+    box.appendChild(title);
+  }
+  if (!detail) {
+    detail = document.createElement("p");
+    box.appendChild(detail);
+  }
+  title.textContent = "Laptop layout recommended";
+  detail.textContent = "This guide is designed for computers. The editor and 3D models still work on mobile; landscape gives you more room.";
 
-  const portrait =
-    window.innerHeight > window.innerWidth;
+  let dismiss = box.querySelector(".rotate-dismiss");
+  if (!dismiss) {
+    dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "rotate-dismiss";
+    dismiss.setAttribute("aria-label", "Dismiss mobile layout tip");
+    dismiss.textContent = "×";
+    box.appendChild(dismiss);
+  }
+  if (dismiss.dataset.orientationBound !== "true") {
+    dismiss.dataset.orientationBound = "true";
+    dismiss.addEventListener("click", () => {
+      try { sessionStorage.setItem("arduino-mobile-tip-dismissed", "1"); } catch (_) {}
+      warning.style.display = "none";
+    });
+  }
 
-  document.getElementById("rotateWarning").style.display =
-    (mobile && portrait)
-      ? "flex"
-      : "none";
+  const mobile = window.matchMedia("(max-width: 900px)").matches;
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem("arduino-mobile-tip-dismissed") === "1"; } catch (_) {}
+  warning.style.display = mobile && portrait && !dismissed ? "flex" : "none";
 }
 
 window.addEventListener("load", checkOrientation);
 window.addEventListener("resize", checkOrientation);
 window.addEventListener("orientationchange", checkOrientation);
+window.addEventListener("pageshow", checkOrientation);
 
+
+/* END PAGE, NAVIGATION, ANIMATION AND EXAMPLE HELPERS */
 
 /* ================================================================   Account   ================================================================ */
 
@@ -698,9 +781,9 @@ const GUIDE_ACCOUNT_KEYS = [
     "communityUser",
     "userId",
     "arduino_name",
+    "legalReviewState",
 
     /* Main guide navigation */
-    "arduino-last-page",
 
     /* Arduino Code Editor — compile state */
     "arduino_compiled",
@@ -1135,24 +1218,6 @@ async function guideLoadAccountFile(){
 
         guideAccountLastModified =
             file.lastModified;
-
-        const currentPage =
-            localStorage.getItem(
-                "arduino-last-page"
-            );
-
-        if(
-            currentPage &&
-            typeof activatePage ===
-                "function"
-        ){
-
-            activatePage(
-                currentPage,
-                false
-            );
-
-        }
 
         window.dispatchEvent(
             new CustomEvent(
@@ -1589,6 +1654,8 @@ async function initializeGuideAccountSystem(){
 }
 
 
+/* END GUIDE ACCOUNT SYNC */
+
 /* ================================================================
    Start
 ================================================================ */
@@ -1611,3 +1678,516 @@ window.addEventListener(
 
 
 
+
+/* ================================================================
+   OFFLINE WORKSPACE
+   Cache guide files before enabling offline mode
+================================================================ */
+
+// Current state
+let workspaceActive = false;
+let workspacePending = false;
+let workspaceNoticeTimer = null;
+let workspaceHeaderObserver = null;
+const GUIDE_OFFLINE_CACHE_VERSION = "1.5.12";
+const WORKSPACE_NOTICE_SEEN_KEY = "arduino-offline-notice-seen";
+
+// Keep community links and explicitly online-only actions unavailable in Workspace.
+let offlineFeatureObserver = null;
+let offlineFeatureRefreshQueued = false;
+
+function isOfflineFeatureRestricted() {
+    return localStorage.getItem("workspace") === "on" || !navigator.onLine;
+}
+
+function isOnlineOnlyControl(control) {
+    if (control.hasAttribute("data-online-only")) return true;
+    const label = (control.getAttribute("aria-label") || control.title || control.textContent || "")
+        .trim()
+        .toLowerCase();
+    const destination = `${control.getAttribute("href") || ""} ${control.getAttribute("onclick") || ""}`;
+    return label === "community" || /community/i.test(destination);
+}
+
+function updateOfflineFeatureAvailability() {
+    const restricted = isOfflineFeatureRestricted();
+
+    document.querySelectorAll("a, button").forEach(control => {
+        if (!isOnlineOnlyControl(control)) return;
+
+        if (control.dataset.offlineFeatureManaged !== "true") {
+            control.dataset.offlineFeatureManaged = "true";
+            control.dataset.offlineOriginalDisabled = "disabled" in control ? String(control.disabled) : "";
+            control.dataset.offlineOriginalAriaDisabled = control.getAttribute("aria-disabled") ?? "__unset__";
+            control.dataset.offlineOriginalTabindex = control.getAttribute("tabindex") ?? "__unset__";
+        }
+
+        control.classList.toggle("offline-disabled", restricted);
+        if ("disabled" in control) {
+            control.disabled = restricted || control.dataset.offlineOriginalDisabled === "true";
+            return;
+        }
+
+        if (restricted) {
+            control.setAttribute("aria-disabled", "true");
+            control.setAttribute("tabindex", "-1");
+        } else {
+            const ariaDisabled = control.dataset.offlineOriginalAriaDisabled;
+            const tabindex = control.dataset.offlineOriginalTabindex;
+            if (ariaDisabled === "__unset__") control.removeAttribute("aria-disabled");
+            else control.setAttribute("aria-disabled", ariaDisabled);
+            if (tabindex === "__unset__") control.removeAttribute("tabindex");
+            else control.setAttribute("tabindex", tabindex);
+        }
+    });
+}
+
+function scheduleOfflineFeatureRefresh() {
+    if (offlineFeatureRefreshQueued) return;
+    offlineFeatureRefreshQueued = true;
+    requestAnimationFrame(() => {
+        offlineFeatureRefreshQueued = false;
+        updateOfflineFeatureAvailability();
+    });
+}
+
+function initializeOfflineFeatureAvailability() {
+    document.addEventListener("click", event => {
+        if (!isOfflineFeatureRestricted()) return;
+        const control = event.target.closest?.("a, button");
+        if (!control || !isOnlineOnlyControl(control)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
+
+    window.addEventListener("online", updateOfflineFeatureAvailability);
+    window.addEventListener("offline", updateOfflineFeatureAvailability);
+    window.addEventListener("workspace-state-changed", updateOfflineFeatureAvailability);
+    window.addEventListener("storage", event => {
+        if (event.key === "workspace" || event.key === "workspaceMode") {
+            updateOfflineFeatureAvailability();
+        }
+    });
+
+    updateOfflineFeatureAvailability();
+    if (document.body && !offlineFeatureObserver) {
+        offlineFeatureObserver = new MutationObserver(records => {
+            const controlsAdded = records.some(record => Array.from(record.addedNodes).some(node =>
+                node.nodeType === 1 && (node.matches("a, button") || node.querySelector("a, button"))
+            ));
+            if (controlsAdded) scheduleOfflineFeatureRefresh();
+        });
+        offlineFeatureObserver.observe(document.body, { childList: true, subtree: true });
+    }
+}
+
+initializeOfflineFeatureAvailability();
+
+
+// Read saved mode
+function getWorkspaceMode() {
+    return localStorage.getItem("workspaceMode") || "auto";
+}
+
+
+// Save workspace state
+function setWorkspaceState(enabled) {
+
+    const newState = enabled ? "on" : "off";
+
+    const changed = workspaceActive !== enabled;
+
+    workspaceActive = enabled;
+
+    if (localStorage.getItem("workspace") !== newState) {
+        localStorage.setItem("workspace", newState);
+    }
+
+    // Apply visual state
+    document.body.classList.toggle(
+        "workspace-active",
+        enabled
+    );
+
+    updateWorkspaceButton();
+
+    // Notify Firebase only when state changes
+    if (changed) {
+
+        window.dispatchEvent(
+            new Event("workspace-state-changed")
+        );
+
+        console.log(
+            enabled
+                ? "Workspace activated"
+                : "Workspace deactivated"
+        );
+
+    }
+
+    return changed;
+
+}
+
+
+// Start Workspace
+function startWorkspace() {
+
+    if (workspaceActive) return false;
+
+    return setWorkspaceState(true);
+
+}
+
+
+// Stop Workspace
+function stopWorkspace() {
+
+    if (!workspaceActive) return false;
+
+    return setWorkspaceState(false);
+
+}
+
+
+/* WORKSPACE NOTICE: place progress and status below the header button. */
+function ensureWorkspaceNotice() {
+
+    let notice = document.getElementById("workspaceNotice");
+    if (notice) return notice;
+
+    if (!document.getElementById("workspaceNoticeStyles")) {
+        const style = document.createElement("style");
+        style.id = "workspaceNoticeStyles";
+        style.textContent = `
+            .workspace-notice{position:fixed;z-index:100000;left:12px;top:64px;width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;background:#102235;color:#fff;border:1px solid #18a7aa;border-radius:10px;box-shadow:0 10px 32px #0005;font:14px/1.45 Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s}
+            .workspace-notice.visible{opacity:1}
+            .workspace-notice strong{display:block;margin-bottom:3px}
+            .workspace-notice progress{display:block;width:100%;height:8px;margin-top:10px;accent-color:#23c5bd}
+            .workspace-notice small{display:block;margin-top:4px;color:#bfd3e2}
+        `;
+        document.head.append(style);
+    }
+
+    notice = document.createElement("section");
+    notice.id = "workspaceNotice";
+    notice.className = "workspace-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    notice.innerHTML = "<strong></strong><span></span><progress max=\"100\" value=\"0\" hidden></progress><small hidden></small>";
+    document.body.append(notice);
+    return notice;
+}
+
+
+function positionWorkspaceNotice() {
+
+    const notice = document.getElementById("workspaceNotice");
+    if (!notice) return;
+
+    const button = document.querySelector(".account-btn.workspace");
+    if (!button) {
+        notice.style.left = "12px";
+        notice.style.top = "64px";
+        return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(360, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    notice.style.left = `${left}px`;
+    notice.style.top = `${rect.bottom + 8}px`;
+}
+
+
+function showWorkspaceNotice(title, detail = "", percent = null, persistent = false) {
+
+    const notice = ensureWorkspaceNotice();
+    notice.querySelector("strong").textContent = title;
+    notice.querySelector("span").textContent = detail;
+
+    const progress = notice.querySelector("progress");
+    const label = notice.querySelector("small");
+    progress.hidden = percent === null;
+    label.hidden = percent === null;
+    if (percent !== null) {
+        progress.value = Math.max(0, Math.min(100, percent));
+        label.textContent = `${Math.round(progress.value)}%`;
+    }
+
+    notice.classList.add("visible");
+    positionWorkspaceNotice();
+    clearTimeout(workspaceNoticeTimer);
+    if (!persistent) {
+        workspaceNoticeTimer = setTimeout(() => notice.classList.remove("visible"), 4200);
+    }
+}
+
+
+function hideWorkspaceNotice() {
+    clearTimeout(workspaceNoticeTimer);
+    document.getElementById("workspaceNotice")?.classList.remove("visible");
+}
+
+
+function updateWorkspaceButton() {
+    const button = document.querySelector(".account-btn.workspace");
+    if (!button) return;
+
+    button.disabled = workspacePending;
+    button.setAttribute("aria-pressed", String(workspaceActive));
+    button.setAttribute("aria-busy", String(workspacePending));
+    button.title = workspacePending
+        ? "Preparing offline Workspace"
+        : workspaceActive ? "Close offline Workspace" : "Prepare offline Workspace";
+}
+
+
+function watchWorkspaceHeader() {
+    updateWorkspaceButton();
+    const header = document.getElementById("header");
+    if (!header || workspaceHeaderObserver || !("MutationObserver" in window)) return;
+
+    workspaceHeaderObserver = new MutationObserver(updateWorkspaceButton);
+    workspaceHeaderObserver.observe(header, { childList: true, subtree: true });
+}
+
+
+function announceWorkspaceEnabled() {
+    if (localStorage.getItem(WORKSPACE_NOTICE_SEEN_KEY) === "1") {
+        hideWorkspaceNotice();
+        return;
+    }
+
+    localStorage.setItem(WORKSPACE_NOTICE_SEEN_KEY, "1");
+    showWorkspaceNotice("You’re in offline mode", "Guide pages are saved on this device.");
+}
+
+
+async function getWorkspaceWorker() {
+
+    if (!("serviceWorker" in navigator)) {
+        throw new Error("Offline Workspace needs service worker support and HTTPS or localhost.");
+    }
+
+    const registration = await navigator.serviceWorker.register("../service-worker.js");
+    await registration.update();
+
+    const installing = registration.installing;
+    if (installing && installing.state !== "activated") {
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => finish(new Error("The offline cache service did not activate in time.")), 30000);
+            const finish = error => {
+                clearTimeout(timeout);
+                installing.removeEventListener("statechange", checkState);
+                error ? reject(error) : resolve();
+            };
+            const checkState = () => {
+                if (installing.state === "activated") finish();
+                else if (installing.state === "redundant") finish(new Error("The offline cache service could not update."));
+            };
+            installing.addEventListener("statechange", checkState);
+            checkState();
+        });
+    }
+
+    const ready = await navigator.serviceWorker.ready;
+    const worker = registration.active || navigator.serviceWorker.controller || ready.active;
+    if (!worker) throw new Error("The offline cache service is not ready. Reload this page and retry.");
+    return worker;
+}
+
+
+async function prepareOfflineWorkspace() {
+
+    const response = await fetch("../offline-manifest.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load the offline file list.");
+
+    const urls = await response.json();
+    if (!Array.isArray(urls) || urls.length === 0) throw new Error("The offline file list is empty.");
+
+    const worker = await getWorkspaceWorker();
+    await new Promise((resolve, reject) => {
+        const channel = new MessageChannel();
+        let finished = false;
+        const finish = error => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timeout);
+            channel.port1.close();
+            error ? reject(error) : resolve();
+        };
+        const timeout = setTimeout(() => finish(new Error("Offline preparation took too long. Check the connection and retry.")), 180000);
+
+        channel.port1.onmessage = event => {
+            const data = event.data || {};
+            if (data.type === "CACHE_PROGRESS") {
+                const percent = data.total ? Math.floor(data.done / data.total * 100) : 100;
+                showWorkspaceNotice("Preparing offline Workspace", `Saving guide files (${data.done} of ${data.total})…`, percent, true);
+            } else if (data.type === "CACHE_COMPLETE") {
+                finish(data.failed?.length
+                    ? new Error(`${data.failed.length} files could not be saved. Check the connection and retry.`)
+                    : null);
+            }
+        };
+
+        worker.postMessage({ type: "CACHE_GUIDE", urls }, [channel.port2]);
+    });
+
+    localStorage.setItem("arduino-guide-offline-cache", GUIDE_OFFLINE_CACHE_VERSION);
+}
+
+
+window.addEventListener("resize", positionWorkspaceNotice, { passive: true });
+window.addEventListener("scroll", positionWorkspaceNotice, { passive: true });
+window.addEventListener("arduinoAccountLoaded", updateWorkspace);
+window.addEventListener("workspace-state-changed", updateWorkspaceButton);
+window.addEventListener("load", watchWorkspaceHeader, { once: true });
+
+
+// Determine whether Workspace should run
+function updateWorkspace() {
+    const mode = getWorkspaceMode();
+    const cacheReady = localStorage.getItem("arduino-guide-offline-cache") === GUIDE_OFFLINE_CACHE_VERSION;
+    const enabled = cacheReady && (mode === "on" || (mode === "auto" && !navigator.onLine));
+
+    if (enabled) {
+        const changed = startWorkspace();
+        if (changed && !navigator.onLine) announceWorkspaceEnabled();
+    } else {
+        const wasActive = workspaceActive;
+        stopWorkspace();
+        if (wasActive && navigator.onLine) {
+            showWorkspaceNotice("You’re online", "Online features are available again.");
+        }
+    }
+    updateWorkspaceButton();
+    updateOfflineFeatureAvailability();
+}
+
+
+// Manual toggle
+async function toggleWorkspace() {
+    if (workspacePending) return;
+
+    if (workspaceActive) {
+        localStorage.setItem("workspaceMode", "off");
+        stopWorkspace();
+        showWorkspaceNotice(
+            navigator.onLine ? "You’re online" : "Offline Workspace closed",
+            navigator.onLine ? "Online features are available again." : "This device still has no internet connection."
+        );
+        return;
+    }
+
+    const cacheReady = localStorage.getItem("arduino-guide-offline-cache") === GUIDE_OFFLINE_CACHE_VERSION;
+    if (!navigator.onLine) {
+        if (!cacheReady) {
+            showWorkspaceNotice("Connect to prepare offline mode", "Prepare the Workspace cache while internet is available.");
+            return;
+        }
+        localStorage.setItem("workspaceMode", "on");
+        startWorkspace();
+        announceWorkspaceEnabled();
+        return;
+    }
+
+    workspacePending = true;
+    updateWorkspaceButton();
+    showWorkspaceNotice("Preparing offline Workspace", "Saving guide pages and learning files…", 0, true);
+
+    try {
+        await prepareOfflineWorkspace();
+        localStorage.setItem("workspaceMode", "on");
+        startWorkspace();
+        announceWorkspaceEnabled();
+    } catch (error) {
+        localStorage.setItem("workspaceMode", "off");
+        stopWorkspace();
+        showWorkspaceNotice("Offline preparation stopped", error.message);
+    } finally {
+        workspacePending = false;
+        updateWorkspaceButton();
+    }
+}
+
+
+// Return to automatic mode
+function resetWorkspaceMode() {
+
+    localStorage.setItem("workspaceMode", "auto");
+
+    updateWorkspace();
+
+}
+
+
+// Internet connection events
+window.addEventListener("online", updateWorkspace);
+
+window.addEventListener("offline", updateWorkspace);
+
+
+// Other tabs changing the preference
+window.addEventListener("storage", (event) => {
+
+    if (
+        event.key === "workspaceMode" ||
+        event.key === "workspace"
+    ) {
+        updateWorkspace();
+    }
+
+});
+
+
+// Initialize Workspace
+function initializeWorkspace() {
+
+    updateWorkspace();
+
+}
+
+
+// Run initialization
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeWorkspace,
+        { once: true }
+    );
+
+} else {
+
+    initializeWorkspace();
+
+}
+
+
+/* ================================================================
+   WORKSPACE DEBUG
+================================================================ */
+
+window.getWorkspaceStatus = function () {
+
+    return {
+        active: workspaceActive,
+        mode: getWorkspaceMode(),
+        online: navigator.onLine
+    };
+
+};
+
+/* END OFFLINE WORKSPACE */
+function initializeOfflineSystem() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("../service-worker.js")
+    .then(registration => registration.update())
+    .catch(error => console.error("[Offline] Registration failed:", error));
+}
+window.addEventListener("load", initializeOfflineSystem);
+
+
+/* END FILE: ESP32 guide behavior */

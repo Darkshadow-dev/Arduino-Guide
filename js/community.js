@@ -1,3 +1,4 @@
+/* FILE MAP: admin authentication, popup/confirm helpers, post rendering and CRUD, likes, favorites, comments, search and text formatting. Key functions: dragWindow, showPopup, customConfirm, renderPosts, toggleLike, toggleDislike, toggleFavorite, toggleComments, sendComment, renderComments, toggleCommentLike, toggleCommentDislike, editComment, deleteComment, deletePost, editPost, format, escapeHtml. */
 /*====================================
   🔐 FIREBASE AUTH + ADMIN SYSTEM
 ====================================*/
@@ -802,3 +803,5 @@ window.editComment = editComment;
 window.deleteComment = deleteComment;
 
 
+
+/* END FILE: community posts and comments */

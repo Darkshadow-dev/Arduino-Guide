@@ -1,3 +1,4 @@
+/* FILE MAP: load header/footer fragments relative to the current guide page. Function: loadComponent. */
 async function loadComponent(id,file){
 
 const element=document.getElementById(id);
@@ -19,3 +20,5 @@ loadComponent(
 "footer",
 "components/footer.html"
 );
+
+/* END FILE: root shared component loader */

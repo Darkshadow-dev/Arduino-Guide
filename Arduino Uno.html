@@ -14,6 +14,11 @@
 
 <button id="backButton" onclick="history.back()">← Back</button>
 
+<aside id="simulatorMobileHint" role="status" hidden>
+    <span>Designed for computers. On mobile, swipe to pan around the workbench; landscape gives you more space.</span>
+    <button type="button" aria-label="Dismiss simulator mobile tip">×</button>
+</aside>
+
 <div id="workspace">
 
     <div id="simulator">
@@ -3846,6 +3851,26 @@ function downloadGSE(){
 }
 
 startSimulator();
+</script>
+
+<script>
+(() => {
+    const hint = document.getElementById("simulatorMobileHint");
+    const dismiss = hint?.querySelector("button");
+    if (!hint || !dismiss) return;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem("arduino-mobile-tip-dismissed") === "1"; } catch (_) {}
+    const update = () => {
+        hint.hidden = !window.matchMedia("(max-width: 900px)").matches || dismissed;
+    };
+    dismiss.addEventListener("click", () => {
+        dismissed = true;
+        try { sessionStorage.setItem("arduino-mobile-tip-dismissed", "1"); } catch (_) {}
+        hint.hidden = true;
+    });
+    window.addEventListener("resize", update, { passive: true });
+    update();
+})();
 </script>
 
 </body>

@@ -466,6 +466,23 @@ nav a:hover{
   color:#856404;
 }
 
+.challenge-checklist{
+  display:grid;
+  gap:5px;
+  margin:12px 0 4px;
+  padding:12px 14px 12px 34px;
+  border:1px solid #d4e3ef;
+  border-radius:10px;
+  background:#f8fbfe;
+  color:#40566b;
+  font-size:13px;
+}
+.challenge-checklist li{padding-left:2px}
+.challenge-checklist li.passed{color:#11754c}
+.challenge-checklist li.failed{color:#765d28}
+.challenge-checklist li.passed::marker{color:#17a66a}
+.challenge-checklist li.failed::marker{color:#d8a52f}
+
 .codeSavedProjects{
   margin-top:15px;
   display:flex;
@@ -493,6 +510,12 @@ nav a:hover{
 .challengeComplete{
   color:#00c853;
   font-weight:bold;
+}
+
+.offline-disabled{
+  opacity:.48 !important;
+  filter:grayscale(.55);
+  cursor:not-allowed !important;
 }
 
 </style>
@@ -539,7 +562,7 @@ nav a:hover{
     <nav>
       <a href="Arduino%20Guide.html#home">Home</a>
       <a href="Examples.html#examples">Examples</a>
-      <a href="https://darkshadow-dev.github.io/community/Arduino%20Community.html">Community</a>
+      <a href="https://darkshadow-dev.github.io/community/Arduino%20Community.html" data-online-only>Community</a>
       <a href="Arduino%20Code.html">Editor v1</a>
     </nav>
   </div>
@@ -562,7 +585,7 @@ nav a:hover{
 
 </div>
 </div>
-<script src="js/Quizes.js"></script>
+<script src="js/Quizzes.js"></script>
 <script>
 
 let currentQuiz = [];
@@ -996,6 +1019,114 @@ const codeChallenges = [
         desc: "Large original Arduino project"
     }
 ];
+
+const CHALLENGE_REQUIREMENTS = {
+    blink: [
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)],
+        ["Sets an LED pin as an output", source => /\bpinMode\s*\([^,]+,\s*OUTPUT\s*\)/i.test(source) || /\bLED_BUILTIN\b/i.test(source)],
+        ["Turns the LED on and off", source => (source.match(/\bdigitalWrite\s*\(/gi) || []).length >= 2 && /\bHIGH\b/i.test(source) && /\bLOW\b/i.test(source)],
+        ["Uses delay() to control blink timing", source => /\bdelay\s*\(/i.test(source)]
+    ],
+    buzzer: [
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)],
+        ["Generates a buzzer tone with tone()", source => /\btone\s*\(/i.test(source)],
+        ["Controls tone timing with delay() or noTone()", source => /\bdelay\s*\(/i.test(source) || /\bnoTone\s*\(/i.test(source)]
+    ],
+    multiled: [
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)],
+        ["Uses at least two distinct LED pins", source => {
+            const pins = [...source.matchAll(/\b(?:pinMode|digitalWrite)\s*\(\s*([A-Za-z_]\w*|\d+)\s*,/gi)].map(match => match[1].toLowerCase());
+            return new Set(pins).size >= 2;
+        }],
+        ["Writes to the LEDs", source => (source.match(/\bdigitalWrite\s*\(/gi) || []).length >= 2]
+    ],
+    monitor4: [
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)],
+        ["Reads four digital inputs", source => {
+            const reads = [...source.matchAll(/\bdigitalRead\s*\(\s*([^)]+)\s*\)/gi)].map(match => match[1].trim().toLowerCase());
+            const pinArray = source.match(/\b(?:byte|int|uint8_t)\s+\w+\s*\[\s*(?:\d+\s*)?\]\s*=\s*\{([^}]+)\}/i);
+            return new Set(reads).size >= 4 || (!!pinArray && pinArray[1].split(",").filter(Boolean).length >= 4 && reads.length >= 1);
+        }],
+        ["Prints input states to Serial", source => /\bSerial\s*\.\s*print(?:ln)?\s*\(/i.test(source)]
+    ],
+    joystick: [
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)],
+        ["Reads both joystick axes", source => (source.match(/\banalogRead\s*\(/gi) || []).length >= 2],
+        ["Prints the readings to Serial", source => /\bSerial\s*\.\s*print(?:ln)?\s*\(/i.test(source)]
+    ],
+    servo: [
+        ["Reads a joystick value with analogRead()", source => /\banalogRead\s*\(/i.test(source)],
+        ["Moves a servo or stepper", source => {
+            const servo = /\b\w+\s*\.\s*attach\s*\(/i.test(source) && /\b\w+\s*\.\s*write\s*\(/i.test(source);
+            return servo || /\b\w+\s*\.\s*step\s*\(/i.test(source);
+        }],
+        ["Defines setup() and loop()", source => /\bvoid\s+setup\s*\(/i.test(source) && /\bvoid\s+loop\s*\(/i.test(source)]
+    ],
+    distance: [
+        ["Measures an ultrasonic echo with pulseIn()", source => /\bpulseIn\s*\(/i.test(source)],
+        ["Triggers the ultrasonic sensor", source => (source.match(/\bdigitalWrite\s*\(/gi) || []).length >= 2],
+        ["Moves a servo or stepper", source => /\b\w+\s*\.\s*write\s*\(/i.test(source) || /\b\w+\s*\.\s*step\s*\(/i.test(source)]
+    ],
+    radar: [
+        ["Measures distance with pulseIn()", source => /\bpulseIn\s*\(/i.test(source)],
+        ["Moves a servo or stepper scanner", source => /\b\w+\s*\.\s*write\s*\(/i.test(source) || /\b\w+\s*\.\s*step\s*\(/i.test(source)],
+        ["Reports readings over Serial", source => /\bSerial\s*\.\s*print(?:ln)?\s*\(/i.test(source)],
+        ["Controls an alert output", source => /\btone\s*\(/i.test(source) || /\bdigitalWrite\s*\(/i.test(source)]
+    ],
+    custom1: [
+        ["Adds a project title (5+ characters)", (_, fields) => (fields.title || "").trim().length >= 5],
+        ["Explains the project (20+ characters)", (_, fields) => (fields.description || "").trim().length >= 20],
+        ["Includes at least 40 non-empty code lines", source => source.split(/\r?\n/).filter(line => line.trim()).length >= 40],
+        ["Uses at least five variable declarations", source => (source.match(/\b(?:const\s+)?(?:unsigned\s+)?(?:int|long|float|double|bool|boolean|byte|char|String)\s+[A-Za-z_]\w*/g) || []).length >= 5],
+        ["Uses at least two if conditions and one loop", source => (source.match(/\bif\s*\(/g) || []).length >= 2 && /\b(?:for|while)\s*\(/i.test(source)],
+        ["Uses at least eight Arduino output or reading calls", source => (source.match(/\b(?:digitalWrite|analogRead|analogWrite|Serial\s*\.\s*print)\s*\(/gi) || []).length >= 8]
+    ],
+    custom2: [
+        ["Adds a project title (5+ characters)", (_, fields) => (fields.title || "").trim().length >= 5],
+        ["Explains the project (30+ characters)", (_, fields) => (fields.description || "").trim().length >= 30],
+        ["Includes at least 60 non-empty code lines", source => source.split(/\r?\n/).filter(line => line.trim()).length >= 60],
+        ["Uses at least eight variable declarations", source => (source.match(/\b(?:const\s+)?(?:unsigned\s+)?(?:int|long|float|double|bool|boolean|byte|char|String)\s+[A-Za-z_]\w*/g) || []).length >= 8],
+        ["Uses at least four if conditions and two loops", source => (source.match(/\bif\s*\(/g) || []).length >= 4 && (source.match(/\b(?:for|while)\s*\(/gi) || []).length >= 2],
+        ["Uses at least 15 Arduino output or reading calls", source => (source.match(/\b(?:digitalWrite|analogRead|analogWrite|Serial\s*\.\s*print|tone)\s*\(/gi) || []).length >= 15]
+    ]
+};
+
+function evaluateChallengeRequirements(id, code) {
+    const source = String(code || "")
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .replace(/\/\/.*$/gm, " ")
+        .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, "''");
+    const fields = {
+        title: document.getElementById("projTitle")?.value || "",
+        description: document.getElementById("projDesc")?.value || ""
+    };
+    return (CHALLENGE_REQUIREMENTS[id] || []).map(([label, test]) => ({
+        label,
+        passed: Boolean(test(source, fields))
+    }));
+}
+
+function renderChallengeChecklist(id, code) {
+    const list = document.getElementById("challengeChecklist");
+    if (!list) return [];
+    const checks = evaluateChallengeRequirements(id, code);
+    list.replaceChildren();
+    checks.forEach(check => {
+        const item = document.createElement("li");
+        item.className = check.passed ? "passed" : "failed";
+        item.textContent = (check.passed ? "✓ " : "○ ") + check.label;
+        list.appendChild(item);
+    });
+    return checks;
+}
+
+function checkChallengeRequirements(id, code) {
+    const checks = renderChallengeChecklist(id, code);
+    const missing = checks.filter(check => !check.passed);
+    if (!missing.length) return true;
+    showCodeResult("Challenge checklist: " + missing.map(check => check.label).join("; "), "warning");
+    return false;
+}
 
 function getMaximumXP(){
   const quizXP = Object.values(data || {}).reduce((sum, quizzes) =>
@@ -1523,6 +1654,7 @@ function openCodeQuiz(u){
         <button
             id="submitCodeBtn"
             type="button"
+            data-online-only
         >
             Submit Code
         </button>
@@ -1534,6 +1666,7 @@ function openCodeQuiz(u){
             Clear Saved Code
         </button>
 
+        <ul class="challenge-checklist" id="challengeChecklist" aria-label="Challenge requirements"></ul>
         <div id="codeResult"></div>
     `;
 
@@ -1595,6 +1728,7 @@ function openCodeQuiz(u){
             <button
                 id="submitCodeBtn"
                 type="button"
+                data-online-only
             >
                 Submit Project
             </button>
@@ -1606,12 +1740,14 @@ function openCodeQuiz(u){
                 Clear Saved Project
             </button>
 
+            <ul class="challenge-checklist" id="challengeChecklist" aria-label="Challenge requirements"></ul>
             <div id="codeResult"></div>
         `;
     }
 
     div.innerHTML = html;
     area.appendChild(div);
+    refreshQuizOfflineControls();
 
     /*
        IMPORTANT:
@@ -1620,6 +1756,12 @@ function openCodeQuiz(u){
     initEditor();
 
     restoreCodeChallenge(u);
+
+    const challengeEditor = document.getElementById("editor");
+    const refreshChecklist = () => renderChallengeChecklist(u.id, challengeEditor?.value || "");
+    challengeEditor?.addEventListener("input", refreshChecklist);
+    ["projTitle", "projDesc"].forEach(id => document.getElementById(id)?.addEventListener("input", refreshChecklist));
+    refreshChecklist();
 
     const submitButton =
         document.getElementById(
@@ -2046,13 +2188,19 @@ async function startCodeChallenge(id){
         return;
     }
 
-    if(!checkArduinoSyntax(code)) return;
-
-    /*
-       ALWAYS save before submitting.
-    */
     saveCurrentCode();
+    if(isQuizOfflineRestricted()){
+        showCodeResult(
+            "Code saved locally. Submit this challenge when you are back online.",
+            "warning"
+        );
+        return;
+    }
 
+    if(!checkArduinoSyntax(code)) return;
+    if(!checkChallengeRequirements(id, code)) return;
+
+    // The saved draft remains available if the online compiler request fails.
     /*
        Already completed?
        We still allow testing/submitting,
@@ -2368,13 +2516,19 @@ function submitCode(id){
         return;
     }
 
-    if(!checkArduinoSyntax(raw)) return;
-
-    /*
-       Save before analysis.
-    */
     saveCurrentCode();
+    if(isQuizOfflineRestricted()){
+        showCodeResult(
+            "Project saved locally. Submit it when you are back online.",
+            "warning"
+        );
+        return;
+    }
 
+    if(!checkArduinoSyntax(raw)) return;
+    if(!checkChallengeRequirements(id, raw)) return;
+
+    // Keep the local project draft even when online submission is unavailable.
     const code =
         normalize(raw);
 
@@ -2803,6 +2957,51 @@ function highlightQuizCode(code){
     return code;
 }
 
+
+// Keep client-side quiz drafts available offline, while blocking online-only links and submissions.
+function isQuizOfflineRestricted(){
+  return localStorage.getItem("workspace") === "on" || !navigator.onLine;
+}
+
+function isQuizOnlineOnlyControl(control){
+  if(control.hasAttribute("data-online-only")) return true;
+  const label = (control.getAttribute("aria-label") || control.title || control.textContent || "").trim().toLowerCase();
+  const destination = `${control.getAttribute("href") || ""} ${control.getAttribute("onclick") || ""}`;
+  return label === "community" || /community/i.test(destination);
+}
+
+function refreshQuizOfflineControls(){
+  const restricted = isQuizOfflineRestricted();
+  document.querySelectorAll("a, button").forEach(control => {
+    if(!isQuizOnlineOnlyControl(control)) return;
+    control.classList.toggle("offline-disabled", restricted);
+    if("disabled" in control){
+      control.disabled = restricted;
+    }else if(restricted){
+      control.setAttribute("aria-disabled", "true");
+      control.setAttribute("tabindex", "-1");
+    }else{
+      control.removeAttribute("aria-disabled");
+      control.removeAttribute("tabindex");
+    }
+  });
+}
+
+document.addEventListener("click", event => {
+  if(!isQuizOfflineRestricted()) return;
+  const control = event.target.closest?.("a, button");
+  if(!control || !isQuizOnlineOnlyControl(control)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
+window.addEventListener("online", refreshQuizOfflineControls);
+window.addEventListener("offline", refreshQuizOfflineControls);
+window.addEventListener("workspace-state-changed", refreshQuizOfflineControls);
+window.addEventListener("storage", event => {
+  if(event.key === "workspace" || event.key === "workspaceMode") refreshQuizOfflineControls();
+});
+refreshQuizOfflineControls();
 
 window.onload = () => {
 

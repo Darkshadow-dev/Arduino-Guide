@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino IDE Web</title>
 <style>
@@ -132,8 +133,33 @@ header::-webkit-scrollbar{
   min-height:180px;
 }
 
+#editorMobileWarning{
+  position:fixed;
+  z-index:1200;
+  top:60px;
+  left:12px;
+  right:12px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  max-width:680px;
+  margin:0 auto;
+  padding:10px 12px;
+  border:1px solid #79d4ca;
+  border-radius:10px;
+  background:#effdfa;
+  color:#173944;
+  box-shadow:0 8px 24px #07152140;
+  font:13px/1.4 Arial,sans-serif;
+}
+
+#editorMobileWarning[hidden]{display:none!important}
+#editorMobileWarning span{flex:1}
+#editorMobileWarning button{min-width:38px;min-height:38px;border:1px solid #b5d9d7;border-radius:8px;background:#fff;color:#24545a;font-size:20px;cursor:pointer}
+#editorMobileWarning button:focus-visible{outline:3px solid #00979d;outline-offset:2px}
+
 #lineNums{
-  width:52px;
+  width:64px;
   flex-shrink:0;
   background:#0d1422;
   border-right:1px solid #202b3f;
@@ -400,6 +426,22 @@ header::-webkit-scrollbar{
   gap:5px;
 }
 
+#liveCounter.workspace-mode{
+  color:#fff;
+  background:#a51f32;
+  border:1px solid #ff5868;
+  border-radius:8px;
+  padding:5px 8px;
+  box-shadow:0 3px 12px rgba(165,31,50,.35);
+}
+
+#liveCounter.workspace-mode .live-dot{
+  background:#ff6674;
+  box-shadow:0 0 8px rgba(255,102,116,.8);
+}
+
+.workspace-live-label{font-weight:700}
+
 .live-dot{
   width:7px;
   height:7px;
@@ -474,7 +516,8 @@ header::-webkit-scrollbar{
     top: 0;
     right: 0;
 
-    width: 20%;
+    width: min(460px, 36vw);
+    min-width: 300px;
     height: 100%;
 
     background: white;
@@ -493,8 +536,16 @@ header::-webkit-scrollbar{
 }
 
 .code-blocks-overlay.minimized {
-    width: 5%;
+    width: 52px;
+    min-width: 52px;
 }
+.code-blocks-overlay.minimized #codeBlocksFrame,
+.code-blocks-overlay.minimized .code-blocks-header span { display: none; }
+.code-blocks-overlay.minimized .code-blocks-header { justify-content: center; padding: 0; }
+.code-blocks-overlay.minimized .code-blocks-header button:last-child { display: none; }
+.code-blocks-overlay.minimized .code-blocks-header button:first-child { width: 40px; padding: 5px; }
+#editorWorkspaceButton[aria-pressed="true"] { background: #13665c; border-color: #2bc5ad; color: #e7fffa; }
+@media(max-width:700px) { .code-blocks-overlay { width: min(92vw, 460px); min-width: 0; } #lineNums { width: 54px; padding-left: 5px; padding-right: 5px; } .line-row { gap: 2px; } .fold-toggle { width: 12px; font-size: 10px; } }
 
 .code-blocks-header {
     height: 40px;
@@ -514,6 +565,8 @@ header::-webkit-scrollbar{
     flex: 1;
     border: none;
 }
+
+.line-row{height:19.6px;display:flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap}.fold-toggle{width:13px;height:16px;padding:0;border:0;background:transparent;color:#6f879f;font-size:11px;line-height:14px}.fold-toggle:hover{background:#243657}.fold-toggle.is-folded{color:#43d3bd}.editor-offline .online-only{opacity:.42}
 </style>
 </head>
 <body>
@@ -526,11 +579,12 @@ header::-webkit-scrollbar{
   <button onclick="document.getElementById('fileInput').click()">Open</button>
   <button onclick="saveFile()">Save</button>
 <button onclick="openCodeBlocks()">Code Blocks</button>
+  <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
 
   <div class="nav-separator"></div>
 
-  <button class="primary" onclick="compileCode()">Compile</button>
-  <button class="success" onclick="runSimulator()">Run Simulator</button>
+  <button class="primary online-only" id="editorCompileButton" onclick="compileCode()">Compile</button>
+  <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Run Simulator</button>
 
   <select id="examples" onchange="loadExample(this.value)">
     <option value="">Examples</option>
@@ -557,7 +611,7 @@ header::-webkit-scrollbar{
   <button onclick="go('Examples.html#examples')">Examples</button>
   <button onclick="go('Arduino Quiz.html')">Quizzes</button>
   <button onclick="go('Arduino Tutorial.html#home')">Tutorials</button>
-  <button onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
+  <button id="editorCommunityButton" data-online-only onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
   <button onclick="go('Arduino Extended.html#home')">Registry text</button>
 
 
@@ -574,6 +628,11 @@ header::-webkit-scrollbar{
   style="display:none"
   accept=".ino,.txt,.cpp,.h,.c"
 >
+
+<aside id="editorMobileWarning" role="status" hidden>
+  <span>Designed for laptops. The editor and 3D models still work on mobile; landscape gives you more room.</span>
+  <button type="button" aria-label="Dismiss mobile layout tip">×</button>
+</aside>
 
 <div id="editorWrap">
 
@@ -648,7 +707,7 @@ header::-webkit-scrollbar{
         <button onclick="closeCodeBlocks()">✕</button>
     </div>
 
-    <iframe src="Code Blocks.html" id="codeBlocksFrame"></iframe>
+    <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
 <script>
@@ -1405,62 +1464,27 @@ function updateAll(){
    LINE NUMBERS
 ========================= */
 
-function updateLines(){
-
-  const count =
-    Math.max(
-      1,
-      editor.value
-        .split("\n")
-        .length
-    );
-
-
-  const errorLines =
-    getCurrentErrorLines();
-
-
-  let html = "";
-
-
-  for(
-    let i = 1;
-    i <= count;
-    i++
-  ){
-
-    const error =
-      errorLines.errors.includes(i);
-
-    const warning =
-      errorLines.warnings.includes(i);
-
-
-    if(error){
-
-      html +=
-        `<div class="error-line" onclick="jumpToLine(${i})">${i} ←</div>`;
-
-    }else if(warning){
-
-      html +=
-        `<div class="warning-line" onclick="jumpToLine(${i})">${i} !</div>`;
-
-    }else{
-
-      html +=
-        `<div>${i}</div>`;
-
-    }
-
-  }
-
-
-  lines.innerHTML =
-    html;
-
+function getFoldableStartLines() {
+  const source=editor.value, stack=[], pairs=[];let quote="",escape=false,lineComment=false,blockComment=false,line=1;
+  for(let i=0;i<source.length;i++){const ch=source[i],next=source[i+1];if(ch==="\n"){line++;lineComment=false;continue;}if(lineComment)continue;if(blockComment){if(ch==="*"&&next==="/"){blockComment=false;i++;}continue;}if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}if(ch==="/"&&next==="/"){lineComment=true;i++;continue;}if(ch==="/"&&next==="*"){blockComment=true;i++;continue;}if(ch==='"'||ch==="'"){quote=ch;continue;}if(ch==="{")stack.push({line,offset:i});else if(ch==="}"&&stack.length){const open=stack.pop();if(line-open.line>1)pairs.push(open.line);}}return new Set(pairs);
 }
 
+function updateLines(){
+  const sourceLines=editor.value.split("\n"),count=Math.max(1,sourceLines.length);
+  const errorLines=getCurrentErrorLines();const foldLines=getFoldableStartLines();let html="";
+  for(let i=1;i<=count;i++){const error=errorLines.errors.includes(i),warning=errorLines.warnings.includes(i);const number=error?'<span class="error-line" onclick="jumpToLine('+i+')">'+i+' ←</span>':warning?'<span class="warning-line" onclick="jumpToLine('+i+')">'+i+' !</span>':'<span>'+i+'</span>';const foldedMatch=(sourceLines[i-1]||"").match(/\/\* FOLDED:([a-z0-9]+) \*\//);const fold=foldedMatch?'<button type="button" class="fold-toggle is-folded" data-unfold-code="true" title="Unfold code" aria-label="Unfold code">▸</button>':foldLines.has(i)?'<button type="button" class="fold-toggle" data-fold-line="'+i+'" title="Fold code between braces" aria-label="Fold code starting on line '+i+'">▾</button>':'<span class="fold-toggle-placeholder"></span>';html+='<div class="line-row">'+fold+number+'</div>'; }
+  lines.innerHTML=html;
+}
+
+
+const foldedCode = new Map();
+function foldCodeAtLine(targetLine) {
+  if(foldedCode.size){let expandedLine=targetLine;const visibleLines=editor.value.split("\n");for(let i=0;i<targetLine-1;i++){const folded=(visibleLines[i]||"").match(/\/\* FOLDED:([a-z0-9]+) \*\//);if(folded&&foldedCode.has(folded[1]))expandedLine+=foldedCode.get(folded[1]).split("\n").length-2;}restoreFoldedCode();updateAll();return foldCodeAtLine(expandedLine);}
+  const source=editor.value, lines=source.split("\n");let start=0;for(let i=0;i<targetLine-1;i++)start+=lines[i].length+1;const open=source.indexOf("{",start);if(open<0||open>=start+lines[targetLine-1].length)return;let depth=0,quote="",escape=false,lineComment=false,blockComment=false,close=-1;for(let i=open;i<source.length;i++){const ch=source[i],next=source[i+1];if(ch==="\n"){lineComment=false;continue;}if(lineComment)continue;if(blockComment){if(ch==="*"&&next==="/"){blockComment=false;i++;}continue;}if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}if(ch==="/"&&next==="/"){lineComment=true;i++;continue;}if(ch==="/"&&next==="*"){blockComment=true;i++;continue;}if(ch==='"'||ch==="'"){quote=ch;continue;}if(ch==="{")depth++;if(ch==="}"&&--depth===0){close=i;break;}}if(close<0)return;const openLineEnd=source.indexOf("\n",open);if(openLineEnd<0)return;let contentStart=openLineEnd+1;const closeLineStart=source.lastIndexOf("\n",close-1)+1;let contentEnd=closeLineStart;while(contentEnd>contentStart&&(source[contentEnd-1]===" "||source[contentEnd-1]==="\t"))contentEnd--;const body=source.slice(contentStart,contentEnd);if(!body.trim())return;const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const marker="/* FOLDED:"+id+" */";foldedCode.set(id,body);editor.setRangeText(marker+"\n",contentStart,contentEnd,"preserve");updateAll();saveLocal();
+}
+function restoreFoldedCode() { if(!foldedCode.size)return;let source=editor.value,start=editor.selectionStart,end=editor.selectionEnd;for(const [id,body] of foldedCode){const marker="/* FOLDED:"+id+" */\n",at=source.indexOf(marker);if(at<0)continue;const delta=body.length-marker.length;source=source.slice(0,at)+body+source.slice(at+marker.length);if(start>at)start=Math.max(at,start+delta);if(end>at)end=Math.max(at,end+delta);}editor.value=source;editor.setSelectionRange(Math.min(start,source.length),Math.min(end,source.length));foldedCode.clear();}
+document.getElementById("lineNums").addEventListener("click",event=>{const button=event.target.closest(".fold-toggle");if(!button)return;if(button.hasAttribute("data-unfold-code")){restoreFoldedCode();updateAll();saveLocal();}else foldCodeAtLine(Number(button.dataset.foldLine));});
+document.getElementById("editor").addEventListener("beforeinput",restoreFoldedCode);
 
 /* =========================
    SCROLL SYNC
@@ -2183,11 +2207,15 @@ function highlightCode(){
    LOCAL STORAGE
 ========================= */
 
+function getExpandedEditorCode(){let source=editor.value;for(const [id,body] of foldedCode){const marker="/* FOLDED:"+id+" */\n";source=source.replace(marker,body);}return source;}
+
 function saveLocal(){
+
+  const codeToSave=getExpandedEditorCode();
 
   localStorage.setItem(
     "arduino_code",
-    editor.value
+    codeToSave
   );
 
 
@@ -2205,6 +2233,7 @@ function saveLocal(){
 
 function newProject(){
 
+  foldedCode.clear();
   editor.value =
     defaultSketch();
 
@@ -2269,7 +2298,7 @@ function saveFile(){
 
   const blob =
     new Blob(
-      [editor.value],
+      [getExpandedEditorCode()],
       {
         type:"text/plain"
       }
@@ -2334,6 +2363,7 @@ function openFile(e){
 
   reader.onload = () => {
 
+    foldedCode.clear();
     editor.value =
       reader.result;
 
@@ -2375,8 +2405,10 @@ function openFile(e){
 
 async function compileCode(){
 
+  if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="Compiling requires an internet connection. Your sketch is saved locally.";setStatus("error");return;}
+
   const code =
-    editor.value;
+    getExpandedEditorCode();
 
 
   if(!code.trim()){
@@ -3562,6 +3594,8 @@ function downloadHex(){
 
 async function runSimulator(){
 
+  if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="The simulator needs an internet connection. Your sketch is saved locally.";setStatus("error");return;}
+
   const code =
     editor.value;
 
@@ -4217,15 +4251,12 @@ window.addEventListener("message", function(event) {
 
     if (event.source !== document.getElementById("codeBlocksFrame")?.contentWindow) return;
 
-    if (event.data?.type === "CODE_BLOCKS_INSERT") {
-
-        editor.value = event.data.code;
-
-        editor.dispatchEvent(
-            new Event("input", { bubbles: true })
-        );
-
+    if (event.data?.type === "CODE_BLOCKS_INSERT_FRAGMENT") {
+        const start = editor.selectionStart, end = editor.selectionEnd;
+        editor.setRangeText(String(event.data.code || ""), start, end, "end");
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
         editor.focus();
+        return;
     }
 
 });
@@ -4233,92 +4264,124 @@ window.addEventListener("message", function(event) {
 
 
 (function setupCodeBlocksDragDrop() {
-
     const editor = document.getElementById("editor");
     const STORAGE_KEY = "codeBlocks_dragData";
+    if (!editor) return;
 
-    if (!editor) {
-        console.error("Code Blocks: Editor not found.");
-        return;
-    }
+    function maskCommentsAndStrings(source) {
+        const masked = source.split("");
+        let state = "code";
+        let quote = "";
 
-    // Find a function and its opening/closing braces
-    function findFunction(code, name) {
+        for (let i = 0; i < source.length; i++) {
+            const char = source[i];
+            const next = source[i + 1];
 
-        const regex = new RegExp(
-            "\\bvoid\\s+" + name + "\\s*\\(\\s*\\)\\s*\\{",
-            "g"
-        );
+            if (state === "line") {
+                if (char === "\n") state = "code";
+                else masked[i] = " ";
+                continue;
+            }
+            if (state === "block") {
+                if (char === "*" && next === "/") {
+                    masked[i] = masked[i + 1] = " ";
+                    i++;
+                    state = "code";
+                } else if (char !== "\n") masked[i] = " ";
+                continue;
+            }
+            if (state === "string") {
+                if (char === "\\") {
+                    masked[i] = " ";
+                    if (i + 1 < source.length && next !== "\n") masked[i + 1] = " ";
+                    i++;
+                } else if (char === quote) {
+                    masked[i] = " ";
+                    state = "code";
+                } else if (char !== "\n") masked[i] = " ";
+                continue;
+            }
 
-        const match = regex.exec(code);
-
-        if (!match) return null;
-
-        const open = code.indexOf("{", match.index);
-        let depth = 0;
-
-        for (let i = open; i < code.length; i++) {
-
-            if (code[i] === "{") depth++;
-            if (code[i] === "}") depth--;
-
-            if (depth === 0) {
-                return {
-                    open: open,
-                    close: i
-                };
+            if (char === "/" && next === "/") {
+                masked[i] = masked[i + 1] = " ";
+                i++;
+                state = "line";
+            } else if (char === "/" && next === "*") {
+                masked[i] = masked[i + 1] = " ";
+                i++;
+                state = "block";
+            } else if (char === '"' || char === "'") {
+                quote = char;
+                masked[i] = " ";
+                state = "string";
             }
         }
+        return masked.join("");
+    }
 
+    function findFunction(source, name) {
+        const masked = maskCommentsAndStrings(source);
+        const match = new RegExp("\\bvoid\\s+" + name + "\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{", "g").exec(masked);
+        if (!match) return null;
+
+        const open = masked.indexOf("{", match.index);
+        let depth = 0;
+        for (let i = open; i < masked.length; i++) {
+            if (masked[i] === "{") depth++;
+            if (masked[i] === "}") depth--;
+            if (depth === 0) return { start: match.index, open, close: i };
+        }
         return null;
     }
 
-    // Create setup() or loop() if missing
     function ensureFunction(name) {
-
-        if (findFunction(editor.value, name)) {
-            return;
-        }
-
-        if (editor.value.length && !editor.value.endsWith("\n")) {
-            editor.value += "\n";
-        }
-
-        editor.value +=
-            "\nvoid " + name + "() {\n\n}\n";
+        if (findFunction(editor.value, name)) return;
+        editor.value += (editor.value && !editor.value.endsWith("\n") ? "\n" : "") + `\nvoid ${name}() {\n}\n`;
     }
 
-    // Insert code inside an existing Arduino function
     function insertIntoFunction(name, code, marker) {
+        const addition = String(code || "").trim();
+        if (!addition) return false;
 
-        let source = editor.value;
-
+        const source = editor.value;
         const range = findFunction(source, name);
-
         if (!range) return false;
 
-        const body = source.substring(
-            range.open + 1,
-            range.close
-        );
-
-        // Prevent inserting the same block twice
-        if (marker && body.includes(marker)) {
-            return false;
-        }
-
-        const insertion =
-            "\n    " + code.split("\n").join("\n    ") + "\n";
-
-        editor.value =
-            source.substring(0, range.close) +
-            insertion +
-            source.substring(range.close);
-
+        const body = source.slice(range.open + 1, range.close);
+        if ((marker && body.includes(marker)) || body.includes(addition)) return false;
+        const indented = addition.split("\n").map(line => "    " + line).join("\n");
+        editor.value = source.slice(0, range.close) + `\n${marker ? "    " + marker + "\n" : ""}${indented}\n` + source.slice(range.close);
         return true;
     }
 
-    // Handle dropped blocks
+    function addIncludes(includes) {
+        const lines = String(includes || "").split(/\r?\n/).map(line => line.trim()).filter(line => /^#include\s*[<"][\w./-]+[>"]$/.test(line));
+        if (!lines.length) return false;
+
+        const sourceLines = editor.value.split("\n");
+        const existing = new Set(sourceLines.map(line => line.trim()));
+        const missing = [...new Set(lines)].filter(line => !existing.has(line));
+        if (!missing.length) return false;
+
+        let lastInclude = -1;
+        sourceLines.forEach((line, index) => { if (/^\s*#include\s*[<"][\w./-]+[>"]\s*$/.test(line)) lastInclude = index; });
+        if (lastInclude >= 0) sourceLines.splice(lastInclude + 1, 0, ...missing);
+        else sourceLines.splice(sourceLines[0]?.startsWith("\uFEFF") ? 1 : 0, 0, ...missing, "");
+        editor.value = sourceLines.join("\n");
+        return true;
+    }
+
+    function addGlobals(code, marker) {
+        const addition = String(code || "").trim();
+        if (!addition || editor.value.includes(marker)) return false;
+        const source = editor.value;
+        const functions = [findFunction(source, "setup"), findFunction(source, "loop")].filter(Boolean);
+        const position = functions.length ? Math.min(...functions.map(range => range.start)) : source.length;
+        const block = `// ${marker}\n${addition}\n\n`;
+        editor.value = source.slice(0, position) + block + source.slice(position);
+        return true;
+    }
+
     editor.addEventListener("dragover", function(event) {
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
@@ -4326,12 +4389,7 @@ window.addEventListener("message", function(event) {
 
     editor.addEventListener("drop", function(event) {
 
-        if (
-            event.dataTransfer.getData("text/plain") !==
-            "CODE_BLOCKS"
-        ) {
-            return;
-        }
+        if (event.dataTransfer.getData("text/plain") !== "CODE_BLOCKS") return;
 
         event.preventDefault();
 
@@ -4347,69 +4405,22 @@ window.addEventListener("message", function(event) {
             const data = JSON.parse(raw);
 
             if (data.type === "STRUCTURE") {
-
-                if (
-                    data.structure !== "setup" &&
-                    data.structure !== "loop"
-                ) {
-                    return;
-                }
-
+                if (data.structure !== "setup" && data.structure !== "loop") return;
                 ensureFunction(data.structure);
+            } else {
+                const allowedTypes = new Set(["LED", "PWM_LED", "RGB_LED", "LED_STRIP", "RGB_LED_STRIP", "BUZZER", "VIBRATION_MOTOR", "RELAY", "MOSFET_OUTPUT", "DC_FAN", "SOLENOID", "OLED"]);
+                if (!allowedTypes.has(data.type) || (typeof data.id !== "string" && typeof data.id !== "number")) return;
 
-            } else if (data.type === "LED") {
+                const id = String(data.id).replace(/[^a-zA-Z0-9_-]/g, "");
+                if (!id || typeof data.setup !== "string" || typeof data.loop !== "string") return;
 
-                if (
-                    typeof data.id !== "string" ||
-                    typeof data.setup !== "string" ||
-                    typeof data.loop !== "string"
-                ) {
-                    return;
-                }
-
-                // LED needs both Arduino functions
                 ensureFunction("setup");
                 ensureFunction("loop");
-
-                // Initialization goes into setup()
-                const setupMarker =
-                    "// CB LED SETUP " + data.id;
-
-                const setupRange =
-                    findFunction(editor.value, "setup");
-
-                if (setupRange) {
-
-                    const setupBody = editor.value.substring(
-                        setupRange.open + 1,
-                        setupRange.close
-                    );
-
-                    if (!setupBody.includes(setupMarker)) {
-
-                        if (!setupBody.includes(data.setup)) {
-
-                            insertIntoFunction(
-                                "setup",
-                                setupMarker + "\n" + data.setup
-                            );
-
-                        }
-                    }
-                }
-
-                // Blinking instructions go into loop()
-                const loopMarker =
-                    "// CB LED LOOP " + data.id;
-
-                insertIntoFunction(
-                    "loop",
-                    loopMarker + "\n" + data.loop,
-                    loopMarker
-                );
-
-            } else {
-                return;
+                let changed = addIncludes(data.includes);
+                changed = addGlobals(data.globals, `CB ${data.type} GLOBAL ${id}`) || changed;
+                changed = insertIntoFunction("setup", data.setup, `// CB ${data.type} SETUP ${id}`) || changed;
+                changed = insertIntoFunction("loop", data.loop, `// CB ${data.type} LOOP ${id}`) || changed;
+                if (!changed) return;
             }
 
             // Trigger the existing editor's update/autosave system
@@ -4439,7 +4450,223 @@ window.addEventListener("message", function(event) {
   src="js/Live.js"
 ></script>
 
-<script type="module" src="service-worker.js"></script>
+<script>
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.12";
+let editorWorkspacePending = false;
+let editorWorkspaceToastTimer = null;
+
+function setEditorOnlineAvailability() {
+  const restricted = localStorage.getItem("workspace") === "on" || !navigator.onLine;
+  ["editorCompileButton", "editorSimulatorButton", "editorCommunityButton"].forEach(id => {
+    const button = document.getElementById(id);
+    if (button) button.disabled = restricted;
+  });
+}
+
+function positionEditorWorkspaceNotice() {
+  const box = document.getElementById("editorWorkspaceNotice");
+  const button = document.getElementById("editorWorkspaceButton");
+  if (!box || !button) return;
+  const rect = button.getBoundingClientRect();
+  const width = Math.min(360, window.innerWidth - 24);
+  box.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
+  box.style.top = rect.bottom + 8 + "px";
+}
+
+function editorWorkspaceNotice(title, detail, percent = null, persistent = false) {
+  let box = document.getElementById("editorWorkspaceNotice");
+  if (!box) {
+    const style = document.createElement("style");
+    style.textContent = ".editor-workspace-notice{position:fixed;z-index:100000;left:12px;top:56px;width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;background:#102235;color:#fff;border:1px solid #18a7aa;border-radius:10px;box-shadow:0 10px 32px #0005;font:14px/1.45 Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .3s}.editor-workspace-notice.visible{opacity:1}.editor-workspace-notice strong{display:block;margin-bottom:3px}.editor-workspace-notice progress{display:block;width:100%;height:7px;margin-top:10px;accent-color:#23c5bd}.editor-workspace-notice small{display:block;margin-top:4px;color:#bfd3e2}";
+    document.head.append(style);
+    box = document.createElement("section");
+    box.id = "editorWorkspaceNotice";
+    box.className = "editor-workspace-notice";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML = "<strong></strong><span></span><progress max=\"100\" value=\"0\" hidden></progress><small hidden></small>";
+    document.body.append(box);
+  }
+
+  const titleNode = box.querySelector("strong");
+  const detailNode = box.querySelector("span");
+  const progress = box.querySelector("progress");
+  const label = box.querySelector("small");
+  titleNode.textContent = title;
+  detailNode.textContent = detail || "";
+  progress.hidden = percent === null;
+  label.hidden = percent === null;
+  if (percent !== null) {
+    progress.value = Math.max(0, Math.min(100, percent));
+    label.textContent = Math.round(progress.value) + "%";
+  }
+
+  box.classList.add("visible");
+  positionEditorWorkspaceNotice();
+  clearTimeout(editorWorkspaceToastTimer);
+  if (!persistent) editorWorkspaceToastTimer = setTimeout(() => box.classList.remove("visible"), 4200);
+}
+
+window.addEventListener("resize", positionEditorWorkspaceNotice);
+
+function applyEditorWorkspaceState(enabled, announce = true) {
+  localStorage.setItem("workspace", enabled ? "on" : "off");
+  localStorage.setItem("workspaceMode", enabled ? "on" : "off");
+  document.body.classList.toggle("workspace-active", enabled);
+  document.body.classList.toggle("editor-offline", enabled);
+  document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", String(enabled));
+  setEditorOnlineAvailability();
+  window.dispatchEvent(new Event("workspace-state-changed"));
+
+  if (announce && enabled) {
+    editorWorkspaceNotice("You’re in offline mode", "Edit and save sketches locally. Community, compiling, simulator runs and 3D models need internet.");
+  } else if (announce) {
+    const online = navigator.onLine;
+    editorWorkspaceNotice(online ? "You’re online" : "Offline workspace closed", online ? "Cloud features are available again." : "Your device still has no internet connection.");
+  }
+}
+
+async function prepareEditorOfflineWorkspace() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("Offline caching needs a supported browser and HTTPS or localhost.");
+  }
+
+  const registration = await navigator.serviceWorker.register("./service-worker.js");
+  await registration.update();
+  if (registration.installing) {
+    const worker = registration.installing;
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("The offline cache service could not update in time.")), 30000);
+      const checkState = () => {
+        if (worker.state === "activated") { clearTimeout(timeout); resolve(); }
+        else if (worker.state === "redundant") { clearTimeout(timeout); reject(new Error("The offline cache service could not update.")); }
+      };
+      worker.addEventListener("statechange", checkState);
+      checkState();
+    });
+  }
+
+  const response = await fetch("./offline-manifest.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load the offline file list.");
+  const urls = await response.json();
+  const ready = await navigator.serviceWorker.ready;
+  const worker = registration.active || navigator.serviceWorker.controller || ready.active;
+  if (!worker) throw new Error("The offline cache service is not ready. Reload the guide and retry.");
+
+  await new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    let finished = false;
+    const finish = error => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      channel.port1.close();
+      if (error) reject(error);
+      else resolve();
+    };
+    const timeout = setTimeout(() => finish(new Error("Offline preparation took too long. Check the connection and retry.")), 180000);
+
+    channel.port1.onmessage = event => {
+      const data = event.data || {};
+      if (data.type === "CACHE_PROGRESS") {
+        const percent = data.total ? Math.floor(data.done / data.total * 100) : 100;
+        editorWorkspaceNotice("Preparing offline workspace", "Saving guide files (" + data.done + " of " + data.total + ")…", percent, true);
+      } else if (data.type === "CACHE_COMPLETE") {
+        finish(data.failed?.length ? new Error(data.failed.length + " files could not be saved. Check the connection and retry.") : null);
+      }
+    };
+
+    worker.postMessage({ type: "CACHE_GUIDE", urls }, [channel.port2]);
+  });
+}
+
+async function toggleEditorWorkspace() {
+  if (editorWorkspacePending) return;
+
+  if (localStorage.getItem("workspace") === "on") {
+    applyEditorWorkspaceState(false);
+    return;
+  }
+
+  if (!navigator.onLine) {
+    if (localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+      editorWorkspaceNotice("Connect to prepare offline mode", "Prepare the offline cache while internet is available.");
+      return;
+    }
+    applyEditorWorkspaceState(true);
+    return;
+  }
+
+  editorWorkspacePending = true;
+  editorWorkspaceNotice("Preparing offline workspace", "Saving guide pages and learning images…", 0, true);
+  try {
+    await prepareEditorOfflineWorkspace();
+    localStorage.setItem("arduino-guide-offline-cache", EDITOR_OFFLINE_CACHE_VERSION);
+    applyEditorWorkspaceState(true);
+  } catch (error) {
+    localStorage.setItem("workspaceMode", "off");
+    localStorage.setItem("workspace", "off");
+    document.body.classList.remove("workspace-active", "editor-offline");
+    setEditorOnlineAvailability();
+    editorWorkspaceNotice("Offline preparation stopped", error.message);
+  } finally {
+    editorWorkspacePending = false;
+  }
+}
+
+window.addEventListener("online", setEditorOnlineAvailability);
+window.addEventListener("offline", () => {
+  setEditorOnlineAvailability();
+  if (localStorage.getItem("workspaceMode") === "on" && localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+    applyEditorWorkspaceState(false, false);
+    editorWorkspaceNotice("Offline copy needs refreshing", "Connect to the internet and prepare the Workspace cache again.");
+  }
+});
+window.addEventListener("storage", event => {
+  if (event.key !== "workspace" && event.key !== "workspaceMode") return;
+  const enabled = localStorage.getItem("workspace") === "on";
+  document.body.classList.toggle("workspace-active", enabled);
+  document.body.classList.toggle("editor-offline", enabled);
+  document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", String(enabled));
+  setEditorOnlineAvailability();
+  window.dispatchEvent(new Event("workspace-state-changed"));
+  if (enabled) editorWorkspaceNotice("You’re in offline mode", "Edit and save sketches locally. Community, compiling and simulator runs need internet.");
+  else if (localStorage.getItem("workspaceMode") === "off") editorWorkspaceNotice(navigator.onLine ? "You’re online" : "Offline workspace closed", navigator.onLine ? "Cloud features are available again." : "Your device still has no internet connection.");
+});
+
+setEditorOnlineAvailability();
+if (localStorage.getItem("workspace") === "on") {
+  if (!navigator.onLine && localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+    localStorage.setItem("workspace", "off");
+    localStorage.setItem("workspaceMode", "off");
+    editorWorkspaceNotice("Offline copy needs refreshing", "Connect to the internet and prepare the Workspace cache again.");
+  } else {
+    document.body.classList.add("workspace-active", "editor-offline");
+    document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", "true");
+    setEditorOnlineAvailability();
+  }
+}
+
+(() => {
+  const hint = document.getElementById("editorMobileWarning");
+  const dismiss = hint?.querySelector("button");
+  if (!hint || !dismiss) return;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem("arduino-mobile-tip-dismissed") === "1"; } catch (_) {}
+  const update = () => {
+    const smallScreen = window.matchMedia("(max-width: 900px)").matches;
+    hint.hidden = !smallScreen || dismissed;
+  };
+  dismiss.addEventListener("click", () => {
+    dismissed = true;
+    try { sessionStorage.setItem("arduino-mobile-tip-dismissed", "1"); } catch (_) {}
+    hint.hidden = true;
+  });
+  window.addEventListener("resize", update, { passive: true });
+  update();
+})();
+</script>
+
 </body>
 </html>
 

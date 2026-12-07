@@ -1,6 +1,6 @@
 # Arduino Guide — simulator, GSE and compiler API
 
-This folder contains the Arduino Code editor page, Arduino Uno simulator, simulator/compiler API, and GSE regression tests.
+This folder contains the Arduino Code editor page, Arduino Uno simulator, and simulator/compiler API.
 
 ## The two execution paths
 
@@ -32,6 +32,12 @@ arduino-cli lib install "Adafruit GFX Library"
 arduino-cli lib install "Adafruit SSD1306"
 ```
 
+## Offline Workspace and exports
+
+Run the guide through HTTPS or localhost so the browser can use its service worker. Click the Workspace button and wait for the progress bar to finish; the guide pages, local editor, code blocks, styles, scripts, learning images, bundled 3D renderer and Uno/breadboard models will then be available from the browser cache. Community, cloud compilation, the online simulator, and challenge submissions need an internet connection.
+
+On the Feedback page, select chapters and create a PDF, Word document or plain text export. Workspace also caches the PDF and Word export libraries while online, so those formats remain available after offline preparation. Plain text export does not need an export library. Interactive editor, simulator, 3D and Community content is excluded from guide exports.
+
 ## Render deployment
 
 - Build command: `bash build.sh`
@@ -45,13 +51,3 @@ The build script installs Arduino CLI, the AVR core, Servo, and the Adafruit SSD
 The current GSE/runtime supports common digital and PWM LED output, push/toggle input (including `INPUT_PULLUP`), serial output, `SoftwareSerial` TX in the Serial Monitor (RX is an empty input), delays, common control flow, numeric casts/suffixes and bitwise expressions, Servo `attach`/`write`/`writeMicroseconds`/`detach`/`read`/`attached`, EEPROM read/write/update/put/get, Wire/SPI initialization, and common Adafruit SSD1306-style OLED operations: initialization, clear, text, pixels, lines, rectangles, circles and basic display settings. The 4-pin and 16-pin OLED components keep separate framebuffers; I2C/first display objects map to the 4-pin panel, while SPI or a second display object maps to the 16-pin panel. Hardware scrolling is reported but not animated. GSE reports included headers that it cannot emulate; unsupported C++ constructs and APIs must use **Compile** for real compiler validation and may still need a dedicated GSE implementation before they can run in the simulator.
 
 The simulator is an educational model, not cycle-accurate hardware emulation. Cloud-hosted `/ports` and `/upload` cannot access a USB Arduino plugged into a user's own computer; use a local API for physical USB upload.
-
-## Regression tests
-
-Run:
-
-```text
-python -m unittest -v test_gse.py
-```
-
-Tests cover LED output, button input, SSD1306 OLED setup/drawing, and Servo commands.

@@ -1028,6 +1028,32 @@ font-weight: bold;
 
 }
 
+@media (max-width: 680px) {
+    .at-table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    .at-table th,
+    .at-table td {
+        min-width: 9rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -1157,6 +1183,49 @@ font-weight: bold;
         <a  class="next-link nl-green nl-nounderline" href="#ext-sensors">Open Tutorial →</a>
     </div>
 </article>
+
+<!-- ESP32 CROSS-REFERENCE START -->
+<article class="extended-card" data-level="intermediate" data-topic="hardware">
+    <div class="card-content">
+        <span class="card-level">BOARD GUIDE</span>
+        <h3>ESP32 Board Differences</h3>
+        <p>
+            ESP32 boards use different pin maps from the Uno. Classic ESP32
+            GPIO uses 3.3 V logic and is not 5 V tolerant; check the exact
+            board guide before wiring or adapting a project.
+        </p>
+        <div class="card-meta">
+            <span>GPIO</span>
+            <span>3.3 V</span>
+            <span>Wiring</span>
+        </div>
+        <a class="next-link nl-green nl-nounderline" href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">
+            Open ESP32 Mini Guide →
+        </a>
+    </div>
+</article>
+<!-- ESP32 CROSS-REFERENCE END -->
+
+<!-- HARDWARE REFERENCE CROSS-LINK START -->
+<article class="extended-card" data-level="intermediate" data-topic="hardware">
+    <div class="card-content">
+        <span class="card-level">HARDWARE REFERENCE</span>
+        <h3>Components and Wiring</h3>
+        <p>
+            Review what common parts do, then follow visual circuit examples
+            when you combine sensors, displays, LEDs and other components.
+        </p>
+        <div class="card-meta">
+            <span>Components</span>
+            <span>Circuits</span>
+            <span>Wiring</span>
+        </div>
+        <a class="next-link nl-green nl-nounderline" href="Arduino%20Guide.html#hardwarevi">
+            Open Hardware Visual →
+        </a>
+    </div>
+</article>
+<!-- HARDWARE REFERENCE CROSS-LINK END -->
 
 <article class="extended-card" data-level="intermediate" data-topic="display">
     <div class="card-content">
@@ -10523,11 +10592,7 @@ Repeat</pre> </div>
 
 </section>
 
-<section id="notfound" class="page">
-    <h2>404 – Page Not Found</h2>
-    <p>The section you tried to open does not exist.</p>
-    <button onclick="goHome()">Go Home</button>
-</section>
+
 
 </main>
 
@@ -10849,7 +10914,6 @@ function escapeHTML(str){
 }
 
 document.addEventListener("DOMContentLoaded", highlightAllCode);</script>
-<script type="module" src="service-worker.js"></script>
 </body>
 </html>
 

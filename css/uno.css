@@ -1,8 +1,33 @@
 *{box-sizing:border-box}
+/* FILE MAP: Uno simulator workbench, board and components, then mobile scrolling and visual control states. */
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 #backButton{position:fixed;top:10px;left:10px;z-index:1000;background:#25282d;color:#ddd;border:1px solid #444;border-radius:5px;padding:7px 13px;cursor:pointer}
 #backButton:hover{background:#33373d}
+#simulatorMobileHint{
+    position:fixed;
+    z-index:1001;
+    right:12px;
+    bottom:12px;
+    left:12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    max-width:680px;
+    margin:0 auto;
+    padding:10px 12px;
+    border:1px solid #4b9e99;
+    border-radius:10px;
+    background:#15262eeF;
+    color:#eafffa;
+    box-shadow:0 8px 24px #0008;
+    font:13px/1.4 Arial,sans-serif;
+    backdrop-filter:blur(8px);
+}
+#simulatorMobileHint[hidden]{display:none!important}
+#simulatorMobileHint span{flex:1}
+#simulatorMobileHint button{min-width:40px;min-height:40px;border:1px solid #5a787c;border-radius:8px;background:#263a41;color:#fff;font-size:20px;cursor:pointer}
+#simulatorMobileHint button:focus-visible{outline:3px solid #5ae3d5;outline-offset:2px}
 
 /* Scrollable workspace */
 #workspace{position:absolute;width:94vw;height:94vh;left:3vw;top:3vh;background:#202328;border:1px solid #454950;border-radius:10px;box-shadow:0 15px 45px rgba(0,0,0,.55);overflow:auto}
@@ -185,4 +210,70 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
     #servoUnit{transform:none;left:790px;top:315px;transform-origin:top left}
 }
 
+/* Polished controls and touch-friendly scrolling; simulator behavior remains unchanged. */
+#workspace{
+    border-color:#56616d;
+    background:linear-gradient(145deg,#20262d,#171b20);
+    scrollbar-color:#53636c #1d2329;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;
+}
+#workspace::-webkit-scrollbar{width:12px;height:12px}
+#workspace::-webkit-scrollbar-track{background:#1d2329;border-radius:8px}
+#workspace::-webkit-scrollbar-thumb{border:3px solid #1d2329;border-radius:8px;background:#53636c}
+#workspace::-webkit-scrollbar-thumb:hover{background:#73918f}
+#backButton{
+    min-height:40px;
+    border-color:#52616d;
+    border-radius:9px;
+    background:linear-gradient(135deg,#303b45,#20262d);
+    color:#f4fbff;
+    font-weight:700;
+    box-shadow:0 5px 16px #0006;
+    transition:transform .15s ease,background .15s ease,border-color .15s ease;
+}
+#backButton:hover{background:#35434d;border-color:#64c8bf;transform:translateY(-1px)}
+#backButton:focus-visible{outline:3px solid #58dbcf;outline-offset:2px}
+#simulatorStatus{
+    box-sizing:border-box;
+    width:min(310px,calc(100vw - 52px));
+    min-height:42px;
+    padding:11px 13px;
+    border-color:#485560;
+    border-radius:10px;
+    background:linear-gradient(145deg,#151a20ed,#0c1116ed);
+    color:#d8e8ee;
+    box-shadow:0 8px 22px #0007,inset 0 1px #ffffff12;
+    backdrop-filter:blur(8px);
+    line-height:1.4;
+}
+#simulatorStatus.error{color:#ffb5b5;border-color:#a84848;box-shadow:0 0 18px #a52b2b35}
+#simulatorStatus.ready{color:#b7ffd0;border-color:#37885c;box-shadow:0 0 18px #31aa6533}
+#simulatorConsole{
+    box-sizing:border-box;
+    width:min(310px,calc(100vw - 52px));
+    border-color:#39554d;
+    border-radius:10px;
+    color:#79f7a0;
+    box-shadow:0 10px 26px #0008,inset 0 0 20px #000a;
+}
+.digitalPin{transition:color .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease}
+.digitalPin:hover{border-color:#55bfb3;color:#e1fffa}
+.digitalPin.high{color:#cffff4;background:linear-gradient(#276e68,#194943);border-color:#65d6c3;box-shadow:0 0 9px #42dfbb55}
+.digitalPin.high:before{background:#8affdf;border-color:#c8fff1;box-shadow:0 0 9px #41ffca}
+.analogPin{transition:border-color .15s ease,color .15s ease,background .15s ease}
+.analogPin:hover{border-color:#66bdba;color:#d8ffff;background:#16434a}
+#arduinoUno:after{content:"";position:absolute;inset:9px;border:1px solid #c8ffff16;border-radius:12px;pointer-events:none}
+#breadboard{box-shadow:0 18px 38px #0008,inset 0 0 0 5px #ffffff70,0 0 0 1px #ffffff16}
 
+@media(max-width:700px){
+    #workspace{width:100vw;height:100dvh;left:0;top:0;border-radius:0}
+    #simulatorStatus{top:58px}
+    #simulatorConsole{top:105px}
+    #backButton{min-width:44px;min-height:44px}
+}
+
+
+
+/* END FILE: Uno simulator stylesheet */

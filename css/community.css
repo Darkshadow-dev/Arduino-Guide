@@ -1,0 +1,291 @@
+/* FILE MAP: Accessible responsive styling for the legacy community page. */
+
+/* ==================== Base layout ==================== */
+:root {
+  color-scheme: light;
+  --community-ink: #17344c;
+  --community-muted: #60788d;
+  --community-teal: #009da3;
+  --community-teal-dark: #007c83;
+  --community-surface: #ffffff;
+  --community-page: #f1f8fd;
+  --community-line: #d4e4f0;
+  --community-shadow: 0 12px 30px rgb(22 64 95 / 12%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--community-page);
+  color: var(--community-ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* ==================== Header and navigation ==================== */
+.topbar {
+  padding: 1.25rem clamp(1rem, 4vw, 3rem);
+  background: linear-gradient(120deg, #ddf4f2, #e6f1ff);
+  text-align: center;
+}
+
+.topbar h1 {
+  margin: 0;
+  color: var(--community-teal-dark);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.topbar p {
+  margin: .25rem 0 0;
+  color: var(--community-muted);
+}
+
+.navbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  padding: .85rem clamp(1rem, 4vw, 3rem);
+  background: var(--community-surface);
+  border-block: 1px solid var(--community-line);
+}
+
+.navbar a,
+button,
+select {
+  min-height: 2.7rem;
+  border: 1px solid var(--community-line);
+  border-radius: .7rem;
+  background: var(--community-surface);
+  color: var(--community-ink);
+}
+
+.navbar a {
+  display: inline-flex;
+  align-items: center;
+  padding: .45rem .8rem;
+  color: var(--community-teal-dark);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.navbar a:hover,
+.navbar a:focus-visible {
+  background: #e7f7f7;
+}
+
+.navbar input {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: .7rem .8rem;
+  border: 1px solid #bdd2e2;
+  border-radius: .6rem;
+  background: #fff;
+  color: var(--community-ink);
+}
+
+button {
+  padding: .55rem .9rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+button:hover {
+  border-color: var(--community-teal);
+  background: #ecfafa;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #36b7bd;
+  outline-offset: 2px;
+}
+
+/* ==================== Sort controls and posts ==================== */
+.sort-panel {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1rem clamp(1rem, 4vw, 3rem) 0;
+}
+
+.sort-panel select {
+  width: auto;
+  min-width: 10rem;
+}
+
+main {
+  width: min(100% - 2rem, 70rem);
+  margin: 1.25rem auto 4rem;
+}
+
+#communityPosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+
+.post,
+.post-card,
+.community-post {
+  min-width: 0;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--community-line);
+  border-radius: 1rem;
+  background: var(--community-surface);
+  box-shadow: var(--community-shadow);
+}
+
+pre,
+code {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: .5rem;
+}
+
+.load-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0;
+}
+
+/* ==================== Dialogs and status messages ==================== */
+.window {
+  position: fixed;
+  z-index: 20;
+  top: 50%;
+  left: 50%;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: min(90vh, 48rem);
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--community-line);
+  border-radius: 1rem;
+  background: var(--community-surface);
+  box-shadow: 0 24px 70px rgb(20 43 60 / 24%);
+}
+
+.window.hidden,
+.hidden {
+  display: none !important;
+}
+
+.window-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  background: #e5f5f5;
+  border-bottom: 1px solid var(--community-line);
+  cursor: move;
+  font-weight: 700;
+}
+
+.window-controls {
+  display: flex;
+  gap: .4rem;
+}
+
+.window-content {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.popup,
+.confirm-box {
+  padding: 1rem;
+  border: 1px solid var(--community-line);
+  border-radius: .85rem;
+  background: var(--community-surface);
+  box-shadow: var(--community-shadow);
+}
+
+.popup {
+  position: fixed;
+  z-index: 30;
+  right: 1rem;
+  bottom: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.popup.show {
+  opacity: 1;
+}
+
+.confirm-overlay {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(16 35 51 / 45%);
+}
+
+.confirm-overlay.hidden {
+  display: none;
+}
+
+.confirm-box {
+  width: min(28rem, 100%);
+}
+
+.confirm-actions,
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    align-items: stretch;
+  }
+
+  .navbar > * {
+    flex: 1 1 auto;
+  }
+
+  .navbar a,
+  .navbar button {
+    justify-content: center;
+  }
+
+  .sort-panel select {
+    width: 100%;
+  }
+
+  main {
+    width: min(100% - 1.25rem, 70rem);
+  }
+
+  .window {
+    width: calc(100vw - 1rem);
+  }
+}
+
+/* END FILE: legacy community stylesheet */
