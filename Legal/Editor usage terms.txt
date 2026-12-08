@@ -1,1 +1,12 @@
+Editor and online feature usage notes
+Last reviewed: 7 December 2026
 
+The Arduino Code editor runs in your browser. The guide stores editor settings and saved sketch data in browser storage. The account save/load controls use files that you select or download; keep a separate backup of sketches you need.
+
+Offline Workspace caches guide pages and learning assets in the browser, including the local 3D renderer and Arduino Uno and breadboard models. Prepare Workspace while online before relying on those files offline. The editor, quiz answers, challenge drafts, and local 3D models remain available offline. Community, hosted compilation, the simulator, challenge submissions, and Contact/Feedback actions require an internet connection and are unavailable in Workspace mode. Browser storage can be cleared by browser settings, so do not treat it as your only backup.
+
+When you choose hosted Compile, the current sketch and board selection are sent to the project's API. The API writes source and build files and may return a downloadable HEX file. When you choose the hosted simulator, the sketch is sent to its simulation endpoint. The current server code does not define a cleanup schedule for those files. Do not submit credentials or private information in code.
+
+The hosted API cannot connect to a USB board plugged into your computer. For hardware upload, use a properly configured local API and follow the instructions in README.md. The simulator implements only a subset of Arduino behavior; use a real compile and review the board documentation before uploading to hardware.
+
+For the hosted service's data flows, see Legal/Privacy Policy.txt. For PDF, Word, and text export instructions, see Feedback.html#download-pdf.

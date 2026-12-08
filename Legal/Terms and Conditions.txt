@@ -1,1 +1,28 @@
+Arduino Guide project terms
+Last reviewed: 7 December 2026
 
+Important: This is a plain-language description of this project, not legal advice or a complete contract. The project owner should review it and add the owner's legal name, contact details, governing law, and any required terms before presenting it as a binding agreement.
+
+1. What the guide provides
+Arduino Guide provides learning material, sample Arduino sketches, wiring references, quizzes, an in-browser editor, and export tools. The simulator only models the hardware and Arduino features implemented by this project. A successful simulation does not prove that a sketch will compile or behave correctly on a physical board.
+
+2. Your responsibility
+Check code, wiring, component ratings, and power requirements before connecting hardware. Back up sketches and exported files that you need. Do not rely on the guide as a substitute for a component datasheet, board documentation, or qualified advice.
+
+3. Online features and content
+Cloud compilation and the online simulator send the sketch you submit to the project's API. Older Community client code in this folder can publish display names, post text, and code to a shared online database if deployed with its page. The current Community page is hosted separately and is not included here. Do not submit secrets, private information, or material you do not have permission to share. The project owner should review the separate site's current terms, moderation, and content-removal arrangements.
+
+4. Copyright and third-party software
+Different pages, images, examples, and bundled software may have different owners and licenses. Follow the notices supplied with each item. These terms do not grant rights to Arduino names or logos, or to third-party material.
+
+5. Changes and availability
+The project may change, move, or become unavailable. Some features require an internet connection. Browser storage and downloaded files may be cleared by you, your browser, or your device.
+
+The optional review marks on Legal.html are stored for the user's reference. They do not gate features, create a required agreement, or replace a separate contract.
+
+For current privacy details, see Legal/Privacy Policy.txt. For questions, use the Feedback and contact page at https://darkshadow-dev.github.io/Arduino-Guide/Feedback.html#contact.
+
+Sources:
+Arduino trademark guidance: https://www.arduino.cc/en/trademark/
+Arduino website and publication guidance: https://www.arduino.cc/en/trademark/guides/trademark-guide-for-websites-and-publications/
+Arduino UNO R3 documentation: https://docs.arduino.cc/hardware/uno-rev3/
