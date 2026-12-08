@@ -1689,7 +1689,7 @@ let workspaceActive = false;
 let workspacePending = false;
 let workspaceNoticeTimer = null;
 let workspaceHeaderObserver = null;
-const GUIDE_OFFLINE_CACHE_VERSION = "1.5.12";
+const GUIDE_OFFLINE_CACHE_VERSION = "1.5.15";
 const WORKSPACE_NOTICE_SEEN_KEY = "arduino-offline-notice-seen";
 
 // Keep community links and explicitly online-only actions unavailable in Workspace.
@@ -2023,12 +2023,30 @@ async function prepareOfflineWorkspace() {
         channel.port1.onmessage = event => {
             const data = event.data || {};
             if (data.type === "CACHE_PROGRESS") {
-                const percent = data.total ? Math.floor(data.done / data.total * 100) : 100;
-                showWorkspaceNotice("Preparing offline Workspace", `Saving guide files (${data.done} of ${data.total})…`, percent, true);
+                const failedCount = Number(data.failed) || 0;
+                const savedCount = Math.max(0, data.done - failedCount);
+                const percent = data.total ? Math.floor(savedCount / data.total * 100) : 100;
+                const detail = failedCount
+                    ? `Saved ${savedCount} of ${data.total}; ${failedCount} failed so far.`
+                    : `Saving guide files (${data.done} of ${data.total})…`;
+                showWorkspaceNotice("Preparing offline Workspace", detail, percent, true);
             } else if (data.type === "CACHE_COMPLETE") {
-                finish(data.failed?.length
-                    ? new Error(`${data.failed.length} files could not be saved. Check the connection and retry.`)
-                    : null);
+                const failed = Array.isArray(data.failed) ? data.failed : [];
+                if (failed.length) {
+                    console.error("[Offline] Files not saved to the Workspace cache:", failed);
+                    const names = failed.slice(0, 4).map(path => {
+                        try {
+                            const pathname = new URL(path, document.baseURI).pathname;
+                            return decodeURIComponent(pathname.slice(pathname.lastIndexOf("/") + 1));
+                        } catch (_) {
+                            return path;
+                        }
+                    });
+                    const more = failed.length > names.length ? `, and ${failed.length - names.length} more` : "";
+                    finish(new Error(`${failed.length} files could not be saved (${names.join(", ")}${more}). Check the connection; full paths are in the console.`));
+                } else {
+                    finish(null);
+                }
             }
         };
 

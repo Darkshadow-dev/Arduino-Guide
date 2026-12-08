@@ -130,6 +130,59 @@
 
 <div class="addon-card">
   <div class="addon-header">
+    <h2 class="addon-title">Offline Cache Deployment Diagnostics</h2>
+    <span class="addon-version">v2.7.4</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Offline progress now counts successfully saved files, not just attempted files</li>
+      <li>Failed asset names appear in the notice and full URLs are logged in the console</li>
+      <li>GitHub Pages packaging requirements for offline assets are documented</li>
+      <li>Offline cache refreshed to version 1.5.15 · <time datetime="2026-12-08T09:02:00+01:00">08/12/2026 · 09:02 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The Workspace progress bar now represents saved files. If a cache request fails, the stopped notice lists several failed filenames, the browser console records all failed paths, and Workspace does not switch on.</p>
+      <p class="addon-desc">The live GitHub Pages manifest referenced six export libraries/license files and six SVG wiring diagrams that returned 404. All twelve files exist in the local guide folder; the published repository needs to include them. A root `.nojekyll` marker is included so GitHub Pages also serves the underscore-prefixed export-library directory.</p>
+      <p class="addon-desc">The service worker, Workspace scripts, and editor use cache version 1.5.15. Updated <time datetime="2026-12-08T09:02:00+01:00">08/12/2026 at 09:02 CET</time>.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
+    <h2 class="addon-title">Privacy Notice and Guide Branding</h2>
+    <span class="addon-version">v2.7.3</span>
+  </div>
+  <details class="addon-details">
+    <summary class="addon-summary">Short update (click to expand)</summary>
+    <ul class="addon-features">
+      <li>Privacy Policy now describes local data, Firebase presence rules, hosted sketches, and email feedback</li>
+      <li>Browser-generated exports and optional CDN library fallbacks are documented</li>
+      <li>Community is clearly identified as a separate website with its own policies</li>
+      <li>New book-and-circuit logo is used in the main and ESP32 headers</li>
+      <li>Offline checklist now includes the supported local 3D renderer and models</li>
+      <li>TODO names the final three Extended Guide sections still needing owner updates</li>
+      <li>Removed unused/missing logo-right entries from the offline manifest</li>
+      <li>Offline cache refreshed to version 1.5.14 · <time datetime="2026-12-07T20:18:00+01:00">07/12/2026 · 20:18 CET</time></li>
+    </ul>
+  </details>
+  <details class="addon-details">
+    <summary class="addon-summary">Full log (click to expand)</summary>
+    <div class="addon-content">
+      <p class="addon-desc">The privacy notice now distinguishes the guide's local storage and online services, documents the Firebase Realtime Database rules supplied for review, and excludes The Commonroom/Community as a separate website with its own notices.</p>
+      <p class="addon-desc">The supplied rules restrict writes to each authenticated user's own UID, but allow any authenticated Firebase client to read the complete presence lists. The notice explains this exposure and that Workspace mode is local-only in the current guide.</p>
+      <p class="addon-desc">The replacement book-and-circuit mark is copied to the ESP32 guide header for a consistent brand. The TODO now records the local renderer and supported Uno/breadboard models as offline assets.</p>
+      <p class="addon-desc">The policy also records that PDF, Word, and TXT files are created in the browser, with CDN fallback libraries used only when bundled export libraries cannot load. Removed unused logo-right paths from the offline manifest; one of those files did not exist. The service worker, Workspace scripts, and editor use cache version 1.5.14. Updated <time datetime="2026-12-07T20:18:00+01:00">07/12/2026 at 20:18 CET</time>.</p>
+    </div>
+  </details>
+</div>
+
+<div class="addon-card">
+  <div class="addon-header">
     <h2 class="addon-title">Download Center and Legal Documents</h2>
     <span class="addon-version">v2.7.2</span>
   </div>
@@ -148,7 +201,7 @@
     <div class="addon-content">
       <p class="addon-desc">All three export formats now appear together inside the download panel and use the chapter selection above. The controls wrap cleanly on narrow screens, and the PDF cancel control is separated from the format choices.</p>
       <p class="addon-desc">Legal.html displays the complete local text of each legal note in expandable panels. The review checklist can mark every note or individual notes, and the marks are stored locally and included in account file exports. The checklist is optional and does not gate any feature. Browser selection and copy actions are blocked within the displayed text as a basic UI barrier.</p>
-      <p class="addon-desc">Legal wording now distinguishes the older Community client code in this folder from the separately hosted Community site. The copyright note also identifies the Arduino infinity mark in the current header artwork for review against Arduino's website and publication guidance.</p>
+      <p class="addon-desc">The legal wording distinguished the older Community client code in this folder from the separately hosted Community site. The copyright note also flagged the header artwork used at that time, which included the Arduino infinity mark; v2.7.3 records its replacement with original book-and-circuit artwork.</p>
       <p class="addon-desc">The service worker, Workspace scripts, and editor use cache version 1.5.12. Updated <time datetime="2026-12-07T19:35:00+01:00">07/12/2026 at 19:35 CET</time>.</p>
     </div>
   </details>

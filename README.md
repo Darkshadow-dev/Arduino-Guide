@@ -34,7 +34,7 @@ arduino-cli lib install "Adafruit SSD1306"
 
 ## Offline Workspace and exports
 
-Run the guide through HTTPS or localhost so the browser can use its service worker. Click the Workspace button and wait for the progress bar to finish; the guide pages, local editor, code blocks, styles, scripts, learning images, bundled 3D renderer and Uno/breadboard models will then be available from the browser cache. Community, cloud compilation, the online simulator, and challenge submissions need an internet connection.
+Run the guide through HTTPS or localhost so the browser can use its service worker. Click the Workspace button and wait for every listed file to save; the guide pages, local editor, code blocks, styles, scripts, learning images, bundled 3D renderer and Uno/breadboard models will then be available from the browser cache. For GitHub Pages branch deployments, keep a root `.nojekyll` marker and publish every file in `offline-manifest.json`, including the underscore-prefixed `__offline_export__` directory. Community, cloud compilation, the online simulator, and challenge submissions need an internet connection.
 
 On the Feedback page, select chapters and create a PDF, Word document or plain text export. Workspace also caches the PDF and Word export libraries while online, so those formats remain available after offline preparation. Plain text export does not need an export library. Interactive editor, simulator, 3D and Community content is excluded from guide exports.
 
