@@ -296,4 +296,280 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 
 
 
+/* Structured simulator shell, optional console drawer, and component sidebar. */
+#workspace{
+    display:grid;
+    grid-template-columns:50px minmax(820px,1fr) 320px;
+    align-items:start;
+    gap:0;
+    width:96vw;
+    height:94vh;
+    left:2vw;
+    top:3vh;
+    overflow:auto;
+    border:1px solid #43525f;
+    border-radius:16px;
+    background:#121a22;
+    box-shadow:0 20px 55px #0009;
+    scrollbar-gutter:stable;
+}
+#workspace.console-expanded{grid-template-columns:50px minmax(820px,1fr) 320px}
+#consoleSidebar{
+    position:sticky;
+    top:0;
+    z-index:300;
+    width:50px;
+    height:94vh;
+    max-height:1600px;
+    overflow:hidden;
+    padding:8px;
+    border-right:1px solid #324351;
+    background:linear-gradient(180deg,#1c2935,#131c25);
+    box-shadow:4px 0 18px #0003;
+}
+#consoleSidebar[aria-expanded="true"]{position:fixed;top:3vh;left:calc(2vw + 8px);width:250px;height:94vh}
+#consoleToggle{
+    width:100%;
+    min-height:42px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:8px;
+    border:1px solid #3e5968;
+    border-radius:10px;
+    background:linear-gradient(135deg,#263c4b,#1a2935);
+    color:#c8f4ef;
+    font-weight:700;
+    cursor:pointer;
+}
+#consoleToggle:hover{border-color:#42c9bc;background:#2b4652}
+#consoleSidebar[aria-expanded="false"] #consoleToggle{height:100%;flex-direction:column;justify-content:flex-start;padding:13px 4px}
+#consoleSidebar[aria-expanded="false"] .consoleToggleLabel{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+#consolePanel{height:calc(94vh - 58px);min-height:420px;display:flex;flex-direction:column;gap:12px;padding-top:12px}
+#consolePanel[hidden]{display:none!important}
+.sidebarSectionHeading{display:flex;align-items:center;justify-content:space-between;color:#e6f1f4;font-size:13px}
+.sidebarSectionHeading span{padding:3px 7px;border:1px solid #2f796f;border-radius:99px;color:#80e7d4;font:10px monospace}
+#simulatorConsole{
+    position:static;
+    flex:1;
+    width:100%;
+    height:auto;
+    min-height:180px;
+    max-height:none;
+    padding:12px;
+    border:1px solid #2d534d;
+    border-radius:10px;
+    background:#0b1116;
+    color:#a1f4ae;
+    font:12px/1.55 ui-monospace,Consolas,monospace;
+    box-shadow:inset 0 2px 12px #000a;
+}
+#serialInputForm{
+    position:static;
+    width:100%;
+    min-height:0;
+    display:grid;
+    gap:7px;
+    padding:0;
+    border:0;
+    background:none;
+    color:#c7d7df;
+    font:12px Arial,sans-serif;
+}
+#serialInputForm label{font-weight:700}
+.serialInputRow{display:flex;gap:7px}
+#serialInput{width:100%;min-height:40px;padding:9px 10px;border:1px solid #3a5262;border-radius:8px;background:#0d151c;color:#effff8;font:13px ui-monospace,Consolas,monospace}
+#serialInput:focus{outline:2px solid #3bc6b8;outline-offset:1px}
+#serialInputForm button{min-width:66px;min-height:40px;padding:7px 11px;border:1px solid #279882;border-radius:8px;background:#126b5b;color:#effffb;font-weight:700}
+.consoleTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.consoleTools button{min-height:36px;padding:6px 4px;border:1px solid #3a5360;border-radius:7px;background:#1b2c37;color:#d6e7ed;font-size:10px}
+#controlsToggle{display:none}
+#simulator{
+    grid-column:2;
+    position:relative;
+    width:auto;
+    min-width:820px;
+    height:1600px;
+    overflow:visible;
+    background:radial-gradient(ellipse at 48% 26%,#263b48 0,#1b2832 37%,#121a21 100%);
+}
+.workbenchTitle{top:18px;left:50%;right:auto;transform:translateX(-50%);padding:7px 12px;border:1px solid #354b58;border-radius:999px;background:#15232dc9;color:#a8c3ce;font-size:10px;letter-spacing:.15em}
+#simulatorStatus{position:sticky;left:auto;right:auto;top:58px;z-index:120;width:min(310px,calc(100% - 32px));margin:58px auto 0}
+#arduinoUno{
+    top:215px;
+    width:min(560px,calc(100% - 64px));
+    height:425px;
+    border:4px solid #08757a;
+    border-radius:22px;
+    background:linear-gradient(145deg,#21a6a4 0%,#0b8389 52%,#086873 100%);
+    box-shadow:0 22px 45px #0008,inset 0 0 0 8px #063f4833,inset 0 2px 18px #c9ffff22;
+}
+#boardLabel{top:21px;font-size:26px;letter-spacing:.04em}
+#boardSubLabel{top:55px;color:#b6e5e7;font-size:9px;letter-spacing:.14em}
+#cpuChip{top:125px;width:164px;height:92px;border:2px solid #444b50;border-radius:8px;box-shadow:0 8px 16px #0008}
+#cpuText{top:33px;color:#c4c8c9;font-size:11px;line-height:1.35}
+#crystal{top:238px}
+#builtinLed{top:252px}
+#digitalHeader{bottom:66px;height:64px;background:#075d64;border-color:#034d54;border-radius:9px}
+#analogPins{bottom:12px;height:34px}
+.digitalPin,.analogPin{border-radius:5px}
+#breadboard{
+    top:690px;
+    left:50%;
+    width:min(860px,calc(100% - 48px));
+    height:570px;
+    padding:0;
+    transform:translateX(-50%);
+    overflow:hidden;
+    border:1px solid #cbd4ce;
+    border-radius:20px;
+    background:linear-gradient(145deg,#f7f6ef,#e9e9e1 58%,#dfe2dc);
+    box-shadow:0 24px 52px #0008,inset 0 0 0 8px #ffffff78,inset 0 -12px 30px #64717512;
+}
+#breadboard:before,#breadboard:after{content:"";position:absolute;left:18px;right:18px;height:3px;border-radius:50%;background:#c6c9c3;box-shadow:0 1px #fff9}
+#breadboard:before{top:32px}#breadboard:after{bottom:32px}
+#breadboardTitle{left:22px;top:11px;color:#47575b;font:bold 10px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.breadboardPowerRail{position:absolute;left:22px;right:22px;height:16px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border:1px solid #c5cbc8;border-radius:6px;background:linear-gradient(180deg,#f8faf7,#e6eae5);font:9px ui-monospace,Consolas,monospace;letter-spacing:.07em}
+.breadboardPowerRail span:first-child{color:#cb5555}.breadboardPowerRail span:last-child{color:#4e83b7}
+#breadboardRailTop{top:39px}#breadboardRailBottom{bottom:13px}
+#breadboardHoles{position:absolute;left:20px;right:20px;top:77px;bottom:43px;display:grid;grid-template-rows:minmax(0,1fr) 30px minmax(0,1fr);gap:0;padding:0;border:0;background:transparent}
+.terminalArea{min-height:0;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:stretch;padding:0 4px}
+.terminalStrip{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:4px 3px;padding:4px 3px}
+.breadHole{width:8px;height:8px;border:1px solid #707b7c;background:radial-gradient(circle at 35% 30%,#778181,#465353 70%);box-shadow:inset 0 1px 2px #0008,0 1px 0 #fff9}
+.rowLetters{display:grid;grid-template-rows:repeat(5,1fr);align-items:center;justify-items:center;color:#6e7c7c;font:8px ui-monospace,Consolas,monospace}
+#breadboardCenterChannel{display:grid;place-items:center;border-top:1px solid #c9ccc6;border-bottom:1px solid #c9ccc6;background:repeating-linear-gradient(0deg,#d6d8d2 0 3px,#e4e5df 3px 6px);color:#8b9691;font:8px ui-monospace,Consolas,monospace;letter-spacing:.16em}
+.breadboardNumbering{position:absolute;left:52px;right:27px;top:59px;display:flex;justify-content:space-between;color:#75817c;font:8px ui-monospace,Consolas,monospace}
+#components{position:absolute;inset:0;pointer-events:none}
+#joystick{left:28px;top:60px;width:100px;height:106px;border:2px solid #667578;border-radius:12px;background:linear-gradient(145deg,#303a3c,#1a2123);box-shadow:0 8px 14px #0003}
+#joystickBase{left:22px;top:21px;width:52px;height:52px}
+#joystickStick{left:36px;top:15px;width:24px;height:35px}
+#joystickLabel{bottom:7px;color:#c5d3d2;font-size:8px;letter-spacing:.08em}
+#oled4{left:175px;top:52px;width:126px;height:105px;padding:0;border:3px solid #3b4648;border-radius:9px;background:linear-gradient(145deg,#424d50,#20282b);box-shadow:0 8px 14px #0004}
+#oled4 .oledScreen{left:10px;top:9px;width:100px;height:68px;border:4px solid #111;border-radius:5px}
+#oled4 .oledPins{left:9px;right:9px;bottom:7px;font-size:7px}
+#oled16{left:318px;top:52px;width:144px;height:105px;border:3px solid #3b4648;border-radius:9px;background:linear-gradient(145deg,#424d50,#20282b);box-shadow:0 8px 14px #0004}
+#oled16Screen{left:12px;top:10px;right:12px;bottom:20px;border-radius:4px}
+#servoUnit{left:auto;right:35px;top:56px;width:132px}
+#sensor1,#sensor2,#sensor3{top:188px;width:86px;height:60px;border-radius:8px;background:linear-gradient(145deg,#394447,#242d30);box-shadow:0 5px 10px #0003;color:#d5e2df;font-size:9px}
+#sensor1{left:145px}#sensor2{left:250px}#sensor3{left:355px}
+#buttonBank{left:90px;top:290px;grid-template-columns:repeat(4,64px);gap:9px}
+.pinButton{width:64px;height:58px;border-radius:9px;background:linear-gradient(145deg,#3a4143,#252b2d);box-shadow:0 4px 7px #0003}
+#ledBank{left:24px;bottom:78px;grid-template-columns:repeat(6,30px);gap:10px 13px}
+.externalLed{width:21px;height:21px;border:2px solid #4c5657;box-shadow:0 3px 6px #0004,inset 0 0 5px #111}
+#potentiometer{left:315px;bottom:62px;width:88px;height:88px;border-radius:11px;background:linear-gradient(145deg,#3e4748,#252c2e);box-shadow:0 6px 10px #0003}
+#potKnob{left:20px;top:9px;width:44px;height:44px}
+#buzzer{right:32px;top:310px;width:78px;height:75px;border-radius:10px;background:linear-gradient(145deg,#3c4446,#252b2d);box-shadow:0 6px 10px #0003}
+#ledLabel{left:22px;bottom:35px;color:#6d7774;font-size:8px;letter-spacing:.08em}
+.componentLabel,#pinInfo,#simulatorVersion{font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}
+#pinInfo{left:22px;bottom:18px;color:#9cb0b9}
+#simulatorVersion{right:22px;bottom:18px;color:#738791}
+#simulatorSidebar{
+    grid-column:3;
+    position:sticky;
+    top:0;
+    z-index:140;
+    width:320px;
+    height:94vh;
+    max-height:1600px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:15px 13px 20px;
+    border-left:1px solid #344754;
+    background:linear-gradient(180deg,#192833,#131e27 58%,#101920);
+    color:#e9f3f5;
+    scrollbar-width:thin;
+    scrollbar-color:#4c6875 #182630;
+}
+.componentSidebarTop{display:flex;align-items:center;justify-content:space-between;padding:4px 3px 0}
+.componentSidebarTop h2{margin:4px 0 0;color:#effbfc;font-size:20px;letter-spacing:-.02em}
+.eyebrow{color:#67d7cc;font:bold 9px ui-monospace,Consolas,monospace;letter-spacing:.18em}
+.sidebarStatusDot{width:9px;height:9px;border-radius:50%;background:#4bd7a0;box-shadow:0 0 12px #4bd7a088}
+.sidebarIntro{margin:8px 3px 14px;color:#9bb0bc;font-size:12px;line-height:1.45}
+.componentGroup{margin:0 0 9px;overflow:visible;border:1px solid #334b59;border-radius:11px;background:linear-gradient(145deg,#1d303c,#182832);box-shadow:0 5px 15px #0002}
+.componentGroup>summary{min-height:45px;display:flex;align-items:center;gap:9px;padding:9px 11px;list-style:none;color:#e8f5f6;font-size:12px;font-weight:700;cursor:pointer}
+.componentGroup>summary::-webkit-details-marker{display:none}
+.componentGroup>summary:after{content:"＋";margin-left:auto;color:#75cfc7;font-size:15px}
+.componentGroup[open]>summary:after{content:"−"}
+.componentGroup[open]>summary{border-bottom:1px solid #304956}
+.groupIcon{width:25px;height:25px;display:grid;place-items:center;border:1px solid #426c76;border-radius:8px;background:#1d424b;color:#75e1d4;font-size:14px}
+.groupMeta{margin-left:auto;color:#8faab4;font:9px ui-monospace,Consolas,monospace}
+.componentGroup[open] .groupMeta{display:none}
+#sensorLab,#analogRouting,#powerKit,#extraOledDisplays{position:static;inset:auto;width:100%;min-width:0;min-height:0;margin:0;padding:12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#dce9ec;font:12px Arial,Helvetica,sans-serif;pointer-events:auto;z-index:auto}
+#sensorLab{display:grid;gap:13px}
+#sensorLab>label{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;color:#dce9ec;font-size:11px;font-weight:600}
+#sensorLab output{padding:3px 7px;border:1px solid #345e69;border-radius:999px;background:#183640;color:#8ce7dc;font:bold 10px ui-monospace,Consolas,monospace;white-space:nowrap}
+#sensorLab input[type=range]{grid-column:1/-1;width:100%;height:18px;margin:0;accent-color:#3dd0bf;cursor:pointer}
+#sensorLab .sensorCardAction{display:grid;gap:7px;margin-top:1px}
+#rfidTapButton{min-height:38px;border:1px solid #318b80;border-radius:8px;background:linear-gradient(135deg,#1a625b,#20483f);color:#eafffa;font-size:11px}
+#rfidStatus{color:#a3c4ca;font-size:10px}
+.sectionHelp{margin:0;color:#8da6b0;font-size:10px;line-height:1.4}
+#analogRouting{display:grid;gap:7px}
+#analogRouting>strong{color:#7be2d6;font-size:10px;letter-spacing:.1em}
+#analogRouting label{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:8px;color:#c6d8de;font:11px Arial,sans-serif}
+#analogRouting .scrollSelect{width:110px;justify-content:stretch}
+#analogRouting .scrollSelectButton{width:110px;min-height:32px;padding:5px 8px;border-color:#3c5967;border-radius:7px;background:#10202a;color:#e8f7f8;font:11px Arial,sans-serif}
+#analogRouting .scrollSelectButton:after{color:#6fd9ce}
+#analogRouting .scrollSelectMenu{min-width:110px;max-height:180px}
+#analogRouting .scrollSelectOption{height:30px;line-height:30px;font-size:11px}
+#powerKit{display:grid;gap:11px}
+.powerKitHeading{color:#8fe4da;font:bold 10px ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.powerSources{gap:6px;margin:0}
+.sourceButton{min-height:34px;border-color:#3c5967;border-radius:7px;background:#172832;color:#bfd0d7;font-size:10px}
+.sourceButton.active{border-color:#48c9b4;background:#174b48;color:#cffff5;box-shadow:inset 0 0 0 1px #52cdb6}
+.sourceVisuals{height:54px;border:1px solid #334d58;border-radius:8px;background:#13232c}
+.solarControl{color:#c7d8de;font-size:11px}
+.solarControl output{color:#79e4d6;font-size:11px}
+#solarVoltage{height:18px;margin:0;accent-color:#38c9b4}
+.resistorControls{justify-content:space-between;gap:5px;margin:0;color:#bdcfd5;font-size:10px}
+.resistorControls .scrollSelectButton{width:70px;min-height:30px;border-color:#3c5967;border-radius:7px;background:#10202a;color:#e7f4f5;font-size:10px}
+.resistorControls .scrollSelectMenu{min-width:80px;max-height:160px}
+.voltageReadings{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px;border-color:#304d58;border-radius:8px;background:#132630}
+.voltageReadings span{color:#95abb2;font-size:8px}
+.voltageReadings b{color:#a2f1df;font-size:11px}
+.powerNote{color:#9db3ba;font-size:10px;line-height:1.4}
+.powerNote.overvoltage{color:#ff9d9d}
+#extraOledDisplays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+.extraOledPanel{padding:7px;border-color:#385664;border-radius:8px;background:linear-gradient(145deg,#172b35,#0d171d);color:#a9d6d9;font:9px ui-monospace,Consolas,monospace}
+.extraOledPanel canvas{border:1px solid #24515a;border-radius:4px}
+.componentGroup>p.sectionHelp{padding:0 12px 12px}
+#backButton{left:72px;z-index:500}
+#controlsToggle{display:none}
+
+/* Breadboard terminal fields and separated power rails. */
+#breadboardRailTop,#breadboardRailBottom{left:22px;right:22px;height:16px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border:1px solid #c9cfcb;border-radius:6px;background:linear-gradient(180deg,#fffefa,#e7ece7);font:9px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+#breadboardRailTop{top:39px}#breadboardRailBottom{bottom:13px}
+#breadboardRailTop span:first-child,#breadboardRailBottom span:first-child{color:#c94d52}
+#breadboardRailTop span:last-child,#breadboardRailBottom span:last-child{color:#4b78aa}
+#breadboardHoles{left:20px;right:20px;top:77px;bottom:43px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 30px minmax(0,1fr);gap:0;padding:0;background:transparent}
+.terminalArea{min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:stretch;padding:0 4px}
+.terminalStrip{min-width:0;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:4px 3px;padding:4px 3px}
+.breadHole{width:8px;height:8px;border:1px solid #697675;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a8381,#495452 70%);box-shadow:inset 0 1px 2px #0008,0 1px 0 #fff9}
+.rowLetters{display:grid;grid-template-rows:repeat(5,1fr);align-items:center;justify-items:center;color:#71807b;font:8px ui-monospace,Consolas,monospace}
+#breadboardCenterChannel{display:grid;place-items:center;border-top:1px solid #c9ccc6;border-bottom:1px solid #c9ccc6;background:repeating-linear-gradient(0deg,#d6d8d2 0 3px,#e4e5df 3px 6px);color:#89958f;font:8px ui-monospace,Consolas,monospace;letter-spacing:.14em}
+.breadboardNumbering{position:absolute;left:52px;right:27px;top:59px;display:flex;justify-content:space-between;color:#75817c;font:8px ui-monospace,Consolas,monospace}
+
+@media(max-width:1200px){
+    #workspace,#workspace.console-expanded{grid-template-columns:50px minmax(820px,1fr);width:calc(100vw - 16px);left:8px}
+    #consoleSidebar{position:fixed;top:10px;left:8px;width:50px;height:calc(100dvh - 20px);max-height:none;box-shadow:8px 8px 28px #0008}
+    #consoleSidebar[aria-expanded="true"]{top:10px;left:8px;width:min(292px,calc(100vw - 20px));height:calc(100dvh - 20px)}
+    #simulatorSidebar{position:fixed;top:64px;right:10px;bottom:10px;width:min(340px,calc(100vw - 20px));height:auto;max-height:none;transform:translateX(calc(100% + 20px));transition:transform .22s ease;box-shadow:-18px 5px 40px #0009}
+    body.simulator-controls-open #simulatorSidebar{transform:translateX(0)}
+    #controlsToggle{position:fixed;top:10px;right:12px;z-index:1100;display:block;min-height:42px;padding:8px 12px;border-color:#408b8b;border-radius:10px;background:#183842;color:#dcfffb;font-weight:700;box-shadow:0 6px 18px #0005}
+}
+@media(max-width:700px){
+    #workspace,#workspace.console-expanded{width:100vw;height:100dvh;left:0;top:0;border-radius:0;grid-template-columns:44px minmax(820px,1fr)}
+    #consoleSidebar{width:44px;height:100dvh}
+    #consoleSidebar[aria-expanded="true"]{width:min(280px,calc(100vw - 20px))}
+    #workspace.console-expanded{grid-template-columns:50px minmax(820px,1fr)}
+    #consolePanel{height:calc(100dvh - 78px);min-height:340px}
+    #simulator{min-width:820px}
+    #simulatorStatus{top:58px;margin-top:58px}
+    #simulatorSidebar{top:60px;bottom:8px;width:min(340px,calc(100vw - 16px));right:8px}
+    #controlsToggle{top:9px;right:10px;min-height:42px}
+    #backButton{left:56px;min-width:44px;min-height:44px}
+    #breadboard{width:812px}
+}
+
 /* END FILE: Uno simulator stylesheet */

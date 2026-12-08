@@ -21,7 +21,31 @@
 
 <div id="workspace">
 
-    <div id="simulator">
+    <aside id="consoleSidebar" aria-expanded="false" aria-label="Console sidebar">
+        <button id="consoleToggle" type="button" onclick="toggleConsoleSidebar()" aria-expanded="false" aria-controls="consolePanel">
+            <span aria-hidden="true">▤</span><span class="consoleToggleLabel">Console</span>
+        </button>
+        <div id="consolePanel" hidden>
+            <div class="sidebarSectionHeading"><strong>Run output</strong><span>GSE</span></div>
+            <div id="simulatorConsole" role="log" aria-live="polite"></div>
+            <form id="serialInputForm" aria-label="Send data to the simulated Serial monitor">
+                <label for="serialInput">Serial input</label>
+                <div class="serialInputRow">
+                    <input id="serialInput" type="text" autocomplete="off" placeholder="Command, e.g. F">
+                    <button type="submit">Send</button>
+                </div>
+            </form>
+            <div class="consoleTools" aria-label="GSE program tools">
+                <button type="button" onclick="showGSE()">Show GSE</button>
+                <button type="button" onclick="copyGSE()">Copy GSE</button>
+                <button type="button" onclick="downloadGSE()">Download GSE</button>
+            </div>
+        </div>
+    </aside>
+
+    <button id="controlsToggle" type="button" onclick="toggleSimulatorControls()" aria-expanded="false" aria-controls="simulatorSidebar">Components</button>
+
+    <main id="simulator">
 
         <div class="workbenchTitle">
             GUIDELINES ARDUINO SIMULATOR
@@ -31,13 +55,6 @@
         <div id="simulatorStatus">
             Loading simulator...
         </div>
-
-        <div id="simulatorConsole"></div>
-        <form id="serialInputForm" aria-label="Send data to the simulated Serial monitor">
-            <label for="serialInput">Serial input</label>
-            <input id="serialInput" type="text" autocomplete="off" placeholder="Type a command, e.g. F">
-            <button type="submit">Send</button>
-        </form>
 
         <!-- ====================================================
              ARDUINO UNO
@@ -131,18 +148,36 @@
                 SIMULATED COMPONENT BOARD
             </div>
 
-            <div id="breadboardRailTop"></div>
-            <div id="breadboardRailBottom"></div>
-
-            <div id="breadboardHoles">
-
-                <script>
-                    for(let i=0;i<300;i++){
-                        document.write('<div class="breadHole"></div>');
-                    }
-                </script>
-
+            <div id="breadboardRailTop" class="breadboardPowerRail" aria-label="Upper power rail"><span>+ 5V</span><span>− GND</span></div>
+            <div id="breadboardHoles" aria-label="Breadboard terminal holes">
+                <div class="terminalArea upper" aria-label="Rows A through E">
+                    <div class="rowLetters" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></div>
+                    <div class="terminalStrip" data-bank="upper"></div>
+                </div>
+                <div id="breadboardCenterChannel" aria-hidden="true"><span>IC / GAP</span></div>
+                <div class="terminalArea lower" aria-label="Rows F through J">
+                    <div class="rowLetters" aria-hidden="true"><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
+                    <div class="terminalStrip" data-bank="lower"></div>
+                </div>
             </div>
+            <div id="breadboardRailBottom" class="breadboardPowerRail" aria-label="Lower power rail"><span>+ 5V</span><span>− GND</span></div>
+            <div class="breadboardNumbering" aria-hidden="true"><span>1</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+
+            <script>
+                document.querySelectorAll(".terminalStrip").forEach(strip=>{
+                    const bank=strip.dataset.bank;
+                    for(let row=0;row<5;row++){
+                        for(let column=1;column<=30;column++){
+                            const hole=document.createElement("span");
+                            hole.className="breadHole";
+                            hole.dataset.row=bank==="upper"?String.fromCharCode(65+row):String.fromCharCode(70+row);
+                            hole.dataset.column=column;
+                            hole.setAttribute("aria-hidden","true");
+                            strip.appendChild(hole);
+                        }
+                    }
+                });
+            </script>
 
             <div id="components">
 
@@ -153,17 +188,6 @@
                     <div id="joystickStick"></div>
                     <div id="joystickLabel">JOYSTICK</div>
                 </div>
-
-                <section id="analogRouting" aria-label="Analog component pin routing">
-                    <strong>ANALOG ROUTING</strong>
-                    <label>POT <select id="powerAnalogPin" aria-label="Potentiometer and voltage source analog pin"></select></label>
-                    <label>JOY X <select id="joystickXPin" aria-label="Joystick X axis analog pin"></select></label>
-                    <label>JOY Y <select id="joystickYPin" aria-label="Joystick Y axis analog pin"></select></label>
-                    <label>LIGHT <select id="lightAnalogPin" aria-label="Light sensor analog pin"></select></label>
-                    <label>SOIL <select id="soilAnalogPin" aria-label="Soil sensor analog pin"></select></label>
-                    <label>TEMP <select id="tempAnalogPin" aria-label="Temperature sensor analog pin"></select></label>
-                    <small>Choose a free A0–A5 input for each component.</small>
-                </section>
 
  <div id="oled4">
     <div class="oledTypeLabel">4-PIN I²C OLED</div>
@@ -190,45 +214,6 @@
                     <div class="oled16Pins top" aria-label="Eight upper display pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                     <div class="oled16Pins bottom" aria-label="Eight lower display pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 </div>
-
-                <!-- SOLAR / BATTERY VOLTAGE LAB: VIRTUAL COMPONENTS CONNECTED TO A0 BY CODE -->
-                <section id="powerKit" aria-label="Voltage source and resistor divider">
-                    <div class="powerKitHeading"><span>POWER + VOLTAGE LAB</span></div>
-                    <div class="powerSources">
-                        <button type="button" class="sourceButton active" data-source="pot" aria-pressed="true">◉ POT</button>
-                        <button type="button" class="sourceButton" data-source="solar" aria-pressed="false">☀ SOLAR</button>
-                        <button type="button" class="sourceButton" data-source="battery" aria-pressed="false">▰ 9V</button>
-                    </div>
-                    <div class="sourceVisuals" aria-hidden="true">
-                        <div class="potSourceVisual"><span></span><i></i></div>
-                        <div class="solarVisual"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="batteryVisual"><span>9V</span><i></i><b>ALKALINE</b></div>
-                    </div>
-                    <label class="solarControl" for="solarVoltage">Solar output <output id="solarVoltageLabel">6.0 V</output></label>
-                    <input id="solarVoltage" type="range" min="0" max="9" value="6" step="0.1" aria-label="Solar panel voltage">
-                    <div class="resistorControls">
-                        <label>R1 <select id="resistorTop" aria-label="Upper voltage divider resistor"><option>220</option><option>330</option><option>470</option><option>680</option><option>1000</option><option>2200</option><option>3300</option><option>4700</option><option>6800</option><option selected>10000</option><option>15000</option><option>22000</option><option>33000</option><option>47000</option><option>68000</option><option>100000</option><option>220000</option><option>470000</option></select> Ω</label>
-                        <span class="dividerSymbol" aria-hidden="true">÷</span>
-                        <label>R2 <select id="resistorBottom" aria-label="Lower voltage divider resistor"><option>220</option><option>330</option><option>470</option><option>680</option><option>1000</option><option>2200</option><option>3300</option><option>4700</option><option>6800</option><option selected>10000</option><option>15000</option><option>22000</option><option>33000</option><option>47000</option><option>68000</option><option>100000</option><option>220000</option><option>470000</option></select> Ω</label>
-                    </div>
-                    <div class="voltageReadings"><span>INPUT <b id="sourceVoltageValue">0.0 V</b></span><span id="a0ModeLabel">POT → A0 <b id="a0VoltageValue">0.00 V</b></span><span>ADC <b id="adcVoltageValue">0 / 1023</b></span></div>
-                    <small id="powerNote" class="powerNote">Pot mode feeds A0 directly.</small>
-                </section>
-
-                <section id="sensorLab" aria-label="Adjustable virtual sensors">
-                    <strong>VIRTUAL SENSORS</strong>
-                    <label>Light <input id="sensorLight" type="range" min="0" max="1023" value="600"><output id="sensorLightValue">600</output></label>
-                    <label>Soil moisture <input id="sensorSoil" type="range" min="0" max="1023" value="700"><output id="sensorSoilValue">700</output></label>
-                    <label>Temperature <input id="sensorTemp" type="range" min="-10" max="50" value="24"><output id="sensorTempValue">24 °C</output></label>
-                    <label>Humidity <input id="sensorHumidity" type="range" min="0" max="100" value="48"><output id="sensorHumidityValue">48%</output></label>
-                    <label>Load cell <input id="sensorWeight" type="range" min="0" max="2000" value="250"><output id="sensorWeightValue">250 g</output></label>
-                    <label>Distance <input id="sensorDistance" type="range" min="2" max="400" value="40"><output id="sensorDistanceValue">40 cm</output></label>
-                    <button id="rfidTapButton" type="button">Tap virtual RFID card</button>
-                    <small id="rfidStatus">Sample UID: DE:AD:BE:EF</small>
-                    <small>Drag a slider to change the next sensor reading.</small>
-                </section>
-
-                <section id="extraOledDisplays" aria-label="Additional simulated OLED displays"></section>
 
                 <!-- SERVO MOTOR -->
                 <div id="servoUnit" aria-label="Simulated servo motor">
@@ -361,12 +346,74 @@
             GSE SIMULATOR • UNO
         </div>
 
-    </div>
-<div>
-    <button onclick="showGSE()">Show GSE</button>
-    <button onclick="copyGSE()">Copy GSE</button>
-    <button onclick="downloadGSE()">Download GSE</button>
-</div>
+    </main>
+
+    <aside id="simulatorSidebar" aria-label="Simulator component controls">
+        <div class="componentSidebarTop">
+            <div><span class="eyebrow">WORKBENCH</span><h2>Components</h2></div>
+            <span class="sidebarStatusDot" aria-hidden="true"></span>
+        </div>
+        <p class="sidebarIntro">Adjust an input here and read it from your Arduino sketch.</p>
+
+        <details class="componentGroup" open>
+            <summary><span class="groupIcon">◉</span><span>Sensors and inputs</span><span class="groupMeta">6</span></summary>
+            <section id="sensorLab" aria-label="Adjustable virtual sensors">
+                <label>Light level <output id="sensorLightValue">600</output><input id="sensorLight" type="range" min="0" max="1023" value="600"></label>
+                <label>Soil moisture <output id="sensorSoilValue">700</output><input id="sensorSoil" type="range" min="0" max="1023" value="700"></label>
+                <label>Temperature <output id="sensorTempValue">24 °C</output><input id="sensorTemp" type="range" min="-10" max="50" value="24"></label>
+                <label>Humidity <output id="sensorHumidityValue">48%</output><input id="sensorHumidity" type="range" min="0" max="100" value="48"></label>
+                <label>Load cell <output id="sensorWeightValue">250 g</output><input id="sensorWeight" type="range" min="0" max="2000" value="250"></label>
+                <label>Ultrasonic distance <output id="sensorDistanceValue">40 cm</output><input id="sensorDistance" type="range" min="2" max="400" value="40"></label>
+                <div class="sensorCardAction"><button id="rfidTapButton" type="button">Tap virtual RFID card</button><small id="rfidStatus">Sample UID: DE:AD:BE:EF</small></div>
+                <small class="sectionHelp">Slider changes are available immediately to the next sensor read.</small>
+            </section>
+        </details>
+
+        <details class="componentGroup">
+            <summary><span class="groupIcon">⌁</span><span>Analog pin routing</span><span class="groupMeta">A0–A5</span></summary>
+            <section id="analogRouting" aria-label="Analog component pin routing">
+                <label>Potentiometer <select id="powerAnalogPin" aria-label="Potentiometer and voltage source analog pin"></select></label>
+                <label>Joystick X <select id="joystickXPin" aria-label="Joystick X axis analog pin"></select></label>
+                <label>Joystick Y <select id="joystickYPin" aria-label="Joystick Y axis analog pin"></select></label>
+                <label>Light sensor <select id="lightAnalogPin" aria-label="Light sensor analog pin"></select></label>
+                <label>Soil sensor <select id="soilAnalogPin" aria-label="Soil sensor analog pin"></select></label>
+                <label>Temp sensor <select id="tempAnalogPin" aria-label="Temperature sensor analog pin"></select></label>
+                <small class="sectionHelp">Each source uses a separate analog input.</small>
+            </section>
+        </details>
+
+        <details class="componentGroup">
+            <summary><span class="groupIcon">⚡</span><span>Power and voltage</span><span class="groupMeta">3 modes</span></summary>
+            <section id="powerKit" aria-label="Voltage source and resistor divider">
+                <div class="powerKitHeading"><span>VIRTUAL SOURCE</span></div>
+                <div class="powerSources">
+                    <button type="button" class="sourceButton active" data-source="pot" aria-pressed="true">Pot</button>
+                    <button type="button" class="sourceButton" data-source="solar" aria-pressed="false">Solar</button>
+                    <button type="button" class="sourceButton" data-source="battery" aria-pressed="false">9 V</button>
+                </div>
+                <div class="sourceVisuals" aria-hidden="true">
+                    <div class="potSourceVisual"><span></span><i></i></div>
+                    <div class="solarVisual"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="batteryVisual"><span>9V</span><i></i><b>ALKALINE</b></div>
+                </div>
+                <label class="solarControl" for="solarVoltage">Solar output <output id="solarVoltageLabel">6.0 V</output></label>
+                <input id="solarVoltage" type="range" min="0" max="9" value="6" step="0.1" aria-label="Solar panel voltage">
+                <div class="resistorControls">
+                    <label>R1 <select id="resistorTop" aria-label="Upper voltage divider resistor"><option>220</option><option>330</option><option>470</option><option>680</option><option>1000</option><option>2200</option><option>3300</option><option>4700</option><option>6800</option><option selected>10000</option><option>15000</option><option>22000</option><option>33000</option><option>47000</option><option>68000</option><option>100000</option><option>220000</option><option>470000</option></select> Ω</label>
+                    <span class="dividerSymbol" aria-hidden="true">÷</span>
+                    <label>R2 <select id="resistorBottom" aria-label="Lower voltage divider resistor"><option>220</option><option>330</option><option>470</option><option>680</option><option>1000</option><option>2200</option><option>3300</option><option>4700</option><option>6800</option><option selected>10000</option><option>15000</option><option>22000</option><option>33000</option><option>47000</option><option>68000</option><option>100000</option><option>220000</option><option>470000</option></select> Ω</label>
+                </div>
+                <div class="voltageReadings"><span>INPUT <b id="sourceVoltageValue">0.0 V</b></span><span id="a0ModeLabel">POT → A0 <b id="a0VoltageValue">0.00 V</b></span><span>ADC <b id="adcVoltageValue">0 / 1023</b></span></div>
+                <small id="powerNote" class="powerNote">Pot mode feeds A0 directly.</small>
+            </section>
+        </details>
+
+        <details class="componentGroup">
+            <summary><span class="groupIcon">▣</span><span>Additional OLEDs</span><span class="groupMeta">dynamic</span></summary>
+            <section id="extraOledDisplays" aria-label="Additional simulated OLED displays"></section>
+            <p class="sectionHelp">Extra displays appear here when your sketch declares more than one OLED.</p>
+        </details>
+    </aside>
 </div>
 
 <script>
@@ -491,7 +538,36 @@ function setupSimulatorInputs(){
         input.focus();
     });
     document.getElementById("rfidTapButton")?.addEventListener("click",tapVirtualRFIDCard);
+    document.getElementById("consolePanel").hidden=true;
+    document.getElementById("consoleSidebar").setAttribute("aria-expanded","false");
+    document.getElementById("consoleToggle").setAttribute("aria-expanded","false");
 }
+
+function toggleConsoleSidebar(){
+    const workspace=document.getElementById("workspace");
+    const sidebar=document.getElementById("consoleSidebar");
+    const panel=document.getElementById("consolePanel");
+    const toggle=document.getElementById("consoleToggle");
+    const expanded=sidebar.getAttribute("aria-expanded")!=="true";
+    sidebar.setAttribute("aria-expanded",String(expanded));
+    toggle.setAttribute("aria-expanded",String(expanded));
+    panel.hidden=!expanded;
+    workspace.classList.toggle("console-expanded",expanded);
+    document.getElementById("backButton").hidden=expanded;
+    toggle.querySelector(".consoleToggleLabel").textContent=expanded?"Close console":"Console";
+}
+
+function toggleSimulatorControls(){
+    const open=document.body.classList.toggle("simulator-controls-open");
+    const toggle=document.getElementById("controlsToggle");
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.textContent=open?"Hide components":"Components";
+}
+
+window.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&document.body.classList.contains("simulator-controls-open"))toggleSimulatorControls();
+    if(event.key==="Escape"&&document.getElementById("consoleSidebar").getAttribute("aria-expanded")==="true")toggleConsoleSidebar();
+});
 
 function tapVirtualRFIDCard(){
     let readerFound=false;
