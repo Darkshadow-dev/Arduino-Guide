@@ -1689,7 +1689,7 @@ let workspaceActive = false;
 let workspacePending = false;
 let workspaceNoticeTimer = null;
 let workspaceHeaderObserver = null;
-const GUIDE_OFFLINE_CACHE_VERSION = "1.5.16";
+const GUIDE_OFFLINE_CACHE_VERSION = "1.5.17";
 const WORKSPACE_NOTICE_SEEN_KEY = "arduino-offline-notice-seen";
 
 // Keep community links and explicitly online-only actions unavailable in Workspace.
