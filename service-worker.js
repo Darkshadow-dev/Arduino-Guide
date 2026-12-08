@@ -1,5 +1,5 @@
 
-const CACHE_VERSION = "arduino-guide-v1.5.15";
+const CACHE_VERSION = "arduino-guide-v1.5.16";
 const CORE_CACHE = CACHE_VERSION + "-core";
 const ASSET_CACHE = CACHE_VERSION + "-assets";
 
