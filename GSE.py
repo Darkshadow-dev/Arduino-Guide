@@ -1,11 +1,12 @@
 """Small, safe Arduino-to-GSE translator for the browser simulator.
-Supports the simulator's documented instruction schema and common Uno sketches.
+Supports documented Uno and basic ESP32 sketches plus deterministic peripheral shims.
 It is not a replacement for the Arduino C++ compiler; use /compile for real builds.
 """
 import re
 
 TOKEN_RE = re.compile(r'''\s+|//[^\n]*|/\*[\s\S]*?\*/|(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?:0[xX][\da-fA-F]+|0[bB][01]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?:[uU](?:[lL]{1,2})?|[lL]{1,2}[uU]?|[fF])?|(?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)|(?:<<=|>>=|>>>|\+\+|--|\+=|-=|\*=|/=|%=|&=|\|=|\^=|==|!=|<=|>=|&&|\|\||<<|>>|->)|[^\s]''')
-TYPES = {'void','bool','boolean','byte','char','unsigned','signed','short','int','long','float','double','String','string','size_t','uint8_t','uint16_t','uint32_t','int8_t','int16_t','int32_t','const','static','volatile','PROGMEM','Servo','SoftwareSerial','Adafruit_SSD1306','Adafruit_SH1106G','Adafruit_SH110X','Adafruit_SH1107','SSD1306'}
+LIBRARY_TYPES = {'Servo','SoftwareSerial','Adafruit_SSD1306','Adafruit_SH1106G','Adafruit_SH110X','Adafruit_SH1107','SSD1306','RTC_DS3231','DS3231','DateTime','Stepper','MFRC522','DHT','HX711','MCP_CAN','File'}
+TYPES = {'void','bool','boolean','byte','char','unsigned','signed','short','int','long','float','double','String','string','size_t','uint8_t','uint16_t','uint32_t','int8_t','int16_t','int32_t','const','static','volatile','PROGMEM',*LIBRARY_TYPES}
 SUPPORTED_HEADERS = {
     'Arduino.h': 'Arduino core basics',
     'Servo.h': 'Servo attach/write/detach/read',
@@ -19,8 +20,17 @@ SUPPORTED_HEADERS = {
     'Adafruit_SH1106G.h': 'SH1106 OLED drawing and text',
     'Adafruit_SH1107.h': 'SH1107 OLED drawing and text',
     'math.h': 'common math functions',
+    'RTClib.h': 'deterministic DS3231 clock values for demonstrations',
+    'Stepper.h': 'virtual stepper position and speed',
+    'MFRC522.h': 'fixed virtual RFID card for access-control examples',
+    'SD.h': 'in-memory text file logging',
+    'HX711.h': 'adjustable virtual load-cell readings',
+    'mcp_can.h': 'loopback MCP2515 CAN messages',
+    'DHT.h': 'virtual temperature and humidity readings',
+    'WiFi.h': 'basic ESP32 network setup stubs',
+    'esp_now.h': 'ESP-NOW setup stubs; radio delivery is not simulated',
 }
-CONSTANTS = {'HIGH':1,'LOW':0,'INPUT':'INPUT','OUTPUT':'OUTPUT','INPUT_PULLUP':'INPUT_PULLUP','LED_BUILTIN':13,'A0':'A0','A1':'A1','A2':'A2','A3':'A3','A4':'A4','A5':'A5','true':True,'false':False,'PI':3.141592653589793,'TWO_PI':6.283185307179586,'LSBFIRST':0,'MSBFIRST':1,'RISING':'RISING','FALLING':'FALLING','CHANGE':'CHANGE','SSD1306_WHITE':1,'SSD1306_BLACK':0,'SSD1306_INVERSE':2,'SSD1306_SWITCHCAPVCC':2,'SSD1306_EXTERNALVCC':1,'SSD1306_DISPLAYON':1,'SSD1306_DISPLAYOFF':0,'WHITE':1,'BLACK':0,'INVERSE':2}
+CONSTANTS = {'HIGH':1,'LOW':0,'INPUT':'INPUT','OUTPUT':'OUTPUT','INPUT_PULLUP':'INPUT_PULLUP','LED_BUILTIN':13,'A0':'A0','A1':'A1','A2':'A2','A3':'A3','A4':'A4','A5':'A5','true':True,'false':False,'PI':3.141592653589793,'TWO_PI':6.283185307179586,'LSBFIRST':0,'MSBFIRST':1,'RISING':'RISING','FALLING':'FALLING','CHANGE':'CHANGE','SSD1306_WHITE':1,'SSD1306_BLACK':0,'SSD1306_INVERSE':2,'SSD1306_SWITCHCAPVCC':2,'SSD1306_EXTERNALVCC':1,'SSD1306_DISPLAYON':1,'SSD1306_DISPLAYOFF':0,'WHITE':1,'BLACK':0,'INVERSE':2,'FILE_WRITE':1,'ESP_OK':0,'MCP_ANY':0,'CAN_500KBPS':500,'MCP_8MHZ':8,'MCP_NORMAL':0,'CAN_MSGAVAIL':1,'DHT11':11,'DHT22':22,'HEX':16}
 
 class GSEError(ValueError): pass
 
@@ -36,6 +46,8 @@ class Parser:
                 self.defines[macro] = float(raw) if '.' in raw else int(raw)
             elif raw in ('true','false'): self.defines[macro] = raw == 'true'
             elif raw in self.defines: self.defines[macro] = self.defines[raw]
+        # Normalize the anonymous typedef form commonly used by ESP32 examples.
+        source = re.sub(r'typedef\s+struct\s*\{([\s\S]*?)\}\s*(\w+)\s*;', lambda m: 'struct '+m.group(2)+'{'+m.group(1)+'};', source)
         source = re.sub(r'^\s*#\s*(?:include|define|pragma)\s*[^\n]*', '', source, flags=re.M)
         self.toks = [t for t in TOKEN_RE.findall(source) if t.strip() and not t.lstrip().startswith(('//','/*'))]
         self.i = 0
@@ -45,6 +57,7 @@ class Parser:
         self.library_objects = {}
         self.display_objects = []
         self.display_transports = {}
+        self.software_serial_pins = {}
 
     def peek(self, n=0): return self.toks[self.i+n] if self.i+n < len(self.toks) else ''
     def pop(self):
@@ -76,10 +89,12 @@ class Parser:
                 typ=self.parse_type()
                 name=self.pop()
                 array_size=None
+                array_declared=False
                 if self.accept('['):
-                    size_expr=self.expr(); self.expect(']')
+                    array_declared=True
+                    size_expr=None if self.peek()==']' else self.expr(); self.expect(']')
                     array_size=size_expr
-                if typ.split()[-1] in ('Adafruit_SSD1306','Adafruit_SH1106G','Adafruit_SH110X','Adafruit_SH1107','SSD1306','SoftwareSerial') and self.accept('('):
+                if typ.split()[-1] in LIBRARY_TYPES and self.accept('('):
                     depth=1
                     constructor_tokens=[]
                     while self.peek() and depth:
@@ -90,11 +105,15 @@ class Parser:
                     if depth: raise GSEError('Unclosed display constructor.')
                     self.expect(';')
                     self.globals.append({'op':'DECLARE','name':name,'value':{'type':'VALUE','value':0}})
-                    if typ.split()[-1]=='SoftwareSerial': self.library_objects[name]='SoftwareSerial'
-                    else:
+                    if typ.split()[-1] in ('Adafruit_SSD1306','Adafruit_SH1106G','Adafruit_SH110X','Adafruit_SH1107','SSD1306'):
                         self.library_objects[name]='OLED'
                         self.display_objects.append(name)
                         self.display_transports[name]='spi' if 'SPI' in constructor_tokens else 'i2c'
+                    else:
+                        self.library_objects[name]=typ.split()[-1]
+                        if typ.split()[-1]=='SoftwareSerial':
+                            pin_tokens=[token for token in constructor_tokens if re.fullmatch(r'\d+',token)]
+                            self.software_serial_pins[name]=[int(pin) for pin in pin_tokens[:2]]
                     continue
                 if self.accept('('):
                     params=self.parse_params_after_open()
@@ -109,7 +128,7 @@ class Parser:
                 else:
                     # Global scalars, C arrays, and struct arrays.
                     val={'type':'VALUE','value':0}
-                    if array_size is not None:
+                    if array_declared:
                         items=[]
                         if self.accept('='):
                             if self.accept('{'):
@@ -119,10 +138,13 @@ class Parser:
                                 self.expect('}')
                             else:
                                 raise GSEError('Array initializer must use braces.')
-                        self.globals.append({'op':'DECLARE_ARRAY','name':name,'elementType':typ.split()[-1],'size':array_size,'items':items})
+                        size=array_size if array_size is not None else {'type':'VALUE','value':len(items)}
+                        self.globals.append({'op':'DECLARE_ARRAY','name':name,'elementType':typ.split()[-1],'size':size,'items':items})
                     else:
                         if self.accept('='): val=self.expr()
                         self.globals.append({'op':'DECLARE','name':name,'value':val,'declaredType':typ.split()[-1]})
+                        if typ.split()[-1] in LIBRARY_TYPES:
+                            self.library_objects[name]=typ.split()[-1]
                     while self.accept(','):
                         nm=self.pop(); v={'type':'VALUE','value':0}
                         if self.accept('['):
@@ -137,6 +159,8 @@ class Parser:
                         else:
                             if self.accept('='): v=self.expr()
                             self.globals.append({'op':'DECLARE','name':nm,'value':v,'declaredType':typ.split()[-1]})
+                            if typ.split()[-1] in LIBRARY_TYPES:
+                                self.library_objects[nm]=typ.split()[-1]
                     self.expect(';')
             except GSEError:
                 # reset and report a useful unsupported syntax message rather than loop
@@ -145,7 +169,7 @@ class Parser:
                 raise GSEError(f"Unsupported Arduino syntax near '{token}'. The GSE simulator supports common sketch statements; use Compile for full C++ validation.")
         if 'setup' not in self.functions: self.functions['setup']={'parameters':[],'program':[]}
         if 'loop' not in self.functions: self.functions['loop']={'parameters':[],'program':[]}
-        return {'format':'GSE','version':2,'board':'arduino:avr:uno','program':{'setup':self.functions.pop('setup')['program'],'loop':self.functions.pop('loop')['program']},'globals':self.globals,'functions':self.functions,'structs':self.structs,'libraries':[{'header':header,'support':SUPPORTED_HEADERS.get(header)} for header in self.includes],'unsupported_libraries':[header for header in self.includes if header not in SUPPORTED_HEADERS],'library_objects':self.library_objects,'display_objects':self.display_objects,'display_transports':self.display_transports}
+        return {'format':'GSE','version':2,'board':'arduino:avr:uno','program':{'setup':self.functions.pop('setup')['program'],'loop':self.functions.pop('loop')['program']},'globals':self.globals,'functions':self.functions,'structs':self.structs,'libraries':[{'header':header,'support':SUPPORTED_HEADERS.get(header)} for header in self.includes],'unsupported_libraries':[header for header in self.includes if header not in SUPPORTED_HEADERS],'library_objects':self.library_objects,'display_objects':self.display_objects,'display_transports':self.display_transports,'software_serial_pins':self.software_serial_pins}
 
     def parse_struct(self):
         self.expect('struct')
@@ -277,18 +301,21 @@ class Parser:
         if self.peek() in TYPES or self.peek() in self.structs:
             typ=self.parse_type(); name=self.pop()
             if self.accept('['):
-                size=self.expr(); self.expect(']'); items=[]
+                size=None if self.peek()==']' else self.expr(); self.expect(']'); items=[]
                 if self.accept('='):
                     self.expect('{')
                     while self.peek() and self.peek()!='}':
                         items.append(self.expr())
                         if not self.accept(','): break
                     self.expect('}')
+                if size is None:size={'type':'VALUE','value':len(items)}
                 out=[{'op':'DECLARE_ARRAY','name':name,'elementType':typ.split()[-1],'size':size,'items':items}]
             else:
                 value={'type':'VALUE','value':0}
                 if self.accept('='): value=self.expr()
                 out=[{'op':'DECLARE','name':name,'value':value,'declaredType':typ.split()[-1]}]
+            if typ.split()[-1] in LIBRARY_TYPES:
+                self.library_objects[name]=typ.split()[-1]
         else:
             # Parse a variable/member/index lvalue before deciding whether this is
             # assignment, increment, or a function/library call.
@@ -327,10 +354,9 @@ class Parser:
         v=lambda i: a[i] if i<len(a) else {'type':'VALUE','value':0}
         object_name,_,method=n.rpartition('.')
         if self.library_objects.get(object_name)=='SoftwareSerial':
-            if method in ('begin','end','listen'): return []
-            if method=='print': return [{'op':'SERIAL_PRINT','value':v(0)}]
-            if method=='println': return [{'op':'SERIAL_PRINTLN','value':v(0)}]
-            if method=='write': return [{'op':'SERIAL_PRINT','value':v(0)}]
+            if method=='begin': return [{'op':'SOFTWARE_SERIAL_BEGIN','object':object_name,'baud':v(0)}]
+            if method in ('end','listen'): return []
+            if method in ('print','println','write'): return [{'op':'SOFTWARE_SERIAL_PRINT','object':object_name,'value':v(0),'newline':method=='println'}]
         if n=='pinMode': return [{'op':'PIN_MODE','pin':v(0),'mode':v(1)}]
         if n=='digitalWrite': return [{'op':'DIGITAL_WRITE','pin':v(0),'value':v(1)}]
         if n=='analogWrite': return [{'op':'ANALOG_WRITE','pin':v(0),'value':v(1)}]
@@ -349,6 +375,9 @@ class Parser:
         if n=='EEPROM.get': return [{'op':'EEPROM_GET','address':v(0),'target':v(1)}]
         if n=='attachInterrupt': return [{'op':'ATTACH_INTERRUPT','interrupt':v(0),'function':a[1].get('value','') if len(a)>1 else '', 'mode':v(2)}]
         if n=='detachInterrupt': return [{'op':'DETACH_INTERRUPT','interrupt':v(0)}]
+        if n=='pulseIn': return [{'op':'PULSE_IN','pin':v(0),'state':v(1),'timeout':v(2)}]
+        if n=='memcpy': return [{'op':'LIBRARY_CALL','function':n,'args':a}]
+        if n in ('esp_now_init','esp_now_register_recv_cb'): return [{'op':'LIBRARY_CALL','function':n,'args':a}]
         if n.endswith('.attach'):
             return [{'op':'SERVO_ATTACH','object':n.rsplit('.',1)[0],'pin':v(0),'min_pulse':v(1),'max_pulse':v(2)}]
         if n.endswith('.detach'):
@@ -357,14 +386,16 @@ class Parser:
             return [{'op':'SERVO_WRITE','object':n.rsplit('.',1)[0],'angle':v(0)}]
         if n.endswith('.writeMicroseconds'):
             return [{'op':'SERVO_WRITE_US','object':n.rsplit('.',1)[0],'value':v(0)}]
-        oled_methods={'begin':'OLED_BEGIN','clearDisplay':'OLED_CLEAR','display':'OLED_DISPLAY','setTextSize':'OLED_TEXT_SIZE','setTextColor':'OLED_TEXT_COLOR','setCursor':'OLED_CURSOR','print':'OLED_PRINT','println':'OLED_PRINTLN','drawPixel':'OLED_PIXEL','drawLine':'OLED_LINE','drawRect':'OLED_RECT','fillRect':'OLED_FILL_RECT','drawFastHLine':'OLED_HLINE','drawFastVLine':'OLED_VLINE','drawCircle':'OLED_CIRCLE','fillCircle':'OLED_FILL_CIRCLE','drawRoundRect':'OLED_ROUND_RECT','fillRoundRect':'OLED_FILL_ROUND_RECT','invertDisplay':'OLED_INVERT','dim':'OLED_DIM','setRotation':'OLED_ROTATION','startscrollright':'OLED_SCROLL_RIGHT','startscrollleft':'OLED_SCROLL_LEFT','stopscroll':'OLED_SCROLL_STOP'}
+        oled_methods={'begin':'OLED_BEGIN','clearDisplay':'OLED_CLEAR','display':'OLED_DISPLAY','setTextSize':'OLED_TEXT_SIZE','setTextColor':'OLED_TEXT_COLOR','setTextWrap':'OLED_TEXT_WRAP','setCursor':'OLED_CURSOR','print':'OLED_PRINT','println':'OLED_PRINTLN','drawPixel':'OLED_PIXEL','drawLine':'OLED_LINE','drawRect':'OLED_RECT','fillRect':'OLED_FILL_RECT','drawFastHLine':'OLED_HLINE','drawFastVLine':'OLED_VLINE','drawCircle':'OLED_CIRCLE','fillCircle':'OLED_FILL_CIRCLE','drawRoundRect':'OLED_ROUND_RECT','fillRoundRect':'OLED_FILL_ROUND_RECT','drawTriangle':'OLED_TRIANGLE','fillTriangle':'OLED_FILL_TRIANGLE','invertDisplay':'OLED_INVERT','dim':'OLED_DIM','setRotation':'OLED_ROTATION','startscrollright':'OLED_SCROLL_RIGHT','startscrollleft':'OLED_SCROLL_LEFT','stopscroll':'OLED_SCROLL_STOP'}
         method=n.rsplit('.',1)[-1]
-        if '.' in n and method in oled_methods and n not in ('Wire.begin','SPI.begin','Serial.begin'):
+        if self.library_objects.get(object_name)=='OLED' and method in oled_methods and n not in ('Wire.begin','SPI.begin','Serial.begin'):
             op=oled_methods[method]
-            keys={'OLED_BEGIN':['power','address'],'OLED_TEXT_SIZE':['value'],'OLED_TEXT_COLOR':['value'],'OLED_CURSOR':['x','y'],'OLED_PRINT':['value'],'OLED_PRINTLN':['value'],'OLED_PIXEL':['x','y','color'],'OLED_LINE':['x1','y1','x2','y2','color'],'OLED_RECT':['x','y','width','height','color'],'OLED_FILL_RECT':['x','y','width','height','color'],'OLED_HLINE':['x','y','width','color'],'OLED_VLINE':['x','y','height','color'],'OLED_CIRCLE':['x','y','r','color'],'OLED_FILL_CIRCLE':['x','y','r','color'],'OLED_ROUND_RECT':['x','y','width','height','r','color'],'OLED_FILL_ROUND_RECT':['x','y','width','height','r','color'],'OLED_INVERT':['value'],'OLED_DIM':['value'],'OLED_ROTATION':['value'],'OLED_SCROLL_RIGHT':['start','stop'],'OLED_SCROLL_LEFT':['start','stop']}.get(op,[])
+            keys={'OLED_BEGIN':['power','address'],'OLED_TEXT_SIZE':['value'],'OLED_TEXT_COLOR':['value'],'OLED_TEXT_WRAP':['value'],'OLED_CURSOR':['x','y'],'OLED_PRINT':['value'],'OLED_PRINTLN':['value'],'OLED_PIXEL':['x','y','color'],'OLED_LINE':['x1','y1','x2','y2','color'],'OLED_RECT':['x','y','width','height','color'],'OLED_FILL_RECT':['x','y','width','height','color'],'OLED_HLINE':['x','y','width','color'],'OLED_VLINE':['x','y','height','color'],'OLED_CIRCLE':['x','y','r','color'],'OLED_FILL_CIRCLE':['x','y','r','color'],'OLED_ROUND_RECT':['x','y','width','height','r','color'],'OLED_FILL_ROUND_RECT':['x','y','width','height','r','color'],'OLED_TRIANGLE':['x1','y1','x2','y2','x3','y3','color'],'OLED_FILL_TRIANGLE':['x1','y1','x2','y2','x3','y3','color'],'OLED_INVERT':['value'],'OLED_DIM':['value'],'OLED_ROTATION':['value'],'OLED_SCROLL_RIGHT':['start','stop'],'OLED_SCROLL_LEFT':['start','stop']}.get(op,[])
             inst={'op':op,'object':object_name}; inst.update({k:v(i) for i,k in enumerate(keys)})
             if op=='OLED_BEGIN' and len(a)<2: inst['address']={'type':'VALUE','value':0x3C}
             return [inst]
+        if object_name in self.library_objects or object_name in {'SD','WiFi','esp_now','CAN0'}:
+            return [{'op':'LIBRARY_CALL','function':n,'args':a}]
         if n.endswith('.begin'): return []
         raise GSEError(f'unsupported call {n}')
 
@@ -395,6 +426,7 @@ class Parser:
             raw=t[1:-1]
             try: value=bytes(raw,'utf8').decode('unicode_escape')
             except Exception: value=raw
+            if t.startswith("'") and len(value)==1:value=ord(value)
             left={'type':'VALUE','value':value}
         elif (number_match:=re.fullmatch(r'(0[xX][\da-fA-F]+|0[bB][01]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?:[uU](?:[lL]{1,2})?|[lL]{1,2}[uU]?|[fF])?',t)):
             raw=number_match.group(1)
@@ -418,13 +450,18 @@ class Parser:
             op=self.pop(); prec=self.PREC[op]; right=self.expr(prec+1)
             typ='LOGICAL' if op in ('&&','||') else ('COMPARE' if op in ('==','!=','<','>','<=','>=') else 'ARITHMETIC')
             left={'type':typ,'operator':op,'left':left,'right':right}
+        if minp==0 and self.accept('?'):
+            yes=self.expr(); self.expect(':'); no=self.expr()
+            left={'type':'TERNARY','condition':left,'yes':yes,'no':no}
         return left
 
 def compile_gse(code, board='arduino:avr:uno'):
-    if board != 'arduino:avr:uno': raise GSEError('GSE currently supports Arduino Uno (arduino:avr:uno) only.')
+    if board not in ('arduino:avr:uno','esp32:esp32:esp32'): raise GSEError('GSE supports Arduino Uno and ESP32 basics only.')
     if not isinstance(code,str) or not code.strip(): raise GSEError('No Arduino source code provided.')
     parser=Parser(code)
+    if board=='esp32:esp32:esp32': parser.defines['LED_BUILTIN']=2
     result=parser.parse()
+    result['board']=board
     # Browser runtime expects setup/loop plus a separate globals list; globals must run before setup.
     result['program']['setup'] = result['globals'] + result['program']['setup']
     del result['globals']

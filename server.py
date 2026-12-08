@@ -311,8 +311,8 @@ def create_gse():
         "arduino:avr:uno"
     )
 
-    # GSE currently supports Arduino Uno only.
-    if board != "arduino:avr:uno":
+    # The educational simulator supports an Uno and a basic ESP32 profile.
+    if board not in ("arduino:avr:uno", "esp32:esp32:esp32"):
         return jsonify({
             "success": False,
             "error": (

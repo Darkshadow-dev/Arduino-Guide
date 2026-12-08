@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Two Arduino Workbench</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101922;color:#e8f5f5;font-family:Arial,Helvetica,sans-serif}
+    header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#172536;border-bottom:1px solid #365064;box-shadow:0 5px 18px #0005}
+    header h1{margin:0 auto 0 0;color:#52d7cc;font-size:18px}header label{font-size:13px;color:#bfd0d9}header select,header button{padding:8px 11px;border:1px solid #3d6a77;border-radius:7px;background:#203549;color:#efffff;font:inherit;cursor:pointer}
+    #boardPair{height:71vh;min-height:420px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+    .boardFrame{position:relative;overflow:hidden;border:1px solid #365064;border-radius:10px;background:#171d23}
+    .boardFrame h2{position:absolute;z-index:2;top:7px;left:10px;margin:0;padding:5px 8px;border-radius:5px;background:#10202ddb;color:#b9fff2;font-size:12px;pointer-events:none}
+    .boardFrame iframe{position:absolute;top:0;left:0;width:100vw;height:142vh;border:0;transform:scale(.5);transform-origin:top left;background:#17191d}
+    #modelRow{display:grid;grid-template-columns:220px minmax(220px,360px) 1fr;align-items:center;gap:18px;min-height:180px;padding:12px 22px;background:linear-gradient(110deg,#15232e,#1b2b35);border-top:1px solid #344d59}
+    #modelRow h2{margin:0 0 7px;color:#8de8de;font-size:16px}#modelRow p{margin:0;color:#b1c5cc;font-size:13px;line-height:1.45}
+    .bridgeToggle{display:flex;align-items:center;gap:7px;margin-top:10px;color:#d7ecee;font-size:12px}.bridgeToggle input{accent-color:#45d0c3}.bridgeToggle+small{display:block;margin:5px 0;color:#94b6bf;font-size:10px;line-height:1.35}
+    .modelStage{height:150px;display:grid;place-items:center;perspective:550px;overflow:hidden;border:1px solid #34515b;border-radius:12px;background:radial-gradient(ellipse,#39505a,#1b282f 70%)}
+    .robotModel{position:relative;width:150px;height:80px;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(-28deg);transition:transform .45s}
+    .modelBody{position:absolute;left:25px;top:19px;width:100px;height:45px;border:2px solid #38b7ad;border-radius:15px 22px 12px 12px;background:linear-gradient(145deg,#52d6c3,#087b85);box-shadow:inset -10px -8px 0 #075862,0 10px 18px #0007;transform:translateZ(12px)}
+    .modelWindow{position:absolute;left:48px;top:25px;width:42px;height:18px;border:2px solid #a7f9f0;border-radius:8px 12px 2px 2px;background:#214d67;transform:translateZ(27px)}
+    .wheel{position:absolute;top:54px;width:29px;height:29px;border:5px solid #8ca3a8;border-radius:50%;background:#172127;box-shadow:inset 0 0 0 3px #34464e;transform:translateZ(16px)}.wheel.left{left:24px}.wheel.right{right:23px}
+    .robotArm{display:none;position:absolute;left:73px;top:0;width:13px;height:40px;border-radius:8px;background:#e3a850;transform:translateZ(32px) rotate(-25deg);transform-origin:bottom center;box-shadow:0 0 0 4px #9a6937}
+    #modelRow[data-model="robot"] .robotArm{display:block}#modelRow[data-model="robot"] .modelBody{background:linear-gradient(145deg,#7fc9e5,#306187);border-color:#9adfff}
+    #modelRow[data-model="arm"] .robotBody{border-radius:7px;width:45px;left:52px}#modelRow[data-model="arm"] .wheel{display:none}#modelRow[data-model="arm"] .robotArm{display:block;height:75px;top:-25px;transform:translateZ(32px) rotate(-45deg)}
+    .modelLabel{position:absolute;bottom:7px;color:#9bb4bb;font:10px monospace;letter-spacing:1px}
+    .note{padding:10px 22px;color:#9aadb3;font-size:12px;line-height:1.45}
+    @media(max-width:760px){header{flex-wrap:wrap}header h1{width:100%}#boardPair{height:auto;grid-template-columns:1fr} .boardFrame{height:55vh;min-height:340px}.boardFrame iframe{height:110vh}#modelRow{grid-template-columns:1fr;justify-items:center;text-align:center}.modelStage{width:min(100%,340px)}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Intermediate · Two Arduino Workbench</h1>
+    <label for="modelChoice">3D placeholder</label>
+    <select id="modelChoice" aria-label="Choose a robot model preview">
+      <option value="car">Robot car</option><option value="robot">Robot rover</option><option value="arm">Robot arm</option>
+    </select>
+    <button type="button" onclick="history.back()">Back to editor</button>
+  </header>
+  <main>
+    <section id="boardPair" aria-label="Two independently running Arduino simulators">
+      <article class="boardFrame"><h2>Arduino 1 · sketch A</h2><iframe id="boardOne" title="First Arduino simulator"></iframe></article>
+      <article class="boardFrame"><h2>Arduino 2 · sketch B</h2><iframe id="boardTwo" title="Second Arduino simulator"></iframe></article>
+    </section>
+    <section id="modelRow" data-model="car" aria-label="Decorative robot or vehicle model preview">
+      <div><h2>Build the control logic first</h2><p>Use one sketch per board. The preview helps plan a vehicle, rover, or arm before adding more parts.</p><label class="bridgeToggle"><input id="serialBridgeToggle" type="checkbox" checked> Virtual SoftwareSerial bridge</label><small id="bridgeStatus">Bridge ready · matching baud and pins are not checked.</small></div>
+      <div class="modelStage" aria-hidden="true"><div class="robotModel"><div class="modelBody"></div><div class="modelWindow"></div><div class="wheel left"></div><div class="wheel right"></div><div class="robotArm"></div></div><span class="modelLabel">3D CONCEPT PREVIEW</span></div>
+      <p>Each Arduino has separate pins and sensors. The optional bridge passes SoftwareSerial text between boards. The model is a 3D visual placeholder; pin wiring and motor physics are not simulated.</p>
+    </section>
+    <p class="note">Intermediate projects are intended for larger screens. Both sketches are saved in this browser's local storage when edited.</p>
+  </main>
+  <script>
+    const params=new URLSearchParams(location.search);
+    for(const [id,key,node] of [["boardOne","gse1","1"],["boardTwo","gse2","2"]]){
+      const frame=document.getElementById(id);
+      const url=new URL("Arduino Uno.html",location.href);
+      url.searchParams.set("gse",params.get(key)||"");
+      url.searchParams.set("board","arduino:avr:uno");
+      url.searchParams.set("node",node);
+      frame.src=url.href;
+    }
+    const modelRow=document.getElementById("modelRow");
+    const modelChoice=document.getElementById("modelChoice");
+    modelChoice.value=["car","robot","arm"].includes(params.get("model"))?params.get("model"):"car";
+    modelRow.dataset.model=modelChoice.value;
+    modelChoice.addEventListener("change",()=>{
+      modelRow.dataset.model=modelChoice.value;
+      const url=new URL(location.href);url.searchParams.set("model",modelChoice.value);history.replaceState(null,"",url);
+    });
+    const bridgeToggle=document.getElementById("serialBridgeToggle");
+    const bridgeStatus=document.getElementById("bridgeStatus");
+    const frames={"1":document.getElementById("boardOne"),"2":document.getElementById("boardTwo")};
+    window.addEventListener("message",event=>{
+      if(event.origin!==location.origin||!bridgeToggle.checked)return;
+      const data=event.data;
+      if(!data||data.type!=="GSE_SOFTSERIAL_TX"||!frames[data.node]||event.source!==frames[data.node].contentWindow)return;
+      const receiver=data.node==="1"?"2":"1";
+      frames[receiver].contentWindow.postMessage({type:"GSE_SOFTSERIAL_RX",text:data.text},location.origin);
+      bridgeStatus.textContent="Virtual serial passed "+String(data.text).trim().slice(0,32)+" to Arduino "+receiver+".";
+    });
+    bridgeToggle.addEventListener("change",()=>{
+      bridgeStatus.textContent=bridgeToggle.checked?"Bridge ready · matching baud and pins are not checked.":"Virtual serial bridge paused.";
+    });
+  </script>
+</body>
+</html>

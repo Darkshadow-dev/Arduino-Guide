@@ -106,6 +106,12 @@ header::-webkit-scrollbar{
   margin-right:4px;
 }
 
+.level-control{color:#9fb4cb;font:11px Arial,sans-serif;}
+#projectLevel{max-width:205px;min-width:180px;padding:7px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff;}
+#boardTabButton{border-color:#158d89;color:#7ff4e7;}
+#projectLevel:focus-visible,#boardTabButton:focus-visible{outline:2px solid #24c7b7;outline-offset:2px;}
+#levelHint{position:fixed;z-index:30;top:64px;left:50%;transform:translateX(-50%);max-width:min(620px,92vw);padding:7px 12px;border:1px solid #28516a;border-radius:0 0 9px 9px;background:#101c2b;color:#c7d7ea;font:12px/1.35 Arial,sans-serif;box-shadow:0 6px 18px #0004;}
+
 #filename{
   width:125px;
   padding:7px 9px;
@@ -496,6 +502,8 @@ header::-webkit-scrollbar{
   header button{
     padding:6px 8px;
   }
+  .level-control{display:none}
+  #projectLevel{min-width:150px;max-width:175px;font-size:11px}
 
   #lineNums{
     width:42px;
@@ -586,6 +594,14 @@ header::-webkit-scrollbar{
   <button class="primary online-only" id="editorCompileButton" onclick="compileCode()">Compile</button>
   <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Run Simulator</button>
 
+  <label class="level-control" for="projectLevel">Project level</label>
+  <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
+    <option value="beginner">Basic · Uno + working sensors</option>
+    <option value="intermediate">Intermediate · two Unos</option>
+    <option value="advanced">Advanced · ESP32 basics</option>
+  </select>
+  <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Board 1 · switch to Board 2</button>
+
   <select id="examples" onchange="loadExample(this.value)">
     <option value="">Examples</option>
     <option value="blink">Blink</option>
@@ -601,6 +617,9 @@ header::-webkit-scrollbar{
     <option value="joystick">Joystick</option>
     <option value="serial">Serial</option>
     <option value="timer">GSE Full Test</option>
+    <option value="two-board">Two-Board Serial Pair</option>
+    <option value="esp32-oled">ESP32 LED + Sensor + OLED</option>
+    <option value="oled-multiple">Two OLED Displays</option>
   </select>
 
   <input id="filename" value="project">
@@ -622,6 +641,7 @@ header::-webkit-scrollbar{
   </div>
 
 </header>
+<div id="levelHint" role="status" aria-live="polite">Basic keeps one Arduino, simple code, and the working sensors easy to find.</div>
 <input
   type="file"
   id="fileInput"
@@ -739,6 +759,9 @@ let autocompleteItems;
 let errorPanel;
 let errorMarkers;
 let errorTooltip;
+let projectLevel = "beginner";
+let activeBoard = 1;
+const boardSketches = {1:"",2:""};
 let lastHexUrl = null;
 
 let autocompleteResults = [];
@@ -1339,6 +1362,10 @@ window.onload = () => {
 
   }
 
+  boardSketches[1] = editor.value;
+  boardSketches[2] = localStorage.getItem("arduino_code_board2") || `void setup(){\n  pinMode(8, OUTPUT);\n}\n\nvoid loop(){\n  digitalWrite(8, HIGH);\n  delay(500);\n  digitalWrite(8, LOW);\n  delay(500);\n}`;
+  setProjectLevel(localStorage.getItem("arduino_project_level") || "beginner", false);
+
 
   updateAll();
 
@@ -1348,6 +1375,9 @@ window.onload = () => {
   editor.addEventListener(
     "input",
     () => {
+
+      boardSketches[activeBoard] = editor.value;
+      if(activeBoard === 2) localStorage.setItem("arduino_code_board2", editor.value);
 
       updateAll();
 
@@ -3592,6 +3622,54 @@ function downloadHex(){
    SIMULATOR
 ========================= */
 
+function setProjectLevel(level, persist=true){
+  if(editor && activeBoard) boardSketches[activeBoard] = editor.value;
+  projectLevel = ["beginner","intermediate","advanced"].includes(level) ? level : "beginner";
+  if(projectLevel !== "intermediate" && activeBoard === 2){
+    activeBoard = 1;
+    if(editor){ editor.value = boardSketches[1] || defaultSketch(); updateAll(); }
+  }
+  const selector=document.getElementById("projectLevel");
+  if(selector && selector.value !== projectLevel) selector.value=projectLevel;
+  const boardTab=document.getElementById("boardTabButton");
+  if(boardTab){
+    boardTab.hidden=projectLevel !== "intermediate";
+    boardTab.textContent=activeBoard===1?"Board 1 · switch to Board 2":"Board 2 · switch to Board 1";
+  }
+  const hint=document.getElementById("levelHint");
+  if(hint) hint.textContent=projectLevel==="beginner"
+    ?"Basic keeps one Arduino, simple code, and working sensors easy to find."
+    :projectLevel==="intermediate"
+      ?"Intermediate opens two independent Arduino sketches and a robot/car workbench preview."
+      :"Advanced uses an ESP32 profile with beginner-friendly LEDs, sensors, and OLED displays.";
+  if(persist) localStorage.setItem("arduino_project_level",projectLevel);
+}
+
+function toggleEditorBoard(){
+  if(projectLevel !== "intermediate" || !editor) return;
+  boardSketches[activeBoard]=editor.value;
+  if(activeBoard===2) localStorage.setItem("arduino_code_board2",editor.value);
+  activeBoard=activeBoard===1?2:1;
+  editor.value=boardSketches[activeBoard] || defaultSketch();
+  updateAll();
+  document.getElementById("boardTabButton").textContent=activeBoard===1?"Board 1 · switch to Board 2":"Board 2 · switch to Board 1";
+  setStatus("Editing Arduino Board "+activeBoard);
+  editor.focus();
+}
+
+async function createGSEProgram(code, board, programName){
+  const res=await fetch(API+"/create",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({code,name:programName,board})
+  });
+  const data=await res.json();
+  if(!res.ok || !data.success || !data.token){
+    throw new Error(data.error || data.output || "Failed to create simulator program.");
+  }
+  return data.token;
+}
+
 async function runSimulator(){
 
   if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="The simulator needs an internet connection. Your sketch is saved locally.";setStatus("error");return;}
@@ -3630,62 +3708,38 @@ async function runSimulator(){
 
 
   try{
-
-    const res =
-      await fetch(
-        API + "/create",
-        {
-          method:"POST",
-
-          headers:{
-            "Content-Type":
-              "application/json"
-          },
-
-          body:JSON.stringify({
-            code:code,
-            name:
-              filename.value,
-            board:
-              "arduino:avr:uno"
-          })
-        }
-      );
-
-
-    const data =
-      await res.json();
-
-
-    if(
-      !res.ok ||
-      !data.success
-    ){
-
-      throw new Error(
-        data.error ||
-        data.output ||
-        "Failed to create simulator."
-      );
-
+    boardSketches[activeBoard]=code;
+    const boardName=filename.value || "project";
+    if(projectLevel === "intermediate"){
+      const codeOne=boardSketches[1] || defaultSketch();
+      const codeTwo=boardSketches[2] || defaultSketch();
+      const [tokenOne,tokenTwo]=await Promise.all([
+        createGSEProgram(codeOne,"arduino:avr:uno",boardName+"-board-1"),
+        createGSEProgram(codeTwo,"arduino:avr:uno",boardName+"-board-2")
+      ]);
+      const multiURL=new URL("Arduino Multi Board.html",window.location.href);
+      multiURL.searchParams.set("gse1",tokenOne);
+      multiURL.searchParams.set("gse2",tokenTwo);
+      multiURL.searchParams.set("model","car");
+      window.location.href=multiURL.href;
+      return;
     }
+    const selectedBoard=projectLevel==="advanced"?"esp32:esp32:esp32":"arduino:avr:uno";
+    const token=await createGSEProgram(code,selectedBoard,boardName);
 
 
     consoleBox.textContent =
       "=== SIMULATOR READY ===\n\n" +
       "GSE executable created.\n" +
-      "Opening Arduino Uno simulator...";
+      "Opening " + (selectedBoard==="esp32:esp32:esp32"?"ESP32 basics":"Arduino Uno") + " simulator...";
 
 
     setStatus("success");
 
 
-    if(!data.token){
-      throw new Error("Server did not return a GSE token.");
-    }
-
     const simulatorURL = new URL("Arduino Uno.html", window.location.href);
-    simulatorURL.searchParams.set("gse", data.token);
+    simulatorURL.searchParams.set("gse", token);
+    simulatorURL.searchParams.set("board", selectedBoard);
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -3721,6 +3775,80 @@ async function runSimulator(){
 function loadExample(name){
 
   const ex = {
+
+    "two-board":`#include <SoftwareSerial.h>
+
+SoftwareSerial link(10, 11);
+
+void setup(){
+  Serial.begin(9600);
+  link.begin(9600);
+}
+
+void loop(){
+  link.println("1");
+  delay(500);
+  link.println("0");
+  delay(500);
+}`,
+
+    "esp32-oled":`#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+const int ledPin = 2;
+const int sensorPin = A0;
+
+void setup(){
+  pinMode(ledPin, OUTPUT);
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  display.setTextWrap(true);
+}
+
+void loop(){
+  int reading = analogRead(sensorPin);
+  digitalWrite(ledPin, reading > 2047 ? HIGH : LOW);
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println("ESP32 Sensor Lab");
+  display.print("ADC: ");
+  display.println(reading);
+  display.display();
+  delay(250);
+}`,
+
+    "oled-multiple":`#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 statusDisplay(128, 64, &Wire, -1);
+Adafruit_SSD1306 sensorDisplay(128, 64, &Wire, -1);
+
+void setup(){
+  statusDisplay.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  sensorDisplay.begin(SSD1306_SWITCHCAPVCC, 0x3D);
+}
+
+void loop(){
+  int light = analogRead(A3);
+  statusDisplay.clearDisplay();
+  statusDisplay.setCursor(0, 0);
+  statusDisplay.println("Status display");
+  statusDisplay.println("Both screens work");
+  statusDisplay.display();
+
+  sensorDisplay.clearDisplay();
+  sensorDisplay.setCursor(0, 0);
+  sensorDisplay.println("Sensor display");
+  sensorDisplay.print("Light: ");
+  sensorDisplay.println(light);
+  sensorDisplay.display();
+  delay(250);
+}`,
 
     blink:`void setup(){
   pinMode(LED_BUILTIN, OUTPUT);
@@ -4098,9 +4226,24 @@ void loop(){
 
   }
 
+  if(name==="esp32-oled")setProjectLevel("advanced");
+  if(name==="two-board"){
+    setProjectLevel("beginner");
+    setProjectLevel("intermediate");
+    activeBoard=1;
+  }
+
 
   editor.value =
     ex[name];
+
+  boardSketches[activeBoard]=editor.value;
+  if(activeBoard===2)localStorage.setItem("arduino_code_board2",editor.value);
+  if(name==="two-board"){
+    boardSketches[2]=`#include <SoftwareSerial.h>\n\nSoftwareSerial link(10, 11);\nconst int ledPin = 8;\n\nvoid setup(){\n  pinMode(ledPin, OUTPUT);\n  link.begin(9600);\n}\n\nvoid loop(){\n  if(link.available()){\n    int command = link.read();\n    if(command == 49) digitalWrite(ledPin, HIGH);\n    if(command == 48) digitalWrite(ledPin, LOW);\n  }\n}`;
+    localStorage.setItem("arduino_code_board2",boardSketches[2]);
+    document.getElementById("boardTabButton").textContent="Board 1 · switch to Board 2";
+  }
 
   filename.value =
     name;

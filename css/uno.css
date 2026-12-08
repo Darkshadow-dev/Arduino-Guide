@@ -31,17 +31,24 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 
 /* Scrollable workspace */
 #workspace{position:absolute;width:94vw;height:94vh;left:3vw;top:3vh;background:#202328;border:1px solid #454950;border-radius:10px;box-shadow:0 15px 45px rgba(0,0,0,.55);overflow:auto}
-#simulator{position:relative;width:100%;min-width:1100px;height:1450px;background:radial-gradient(ellipse at 50% 40%,#303944 0,#242a31 42%,#191d23 100%)}
+#simulator{position:relative;width:100%;min-width:1100px;height:1600px;background:radial-gradient(ellipse at 50% 40%,#303944 0,#242a31 42%,#191d23 100%)}
 
 /* Serial monitor */
 #simulatorStatus{position:sticky;left:18px;top:18px;width:270px;min-height:34px;padding:9px 12px;background:#101216;border:1px solid #3b4048;border-radius:5px;color:#bfc5ce;font:12px monospace;z-index:100}
 #simulatorStatus.error{color:#ff7777;border-color:#713737}
 #simulatorStatus.ready{color:#71ed8b;border-color:#315c3b}
 #simulatorConsole{position:sticky;left:18px;top:62px;width:270px;height:175px;padding:10px;overflow:auto;background:#090b0d;border:1px solid #3b4048;border-radius:5px;color:#55ee76;font:11px/1.5 monospace;white-space:pre-wrap;box-shadow:inset 0 0 15px rgba(0,0,0,.7);z-index:100}
+#serialInputForm{position:sticky;left:18px;top:241px;z-index:101;width:270px;min-height:38px;display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #46515b;border-radius:6px;background:#101216;color:#c8d0d8;font:10px monospace}
+#serialInputForm label{white-space:nowrap}
+#serialInput{min-width:0;flex:1;padding:6px 7px;border:1px solid #38454c;border-radius:4px;background:#090b0d;color:#e7fff4;font:11px monospace}
+#serialInputForm button{padding:6px 8px;border:1px solid #248c73;border-radius:4px;background:#12654f;color:#eafff6;font:bold 10px Arial,sans-serif;cursor:pointer}
 .workbenchTitle{position:absolute;top:20px;right:22px;color:#858b94;font-size:12px;letter-spacing:2px;text-transform:uppercase}
 
 /* Arduino Uno */
 #arduinoUno{position:absolute;width:500px;height:390px;left:50%;top:285px;transform:translateX(-50%);background:linear-gradient(145deg,#149da0 0%,#087c83 55%,#06646c 100%);border:3px solid #07545b;border-radius:19px;box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 0 25px rgba(255,255,255,.08),inset 0 0 0 7px rgba(0,45,52,.11)}
+.esp32-board #arduinoUno{background:linear-gradient(145deg,#376986,#244d68 55%,#17374f);border-color:#15344c;box-shadow:0 12px 30px #0009,inset 0 0 25px #b9edff18,inset 0 0 0 7px #0d263333}
+.esp32-board #boardLabel{font-size:22px;letter-spacing:.5px}
+.esp32-board #builtinLed{border-color:#ffd968}
 #boardLabel{position:absolute;left:24px;top:20px;color:#e9ffff;font-size:25px;font-weight:bold;letter-spacing:1px}
 #boardSubLabel{position:absolute;left:26px;top:51px;color:#a5dcdc;font-size:10px;letter-spacing:2px}
 #cpuChip{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:150px;height:82px;background:#18191b;border:2px solid #303338;border-radius:3px;box-shadow:0 4px 8px rgba(0,0,0,.45)}
@@ -191,6 +198,17 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 .voltageReadings b{color:#1d4548;font:bold 9px monospace}
 .powerNote{display:block;margin-top:5px;color:#66767a;font:7px/1.3 Arial,sans-serif}
 .powerNote.overvoltage{color:#a62828;font-weight:bold}
+#sensorLab{position:absolute;left:680px;top:275px;width:174px;padding:10px;border:1px solid #8c9ea2;border-radius:10px;background:linear-gradient(145deg,#fcfdf9,#dce5e3);box-shadow:0 6px 13px #26373d4d;color:#21353d;pointer-events:auto;font:8px Arial,sans-serif;z-index:20;display:grid;gap:7px}
+#sensorLab>strong{color:#087c83;font:bold 9px monospace;letter-spacing:.6px}
+#sensorLab label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;color:#40545b;font-weight:bold}
+#sensorLab input{grid-column:1 / -1;width:100%;height:14px;accent-color:#0aa79a;margin:0}
+#sensorLab output{color:#087c83;font:bold 8px monospace}
+#rfidTapButton{padding:6px;border:1px solid #198f88;border-radius:6px;background:#d3f0e6;color:#086560;font:bold 8px Arial,sans-serif;cursor:pointer}
+#rfidTapButton:hover{background:#b5e7d7}
+#sensorLab small{color:#6b7d82;font:7px/1.3 Arial,sans-serif}
+#extraOledDisplays{position:absolute;left:680px;top:555px;width:174px;display:grid;grid-template-columns:1fr 1fr;gap:8px;pointer-events:none;z-index:18}
+.extraOledPanel{min-width:0;padding:5px;border:1px solid #3c5156;border-radius:6px;background:linear-gradient(145deg,#202b2f,#11191c);color:#a6c3c5;text-align:center;font:7px monospace;box-shadow:0 3px 8px #0005}
+.extraOledPanel canvas{display:block;width:100%;aspect-ratio:2/1;margin-top:4px;background:#061313;image-rendering:pixelated}
 
 /* Servo */
 #servoUnit{position:absolute;left:430px;top:60px;width:126px;height:138px;pointer-events:none;user-select:none;text-align:center;color:#d7e6ef;font:8px monospace;z-index:5}
@@ -208,6 +226,8 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
     #simulator{min-width:1100px}
     #powerKit{transform:none;left:790px;transform-origin:top left}
     #servoUnit{transform:none;left:790px;top:315px;transform-origin:top left}
+    #sensorLab{left:790px;top:560px;transform-origin:top left}
+    #extraOledDisplays{left:790px;top:850px;transform-origin:top left}
 }
 
 /* Polished controls and touch-friendly scrolling; simulator behavior remains unchanged. */

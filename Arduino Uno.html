@@ -33,6 +33,11 @@
         </div>
 
         <div id="simulatorConsole"></div>
+        <form id="serialInputForm" aria-label="Send data to the simulated Serial monitor">
+            <label for="serialInput">Serial input</label>
+            <input id="serialInput" type="text" autocomplete="off" placeholder="Type a command, e.g. F">
+            <button type="submit">Send</button>
+        </form>
 
         <!-- ====================================================
              ARDUINO UNO
@@ -154,6 +159,9 @@
                     <label>POT <select id="powerAnalogPin" aria-label="Potentiometer and voltage source analog pin"></select></label>
                     <label>JOY X <select id="joystickXPin" aria-label="Joystick X axis analog pin"></select></label>
                     <label>JOY Y <select id="joystickYPin" aria-label="Joystick Y axis analog pin"></select></label>
+                    <label>LIGHT <select id="lightAnalogPin" aria-label="Light sensor analog pin"></select></label>
+                    <label>SOIL <select id="soilAnalogPin" aria-label="Soil sensor analog pin"></select></label>
+                    <label>TEMP <select id="tempAnalogPin" aria-label="Temperature sensor analog pin"></select></label>
                     <small>Choose a free A0–A5 input for each component.</small>
                 </section>
 
@@ -206,6 +214,21 @@
                     <div class="voltageReadings"><span>INPUT <b id="sourceVoltageValue">0.0 V</b></span><span id="a0ModeLabel">POT → A0 <b id="a0VoltageValue">0.00 V</b></span><span>ADC <b id="adcVoltageValue">0 / 1023</b></span></div>
                     <small id="powerNote" class="powerNote">Pot mode feeds A0 directly.</small>
                 </section>
+
+                <section id="sensorLab" aria-label="Adjustable virtual sensors">
+                    <strong>VIRTUAL SENSORS</strong>
+                    <label>Light <input id="sensorLight" type="range" min="0" max="1023" value="600"><output id="sensorLightValue">600</output></label>
+                    <label>Soil moisture <input id="sensorSoil" type="range" min="0" max="1023" value="700"><output id="sensorSoilValue">700</output></label>
+                    <label>Temperature <input id="sensorTemp" type="range" min="-10" max="50" value="24"><output id="sensorTempValue">24 °C</output></label>
+                    <label>Humidity <input id="sensorHumidity" type="range" min="0" max="100" value="48"><output id="sensorHumidityValue">48%</output></label>
+                    <label>Load cell <input id="sensorWeight" type="range" min="0" max="2000" value="250"><output id="sensorWeightValue">250 g</output></label>
+                    <label>Distance <input id="sensorDistance" type="range" min="2" max="400" value="40"><output id="sensorDistanceValue">40 cm</output></label>
+                    <button id="rfidTapButton" type="button">Tap virtual RFID card</button>
+                    <small id="rfidStatus">Sample UID: DE:AD:BE:EF</small>
+                    <small>Drag a slider to change the next sensor reading.</small>
+                </section>
+
+                <section id="extraOledDisplays" aria-label="Additional simulated OLED displays"></section>
 
                 <!-- SERVO MOTOR -->
                 <div id="servoUnit" aria-label="Simulated servo motor">
@@ -355,8 +378,13 @@ const gseFunctionScopes = [];
 const GSE_SERVER=(location.hostname==="localhost"||location.hostname==="127.0.0.1")?"http://127.0.0.1:5000":"https://arduino-guide-6.onrender.com";
 let gse=null;
 const token=new URLSearchParams(window.location.search).get("gse");
+const simulatorNode=new URLSearchParams(window.location.search).get("node")||"standalone";
+const softwareSerialReceive=Object.create(null);
+const softwareSerialPending=[];
+const serialInputQueue=[];
 
 const simulatorState={
+    board:"arduino:avr:uno",
     pins:{},
     analogPins:{},
     serial:[],
@@ -429,6 +457,52 @@ function simulatorLog(text){
     consoleBox.scrollTop=consoleBox.scrollHeight;
 }
 
+function deliverVirtualSerial(text){
+    if(window.parent===window||!text)return;
+    window.parent.postMessage({type:"GSE_SOFTSERIAL_TX",node:simulatorNode,text:String(text)},location.origin);
+}
+
+window.addEventListener("message",event=>{
+    if(event.origin!==location.origin||event.source!==window.parent)return;
+    const data=event.data;
+    if(!data||data.type!=="GSE_SOFTSERIAL_RX")return;
+    const names=Object.entries(gse?.library_objects||{}).filter(([,type])=>type==="SoftwareSerial").map(([name])=>name);
+    if(!names.length){softwareSerialPending.push(...Array.from(String(data.text||"")));if(softwareSerialPending.length>2000)softwareSerialPending.splice(0,softwareSerialPending.length-2000);return;}
+    for(const name of names){
+        const queue=softwareSerialReceive[name]||(softwareSerialReceive[name]=[]);
+        queue.push(...Array.from(String(data.text||"")));
+        if(queue.length>2000)queue.splice(0,queue.length-2000);
+    }
+});
+
+function queueSerialInput(text){
+    const value=String(text||"");
+    for(const character of value+"\n")serialInputQueue.push(character);
+    simulatorLog("Serial input queued: "+value);
+}
+
+function setupSimulatorInputs(){
+    document.getElementById("serialInputForm")?.addEventListener("submit",event=>{
+        event.preventDefault();
+        const input=document.getElementById("serialInput");
+        if(!input?.value)return;
+        queueSerialInput(input.value);
+        input.value="";
+        input.focus();
+    });
+    document.getElementById("rfidTapButton")?.addEventListener("click",tapVirtualRFIDCard);
+}
+
+function tapVirtualRFIDCard(){
+    let readerFound=false;
+    for(const object of Object.values(gseVariables)){
+        if(object?.__gseType==="MFRC522")object.cardPresent=true,readerFound=true;
+    }
+    const status=document.getElementById("rfidStatus");
+    if(status&&readerFound)status.textContent="Card present · UID DE:AD:BE:EF";
+    simulatorLog(readerFound?"Virtual RFID card tapped · UID DE:AD:BE:EF":"Run the RFID sketch first, then tap a card.");
+}
+
 /* ============================================================
    LOAD GSE
    ============================================================ */
@@ -457,6 +531,10 @@ async function loadGSE(){
     }
 
     gse=data.executable;
+    simulatorState.board=gse.board||new URLSearchParams(location.search).get("board")||"arduino:avr:uno";
+    applyBoardProfile();
+    const softwareSerialNames=Object.entries(gse.library_objects||{}).filter(([,type])=>type==="SoftwareSerial").map(([name])=>name);
+    for(const name of softwareSerialNames)softwareSerialReceive[name]=[...softwareSerialPending];
     validateGSE();
     simulatorLog("GSE loaded.");
     const loadedLibraries=(gse.libraries||[]).filter(item=>item.support).map(item=>item.header);
@@ -633,6 +711,13 @@ if(value.function==="micros"){
     return simulatorState.time*1000;
 }
 
+if(value.function==="pulseIn"){
+    const state=Number(args[1]);
+    const timeout=Number(args[2])||1000000;
+    const cm=Number(document.getElementById("sensorDistance")?.value||40);
+    return state===1&&cm>=2&&cm<=400?Math.min(timeout,Math.round(cm*58.3)):0;
+}
+
 if(value.function==="constrain"){
     return Math.min(
         Math.max(
@@ -722,12 +807,22 @@ if(value.function==="random"){
     }
 }
 
+if(value.function==="memcpy")return args[0];
+
 if(/\.(available|read|peek|isListening)$/.test(value.function)){
     const method=value.function.slice(value.function.lastIndexOf(".")+1);
     const objectName=value.function.slice(0,value.function.lastIndexOf("."));
     if(gse.library_objects&&gse.library_objects[objectName]==="SoftwareSerial"){
-        if(method==="available")return 0;
-        if(method==="read"||method==="peek")return -1;
+        const queue=softwareSerialReceive[objectName]||(softwareSerialReceive[objectName]=[]);
+        if(method==="available")return queue.length;
+        if(method==="read")return queue.length?queue.shift().charCodeAt(0):-1;
+        if(method==="peek")return queue.length?queue[0].charCodeAt(0):-1;
+        return 1;
+    }
+    if(objectName==="Serial"){
+        if(method==="available")return serialInputQueue.length;
+        if(method==="read")return serialInputQueue.length?serialInputQueue.shift().charCodeAt(0):-1;
+        if(method==="peek")return serialInputQueue.length?serialInputQueue[0].charCodeAt(0):-1;
         return 1;
     }
     if(method==="read")return executeServoRead(objectName);
@@ -807,6 +902,10 @@ if(value.function==="digitalPinToInterrupt"){
                 return true;
             }
 
+            if(isSimulatedLibraryCall(value.function)){
+                return await executeLibraryCall(value.function,args,value.args||[]);
+            }
+
             /*
                 USER FUNCTION
             */
@@ -827,6 +926,12 @@ if(value.function==="digitalPinToInterrupt"){
                 "Unsupported expression function: "+
                 value.function
             );
+        }
+
+        if(value.type==="TERNARY"){
+            return await resolveGSEValue(value.condition)
+                ?await resolveGSEValue(value.yes)
+                :await resolveGSEValue(value.no);
         }
 
         if(value.type==="COMPARE"){
@@ -1147,6 +1252,12 @@ function executeAnalogRead(instruction){
     if(pinName===analogRouteState.joystickY){
         return clampAnalog(512+(joystickState.y/25)*512);
     }
+    if(pinName===analogRouteState.light)return clampAnalog(Number(document.getElementById("sensorLight")?.value||0));
+    if(pinName===analogRouteState.soil)return clampAnalog(Number(document.getElementById("sensorSoil")?.value||0));
+    if(pinName===analogRouteState.temperature){
+        const temperature=Number(document.getElementById("sensorTemp")?.value||24);
+        return clampAnalog((temperature+10)/60*getAnalogMaximum());
+    }
 
     return Number(simulatorState.analogPins[pinName]??0);
 }
@@ -1173,7 +1284,7 @@ function updateDigitalPin(pinNumber){
         " • "+(pin.mode||"UNSET")+
         " • "+(pin.value?"HIGH":"LOW");
 
-    if(Number(pinNumber)===13){
+    if(Number(pinNumber)===getBuiltinLedPin()){
         updateBuiltinLED(pin.pwm);
     }
 }
@@ -1458,8 +1569,9 @@ function updateJoystick(){
         values from 0..1023.
     */
 
-    simulatorState.analogPins[analogRouteState.joystickX]=clampAnalog(512+(joystickState.x/25)*512);
-    simulatorState.analogPins[analogRouteState.joystickY]=clampAnalog(512+(joystickState.y/25)*512);
+    const half=getAnalogMaximum()/2;
+    simulatorState.analogPins[analogRouteState.joystickX]=clampAnalog(half+(joystickState.x/25)*half);
+    simulatorState.analogPins[analogRouteState.joystickY]=clampAnalog(half+(joystickState.y/25)*half);
 
     /*
         Joystick push switch is digital pin 7.
@@ -1616,7 +1728,7 @@ const potentiometerState={
 };
 
 const powerKitState={source:"pot",solarVolts:6};
-const analogRouteState={power:"A0",joystickX:"A1",joystickY:"A2"};
+const analogRouteState={power:"A0",joystickX:"A1",joystickY:"A2",light:"A3",soil:"A4",temperature:"A5"};
 const analogRoutePins=["A0","A1","A2","A3","A4","A5"];
 let openScrollableDropdown=null;
 
@@ -1707,15 +1819,53 @@ function syncScrollableDropdown(select){
     select?._syncScrollableDropdown?.();
 }
 
+function getAnalogMaximum(){
+    return simulatorState.board==="esp32:esp32:esp32"?4095:1023;
+}
+
+function getBuiltinLedPin(){
+    return simulatorState.board==="esp32:esp32:esp32"?2:13;
+}
+
+function applyBoardProfile(){
+    const esp32=simulatorState.board==="esp32:esp32:esp32";
+    document.body.classList.toggle("esp32-board",esp32);
+    const title=document.getElementById("boardLabel");
+    const subtitle=document.getElementById("boardSubLabel");
+    if(title)title.textContent=esp32?"ESP32 DEVKIT":"Arduino UNO";
+    if(subtitle)subtitle.textContent=esp32?"ESP32 • 3.3V DIGITAL / 12-BIT ADC":"ATmega328P • DIGITAL / ANALOG I/O";
+    const chip=document.getElementById("cpuText");
+    if(chip)chip.innerHTML=esp32?"ESP32<br>DUAL-CORE MCU":"ATMEGA328P<br>MICROCONTROLLER";
+    const pinTitle=document.querySelector(".pinHeaderTitle");
+    if(pinTitle)pinTitle.textContent=esp32?"GPIO PINS • BASIC PROFILE":"DIGITAL PINS • 2–13";
+    document.title=esp32?"ESP32 Basics Simulator":"Arduino Uno Simulator";
+    document.querySelectorAll("#sensorLab input[type=range][id^=sensor]").forEach(input=>{
+        const max=getAnalogMaximum();
+        if(input.id==="sensorLight"||input.id==="sensorSoil"){
+            const oldMax=Number(input.max)||1023;
+            const scaled=Math.round(Number(input.value||0)*max/oldMax);
+            input.max=String(max);
+            input.value=String(scaled);
+        }
+    });
+    const builtin=document.getElementById("builtinLed");
+    if(builtin)builtin.title="Built-in LED on GPIO "+getBuiltinLedPin();
+    updateJoystick();
+    updateSensorLab();
+}
+
 function clampAnalog(value){
-    return Math.max(0,Math.min(1023,Math.round(Number(value)||0)));
+    return Math.max(0,Math.min(getAnalogMaximum(),Math.round(Number(value)||0)));
 }
 
 function setupAnalogRoutes(){
     const routeControls={
         power:document.getElementById("powerAnalogPin"),
         joystickX:document.getElementById("joystickXPin"),
-        joystickY:document.getElementById("joystickYPin")
+        joystickY:document.getElementById("joystickYPin"),
+        light:document.getElementById("lightAnalogPin"),
+        soil:document.getElementById("soilAnalogPin"),
+        temperature:document.getElementById("tempAnalogPin")
     };
     Object.entries(routeControls).forEach(([key,select])=>{
         if(!select)return;
@@ -1744,7 +1894,8 @@ function setupAnalogRoutes(){
 
 function readA0Voltage(){
     if(powerKitState.source==="pot"){
-        return potentiometerState.value/1023*5;
+        const supply=simulatorState.board==="esp32:esp32:esp32"?3.3:5;
+        return potentiometerState.value/1023*supply;
     }
     const sourceVolts=powerKitState.source==="battery"?9:powerKitState.solarVolts;
     const r1=Number(document.getElementById("resistorTop")?.value||10000);
@@ -1753,8 +1904,9 @@ function readA0Voltage(){
 }
 
 function readA0Value(){
-    if(powerKitState.source==="pot")return Number(potentiometerState.value||0);
-    return clampAnalog(Math.min(5,Math.max(0,readA0Voltage()))/5*1023);
+    if(powerKitState.source==="pot")return clampAnalog(Number(potentiometerState.value||0)/1023*getAnalogMaximum());
+    const adcVoltageLimit=simulatorState.board==="esp32:esp32:esp32"?3.3:5;
+    return clampAnalog(Math.min(adcVoltageLimit,Math.max(0,readA0Voltage()))/adcVoltageLimit*getAnalogMaximum());
 }
 
 function updatePowerKit(){
@@ -1772,14 +1924,15 @@ function updatePowerKit(){
     if(kit)kit.dataset.source=powerKitState.source;
     if(sourceValue)sourceValue.textContent=sourceVolts.toFixed(1)+" V";
     if(outValue)outValue.textContent=outVolts.toFixed(2)+" V";
-    if(adcValue)adcValue.textContent=adc+" / 1023";
+    if(adcValue)adcValue.textContent=adc+" / "+getAnalogMaximum();
     const inputPin=analogRouteState.power;
     if(modeLabel)modeLabel.firstChild.textContent=powerKitState.source==="pot"?`POT → ${inputPin} `:`DIVIDER → ${inputPin} `;
     const potPinLabel=document.getElementById("potPinLabel");
     if(potPinLabel)potPinLabel.textContent=inputPin;
     if(note){
-        note.textContent=powerKitState.source==="pot"?`Pot mode feeds ${inputPin} directly; divider applies to solar and 9V.`:outVolts>5?`${inputPin} is above 5V. Increase R1 or lower the source voltage.`:`R1 + R2 form a divider. Keep ${inputPin} at or below 5V.`;
-        note.classList.toggle("overvoltage",powerKitState.source!=="pot"&&outVolts>5);
+        const limit=simulatorState.board==="esp32:esp32:esp32"?3.3:5;
+        note.textContent=powerKitState.source==="pot"?`Pot mode feeds ${inputPin} directly; divider applies to solar and 9V.`:outVolts>limit?`${inputPin} is above ${limit}V. Increase R1 or lower the source voltage.`:`R1 + R2 form a divider. Keep ${inputPin} at or below ${limit}V.`;
+        note.classList.toggle("overvoltage",powerKitState.source!=="pot"&&outVolts>limit);
     }
     if(solarLabel)solarLabel.textContent=powerKitState.solarVolts.toFixed(1)+" V";
     if(slider)slider.disabled=powerKitState.source!=="solar";
@@ -1805,6 +1958,31 @@ function setupPowerKit(){
     document.getElementById("resistorTop")?.addEventListener("change",updatePowerKit);
     document.getElementById("resistorBottom")?.addEventListener("change",updatePowerKit);
     updatePowerKit();
+}
+
+function updateSensorLab(){
+    const values={
+        sensorLight:["sensorLightValue",value=>String(value)],
+        sensorSoil:["sensorSoilValue",value=>String(value)],
+        sensorTemp:["sensorTempValue",value=>String(value)+" °C"],
+        sensorHumidity:["sensorHumidityValue",value=>String(value)+"%"],
+        sensorWeight:["sensorWeightValue",value=>String(value)+" g"],
+        sensorDistance:["sensorDistanceValue",value=>String(value)+" cm"]
+    };
+    for(const [inputId,[outputId,format]] of Object.entries(values)){
+        const input=document.getElementById(inputId);
+        const output=document.getElementById(outputId);
+        if(input&&output)output.textContent=format(input.value);
+    }
+    simulatorState.analogPins[analogRouteState.light]=clampAnalog(Number(document.getElementById("sensorLight")?.value||0));
+    simulatorState.analogPins[analogRouteState.soil]=clampAnalog(Number(document.getElementById("sensorSoil")?.value||0));
+    const temp=Number(document.getElementById("sensorTemp")?.value||24);
+    simulatorState.analogPins[analogRouteState.temperature]=clampAnalog((temp+10)/60*getAnalogMaximum());
+}
+
+function setupSensorLab(){
+    document.querySelectorAll("#sensorLab input").forEach(input=>input.addEventListener("input",updateSensorLab));
+    updateSensorLab();
 }
 
 function updatePotentiometer(){
@@ -2158,6 +2336,7 @@ function createOLEDState(canvasId){
         cursorY:0,
         textSize:1,
         textColor:1,
+        textWrap:true,
         displayOn:true,
         inverted:false,
         dim:false,
@@ -2169,14 +2348,31 @@ function createOLEDState(canvasId){
 function getOLEDCanvasId(objectName){
     const name=String(objectName||"__default");
     const transport=gse?.display_transports?.[name];
-    if(/(16|parallel|spi|second|oled2)/i.test(name)||transport==="spi")return "oled16Canvas";
     const objects=gse?.display_objects||[];
     const index=objects.indexOf(name);
-    if(transport==="i2c"&&index>=0){
-        const priorI2C=objects.slice(0,index).filter(object=>gse?.display_transports?.[object]==="i2c").length;
-        return priorI2C===0?"oled4Canvas":"oled16Canvas";
+    if(transport==="spi"||/(16|parallel|oled16)/i.test(name))return "oled16Canvas";
+    if(index>=1)return ensureExtraOLEDCanvas(index,name);
+    return "oled4Canvas";
+}
+
+function ensureExtraOLEDCanvas(extraIndex,name){
+    const id="oledExtraCanvas"+extraIndex;
+    if(!document.getElementById(id)){
+        const container=document.getElementById("extraOledDisplays");
+        if(container){
+            const panel=document.createElement("div");
+            panel.className="extraOledPanel";
+            panel.textContent=String(name||"OLED").toUpperCase()+" · I²C / SPI";
+            const canvas=document.createElement("canvas");
+            canvas.id=id;
+            canvas.width=OLED_WIDTH;
+            canvas.height=OLED_HEIGHT;
+            canvas.setAttribute("aria-label",String(name||"Additional OLED")+" simulated display");
+            panel.appendChild(canvas);
+            container.appendChild(panel);
+        }
     }
-    return index===1||index>1?"oled16Canvas":"oled4Canvas";
+    return id;
 }
 
 function activateOLED(objectName){
@@ -2665,13 +2861,23 @@ function oledDrawText(
 
     tempContext.textBaseline="top";
 
-    tempContext.fillText(
-        value,
-        oledState.cursorX*
-            OLED_RENDER_SCALE,
-        oledState.cursorY*
-            OLED_RENDER_SCALE
-    );
+    const maxTextWidth=Math.max(1,(OLED_WIDTH-oledState.cursorX)*OLED_RENDER_SCALE);
+    const renderedLines=[];
+    for(const paragraph of value.split("\n")){
+        if(!oledState.textWrap){renderedLines.push(paragraph);continue;}
+        let line="";
+        for(const word of paragraph.split(/\s+/)){
+            const next=line?line+" "+word:word;
+            if(line&&tempContext.measureText(next).width>maxTextWidth){renderedLines.push(line);line=word;}
+            else line=next;
+        }
+        renderedLines.push(line);
+    }
+    renderedLines.forEach((line,index)=>tempContext.fillText(
+        line,
+        oledState.cursorX*OLED_RENDER_SCALE,
+        (oledState.cursorY+index*8*size)*OLED_RENDER_SCALE
+    ));
 
     const image=
         tempContext.getImageData(
@@ -2749,7 +2955,7 @@ function oledDrawText(
     if(newLine){
 
         oledState.cursorY+=
-            8*size;
+            8*size*Math.max(1,renderedLines.length);
 
         oledState.cursorX=0;
 
@@ -2757,6 +2963,7 @@ function oledDrawText(
 
         oledState.cursorX+=
             textWidth;
+        if(renderedLines.length>1)oledState.cursorY+=8*size*(renderedLines.length-1),oledState.cursorX=0;
     }
 }
 
@@ -2843,6 +3050,125 @@ async function resolveFunctionArguments(args){
             arg=>resolveGSEValue(arg)
         )
     );
+}
+
+function isSimulatedLibraryCall(functionName){
+    if(["esp_now_init","esp_now_register_recv_cb","memcpy"].includes(functionName))return true;
+    const split=String(functionName||"").lastIndexOf(".");
+    if(split<1)return false;
+    const objectName=functionName.slice(0,split);
+    if(["SD","WiFi","esp_now","CAN0"].includes(objectName))return true;
+    const known=gse?.library_objects?.[objectName];
+    if(known)return true;
+    const scopes=[...gseFunctionScopes].reverse();
+    const instance=scopes.find(scope=>Object.prototype.hasOwnProperty.call(scope,objectName))?.[objectName]??gseVariables[objectName];
+    return !!instance?.__gseType;
+}
+
+function createLibraryInstance(type){
+    const object={__gseType:type};
+    if(type==="MFRC522")object.uid={size:4,uidByte:[0xDE,0xAD,0xBE,0xEF]},object.cardPresent=true;
+    if(type==="HX711")object.calibration=1;
+    if(type==="Stepper")object.speed=0,object.position=0;
+    if(type==="File")object.open=true,object.name="data.txt";
+    return object;
+}
+
+async function executeLibraryCall(functionName,args=[],rawArgs=[]){
+    const split=String(functionName||"").lastIndexOf(".");
+    const objectName=split<0?"":functionName.slice(0,split);
+    const method=split<0?functionName:functionName.slice(split+1);
+    const scopes=[...gseFunctionScopes].reverse();
+    const instance=scopes.find(scope=>Object.prototype.hasOwnProperty.call(scope,objectName))?.[objectName]??gseVariables[objectName];
+    const type=gse?.library_objects?.[objectName]||instance?.__gseType||"";
+    if(type==="OLED"){
+        if(method==="width")return OLED_WIDTH;
+        if(method==="height")return OLED_HEIGHT;
+        if(method==="getCursorX")return oledState.cursorX;
+        if(method==="getCursorY")return oledState.cursorY;
+        if(method==="setTextWrap"){oledState.textWrap=!!args[0];return;}
+        if(method==="cp437")return;
+    }
+    if(objectName==="SD"){
+        if(method==="begin")return true;
+        if(method==="open"){
+            const name=String(args[0]||"data.txt");
+            const files=window.__gseVirtualFiles||(window.__gseVirtualFiles=new Map());
+            if(!files.has(name))files.set(name,[]);
+            return {__gseType:"File",name,open:true,lines:files.get(name)};
+        }
+    }
+    if(functionName==="esp_now_init")return 0;
+    if(functionName==="esp_now_register_recv_cb")return true;
+    if(objectName==="WiFi"||objectName==="esp_now")return true;
+    if(type==="RTC_DS3231"||type==="DS3231"){
+        if(method==="begin")return true;
+        if(method==="now")return {__gseType:"DateTime",seconds:Math.floor(simulatorState.time/1000)};
+    }
+    if(type==="DateTime"){
+        const seconds=Number(instance?.seconds||0);
+        if(method==="hour")return Math.floor(seconds/3600)%24;
+        if(method==="minute")return Math.floor(seconds/60)%60;
+        if(method==="second")return seconds%60;
+    }
+    if(type==="Stepper"){
+        if(method==="setSpeed"){instance.speed=Number(args[0])||0;simulatorLog("Virtual stepper speed: "+instance.speed+" RPM.");return;}
+        if(method==="step"){instance.position=(Number(instance.position)||0)+(Number(args[0])||0);simulatorLog("Virtual stepper moved "+args[0]+" steps (position "+instance.position+").");return;}
+    }
+    if(type==="MFRC522"){
+        if(method==="PCD_Init"){instance.cardPresent=true;simulatorLog("Virtual RFID reader ready; sample card UID DE:AD:BE:EF is present.");return;}
+        if(method==="PICC_IsNewCardPresent")return !!instance.cardPresent;
+        if(method==="PICC_ReadCardSerial")return !!instance.cardPresent;
+        if(method==="PICC_HaltA"){
+            instance.cardPresent=false;
+            const status=document.getElementById("rfidStatus");
+            if(status)status.textContent="Card removed · tap again to scan";
+            return;
+        }
+    }
+    if(type==="DHT"){
+        if(method==="begin")return true;
+        if(method==="readTemperature")return Number(document.getElementById("sensorTemp")?.value||24);
+        if(method==="readHumidity")return Number(document.getElementById("sensorHumidity")?.value||48);
+    }
+    if(type==="HX711"){
+        if(method==="begin")return true;
+        if(method==="set_scale"){instance.calibration=Number(args[0])||1;return;}
+        if(method==="tare")return;
+        if(method==="is_ready")return true;
+        if(method==="get_units")return Number(document.getElementById("sensorWeight")?.value||250);
+    }
+    if(type==="File"){
+        if(method==="println"||method==="print"){
+            if(instance?.lines)instance.lines.push(String(args[0]??""));
+            simulatorLog("SD "+(instance?.name||"file")+": "+String(args[0]??""));
+            return;
+        }
+        if(method==="close"){if(instance)instance.open=false;return;}
+    }
+    if(type==="MCP_CAN"){
+        if(method==="begin")return 0;
+        if(method==="setMode")return;
+        if(method==="sendMsgBuf"){
+            instance.lastMessage={id:Number(args[0])||0,len:Number(args[2])||0,data:Array.isArray(args[3])?args[3].slice():[]};
+            simulatorLog("CAN sent frame 0x"+instance.lastMessage.id.toString(16).toUpperCase()+".");
+            return 0;
+        }
+        if(method==="checkReceive")return 1;
+        if(method==="readMsgBuf"){
+            const message=instance.lastMessage||{id:0x100,len:2,data:[10,20]};
+            const idTarget=typeof rawArgs[0]==="string"?rawArgs[0]:null;
+            const lenTarget=typeof rawArgs[1]==="string"?rawArgs[1]:null;
+            if(idTarget)await writeGSETarget(idTarget,message.id);
+            if(lenTarget)await writeGSETarget(lenTarget,message.len);
+            const bufferTarget=typeof rawArgs[2]==="string"?await readGSETarget(rawArgs[2]):args[2];
+            if(Array.isArray(bufferTarget))for(let i=0;i<bufferTarget.length;i++)bufferTarget[i]=message.data[i]||0;
+            return 0;
+        }
+    }
+    if(method==="begin"||method==="end"||method==="listen"||method==="mode"||method==="register_recv_cb")return true;
+    if(method==="memcpy")return args[0];
+    return 0;
 }
 
 async function executeUserFunction(
@@ -2941,6 +3267,8 @@ async function executeInstruction(
         case "DECLARE":{
 
             let value=await resolveGSEValue(instruction.value);
+            const libraryType=instruction.declaredType||gse?.library_objects?.[instruction.name];
+            if((!value||typeof value!=="object")&&libraryType&&libraryType!=="OLED")value=createLibraryInstance(libraryType);
             if(instruction.declaredType && gse && gse.structs && gse.structs[instruction.declaredType]){
                 if(!value || typeof value!=="object")value=makeGSEStruct(instruction.declaredType);
                 value.__gseType=instruction.declaredType;
@@ -3028,6 +3356,19 @@ async function executeInstruction(
             );
 
             break;
+        }
+
+        case "LIBRARY_CALL":{
+            const args=await resolveFunctionArguments(instruction.args||[]);
+            await executeLibraryCall(instruction.function,args,instruction.args||[]);
+            break;
+        }
+
+        case "PULSE_IN":{
+            const state=Number(await resolveGSEValue(instruction.state));
+            const timeout=Number(await resolveGSEValue(instruction.timeout))||1000000;
+            const cm=Number(document.getElementById("sensorDistance")?.value||40);
+            return state===1&&cm>=2&&cm<=400?Math.min(timeout,Math.round(cm*58.3)):0;
         }
 
         case "RETURN":{
@@ -3248,6 +3589,21 @@ case "EEPROM_READ":{
 
             break;
 
+        case "SOFTWARE_SERIAL_BEGIN":{
+            simulatorState.softwareSerialBaud=simulatorState.softwareSerialBaud||{};
+            const baud=Number(await resolveGSEValue(instruction.baud))||9600;
+            simulatorState.softwareSerialBaud[instruction.object]=baud;
+            simulatorLog(instruction.object+" virtual serial started at "+baud+" baud.");
+            break;
+        }
+
+        case "SOFTWARE_SERIAL_PRINT":{
+            const value=await resolveGSEValue(instruction.value);
+            executeSerialPrint(value,!!instruction.newline);
+            deliverVirtualSerial(String(value)+(instruction.newline?"\n":""));
+            break;
+        }
+
         case "SERIAL_PRINT":
 
             executeSerialPrint(
@@ -3409,6 +3765,10 @@ case "SERVO_DETACH":{
 
             break;
 
+        case "OLED_TEXT_WRAP":
+            oledState.textWrap=!!(await resolveGSEValue(instruction.value));
+            break;
+
         case "OLED_TEXT_COLOR":
 
             oledSetTextColor(
@@ -3530,6 +3890,33 @@ case "SERVO_DETACH":{
             const x=await resolveGSEValue(instruction.x),y=await resolveGSEValue(instruction.y),w=await resolveGSEValue(instruction.width),h=await resolveGSEValue(instruction.height),c=await resolveGSEValue(instruction.color);
             if(instruction.op==="OLED_FILL_ROUND_RECT")oledFillRect(x,y,w,h,c);
             else {oledDrawLine(x,y,x+w-1,y,c);oledDrawLine(x,y+h-1,x+w-1,y+h-1,c);oledDrawLine(x,y,x,y+h-1,c);oledDrawLine(x+w-1,y,x+w-1,y+h-1,c);}
+            break;
+        }
+        case "OLED_TRIANGLE":
+        case "OLED_FILL_TRIANGLE":{
+            const points=[
+                [Number(await resolveGSEValue(instruction.x1)),Number(await resolveGSEValue(instruction.y1))],
+                [Number(await resolveGSEValue(instruction.x2)),Number(await resolveGSEValue(instruction.y2))],
+                [Number(await resolveGSEValue(instruction.x3)),Number(await resolveGSEValue(instruction.y3))]
+            ];
+            const color=await resolveGSEValue(instruction.color);
+            if(instruction.op==="OLED_TRIANGLE"){
+                oledDrawLine(...points[0],...points[1],color);
+                oledDrawLine(...points[1],...points[2],color);
+                oledDrawLine(...points[2],...points[0],color);
+            }else{
+                const xs=points.map(point=>point[0]),ys=points.map(point=>point[1]);
+                const minX=Math.max(0,Math.min(...xs)),maxX=Math.min(OLED_WIDTH-1,Math.max(...xs));
+                const minY=Math.max(0,Math.min(...ys)),maxY=Math.min(OLED_HEIGHT-1,Math.max(...ys));
+                const area=(x1,y1,x2,y2,x3,y3)=>(x1*(y2-y3)+x2*(y3-y1)+x3*(y1-y2));
+                const total=area(...points[0],...points[1],...points[2]);
+                for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+                    const a=area(x,y,...points[1],...points[2]);
+                    const b=area(...points[0],x,y,...points[2]);
+                    const c=area(...points[0],...points[1],x,y);
+                    if(total>=0?a>=0&&b>=0&&c>=0:a<=0&&b<=0&&c<=0)oledDrawPixel(x,y,color);
+                }
+            }
             break;
         }
         case "OLED_INVERT":
@@ -3698,8 +4085,10 @@ async function startSimulator(){
     try{
 
         setupButtons();
+        setupSimulatorInputs();
         setupJoystick();
         setupPotentiometer();
+        setupSensorLab();
         updatePotentiometer();
         setupPowerKit();
 
