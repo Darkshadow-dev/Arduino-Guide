@@ -530,8 +530,8 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 .voltageReadings b{color:#a2f1df;font-size:11px}
 .powerNote{color:#9db3ba;font-size:10px;line-height:1.4}
 .powerNote.overvoltage{color:#ff9d9d}
-#extraOledDisplays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
-.extraOledPanel{padding:7px;border-color:#385664;border-radius:8px;background:linear-gradient(145deg,#172b35,#0d171d);color:#a9d6d9;font:9px ui-monospace,Consolas,monospace}
+#extraOledDisplays{position:absolute;left:460px;top:180px;width:236px;max-height:210px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;overflow:auto;padding:0;pointer-events:auto;z-index:24}
+.extraOledPanel{min-width:0;padding:7px;border:1px solid #385664;border-radius:8px;background:linear-gradient(145deg,#172b35,#0d171d);color:#a9d6d9;font:9px ui-monospace,Consolas,monospace;text-align:center}
 .extraOledPanel canvas{border:1px solid #24515a;border-radius:4px}
 .componentGroup>p.sectionHelp{padding:0 12px 12px}
 #backButton{left:72px;z-index:500}
