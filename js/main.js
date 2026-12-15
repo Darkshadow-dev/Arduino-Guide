@@ -207,6 +207,34 @@ function updateDropdownTitles(page){
 
 }
 
+function toggleMenuDropdown(button, event) {
+    event.stopPropagation();
+
+    const menu = button.closest(".menu-dropdown");
+    const isOpen = menu.classList.contains("open");
+
+    // Close other menus
+    document.querySelectorAll(".menu-dropdown.open").forEach(item => {
+        item.classList.remove("open");
+        item.querySelector(".menu-toggle")
+            ?.setAttribute("aria-expanded", "false");
+    });
+
+    if (!isOpen) {
+        menu.classList.add("open");
+        button.setAttribute("aria-expanded", "true");
+    }
+}
+
+// Close when clicking outside
+document.addEventListener("click", () => {
+    document.querySelectorAll(".menu-dropdown.open").forEach(menu => {
+        menu.classList.remove("open");
+        menu.querySelector(".menu-toggle")
+            ?.setAttribute("aria-expanded", "false");
+    });
+});
+
 /*------------ Side dropdown ----------------*/
 /* deleted on 8/7/2026 at 10:28*/
 
@@ -1846,20 +1874,32 @@ function isOnlineOnlyControl(control) {
 
 function updateOfflineFeatureAvailability() {
     const restricted = isOfflineFeatureRestricted();
+    const actuallyOffline = !navigator.onLine;
 
+document.querySelectorAll("[data-offline-only]").forEach(link => {
+    link.hidden = !restricted;
+});
+
+    // Disable online-only controls when Workspace is active or offline.
     document.querySelectorAll("a, button").forEach(control => {
         if (!isOnlineOnlyControl(control)) return;
 
         if (control.dataset.offlineFeatureManaged !== "true") {
             control.dataset.offlineFeatureManaged = "true";
-            control.dataset.offlineOriginalDisabled = "disabled" in control ? String(control.disabled) : "";
-            control.dataset.offlineOriginalAriaDisabled = control.getAttribute("aria-disabled") ?? "__unset__";
-            control.dataset.offlineOriginalTabindex = control.getAttribute("tabindex") ?? "__unset__";
+            control.dataset.offlineOriginalDisabled =
+                "disabled" in control ? String(control.disabled) : "";
+            control.dataset.offlineOriginalAriaDisabled =
+                control.getAttribute("aria-disabled") ?? "__unset__";
+            control.dataset.offlineOriginalTabindex =
+                control.getAttribute("tabindex") ?? "__unset__";
         }
 
         control.classList.toggle("offline-disabled", restricted);
+
         if ("disabled" in control) {
-            control.disabled = restricted || control.dataset.offlineOriginalDisabled === "true";
+            control.disabled =
+                restricted ||
+                control.dataset.offlineOriginalDisabled === "true";
             return;
         }
 
@@ -1869,13 +1909,22 @@ function updateOfflineFeatureAvailability() {
         } else {
             const ariaDisabled = control.dataset.offlineOriginalAriaDisabled;
             const tabindex = control.dataset.offlineOriginalTabindex;
-            if (ariaDisabled === "__unset__") control.removeAttribute("aria-disabled");
-            else control.setAttribute("aria-disabled", ariaDisabled);
-            if (tabindex === "__unset__") control.removeAttribute("tabindex");
-            else control.setAttribute("tabindex", tabindex);
+
+            if (ariaDisabled === "__unset__") {
+                control.removeAttribute("aria-disabled");
+            } else {
+                control.setAttribute("aria-disabled", ariaDisabled);
+            }
+
+            if (tabindex === "__unset__") {
+                control.removeAttribute("tabindex");
+            } else {
+                control.setAttribute("tabindex", tabindex);
+            }
         }
     });
 }
+
 
 function scheduleOfflineFeatureRefresh() {
     if (offlineFeatureRefreshQueued) return;
@@ -2106,7 +2155,7 @@ async function getWorkspaceWorker() {
         throw new Error("Offline Workspace needs service worker support and HTTPS or localhost.");
     }
 
-    const registration = await navigator.serviceWorker.register("./service-worker.js");
+    const registration = await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
     await registration.update();
 
     const installing = registration.installing;
@@ -2479,7 +2528,7 @@ function initializeOfflineSystem() {
         return;
     }
 
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
         .then(registration => {
 
             console.log("[Offline] Service Worker registered.");
@@ -2496,6 +2545,7 @@ function initializeOfflineSystem() {
 }
 
 window.addEventListener("load", initializeOfflineSystem);
+
 
 
 

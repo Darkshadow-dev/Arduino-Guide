@@ -58,7 +58,11 @@ self.addEventListener("message", event => {
                 const response = await fetch(request);
                 if (!response.ok) throw new Error(String(response.status));
                 const cacheRequest = job.key === job.url ? request : new Request(new URL(job.key, self.location.href));
-                await cache.put(cacheRequest, response);
+                await cache.put(cacheRequest, response.clone());
+                if (/\.(?:html?|css|js)$/i.test(new URL(job.key, self.location.href).pathname)) {
+                    const runtimeCache = await caches.open(ASSET_CACHE);
+                    await runtimeCache.put(cacheRequest, response.clone());
+                }
             } catch (error) { failed.push(job.url); }
             done++;
             port?.postMessage({ type: "CACHE_PROGRESS", done, total: jobs.length, failed: failed.length });
@@ -66,6 +70,12 @@ self.addEventListener("message", event => {
         port?.postMessage({ type: "CACHE_COMPLETE", done, total: jobs.length, failed });
     })());
 });
+
+async function matchGuideCache(request, ignoreSearch = false) {
+    const options = ignoreSearch ? { ignoreSearch: true } : {};
+    return await caches.match(request, { ...options, cacheName: ASSET_CACHE }) ||
+        await caches.match(request, { ...options, cacheName: CORE_CACHE });
+}
 
 self.addEventListener("fetch", event => {
 
@@ -78,47 +88,48 @@ self.addEventListener("fetch", event => {
     if (url.origin !== self.location.origin) return;
 
     event.respondWith((async () => {
+        const isGuideCode = request.mode === "navigate" || /\.(?:html?|css|js)$/i.test(url.pathname);
+        const cached = await matchGuideCache(request);
 
-        const cached = await caches.match(request);
+        if (isGuideCode) {
+            try {
+                const response = await fetch(request, { cache: "no-cache" });
+                if (response.ok) {
+                    const cache = await caches.open(ASSET_CACHE);
+                    await cache.put(request, response.clone());
+                    return response;
+                }
+                if (response.status >= 500 && cached) return cached;
+                return response;
+            } catch (error) {
+                const fallback = cached || await matchGuideCache(request, true);
+                if (fallback) return fallback;
+                if (request.mode === "navigate") {
+                    const guideHome = await caches.match("./Arduino%20Guide.html");
+                    if (guideHome) return guideHome;
+                }
+                return new Response(
+                    "This Arduino Guide resource is not available offline.",
+                    { status: 503 }
+                );
+            }
+        }
 
         if (cached) return cached;
 
         try {
-
             const response = await fetch(request);
-
             if (response.ok) {
-
                 const cache = await caches.open(ASSET_CACHE);
-
-                await cache.put(
-                    request,
-                    response.clone()
-                );
-
+                await cache.put(request, response.clone());
             }
-
             return response;
-
         } catch (error) {
-
-            if (request.mode === "navigate") {
-
-                const fallback = await caches.match(
-                    "./Arduino%20Guide.html"
-                );
-
-                if (fallback) return fallback;
-
-            }
-
             return new Response(
                 "This Arduino Guide resource is not available offline.",
                 { status: 503 }
             );
-
         }
-
     })());
 
 });

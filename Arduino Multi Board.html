@@ -51,12 +51,14 @@
   </main>
   <script>
     const params=new URLSearchParams(location.search);
+    const simulatorBuild=params.get("simVersion")||"1.5.18";
     for(const [id,key,node] of [["boardOne","gse1","1"],["boardTwo","gse2","2"]]){
       const frame=document.getElementById(id);
       const url=new URL("Arduino Uno.html",location.href);
       url.searchParams.set("gse",params.get(key)||"");
       url.searchParams.set("board","arduino:avr:uno");
       url.searchParams.set("node",node);
+      url.searchParams.set("simVersion",simulatorBuild);
       frame.src=url.href;
     }
     const modelRow=document.getElementById("modelRow");

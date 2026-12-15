@@ -3721,6 +3721,7 @@ async function runSimulator(){
       multiURL.searchParams.set("gse1",tokenOne);
       multiURL.searchParams.set("gse2",tokenTwo);
       multiURL.searchParams.set("model","car");
+      multiURL.searchParams.set("simVersion","1.5.18");
       window.location.href=multiURL.href;
       return;
     }
@@ -3740,6 +3741,7 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
+    simulatorURL.searchParams.set("simVersion", "1.5.18");
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -4674,7 +4676,7 @@ async function prepareEditorOfflineWorkspace() {
     throw new Error("Offline caching needs a supported browser and HTTPS or localhost.");
   }
 
-  const registration = await navigator.serviceWorker.register("./service-worker.js");
+  const registration = await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
   await registration.update();
   if (registration.installing) {
     const worker = registration.installing;
