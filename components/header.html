@@ -2,8 +2,8 @@
 <div class="topbar">
 
   <img src="Images/logo-left.png" class="logo left" alt="Arduino Guide book and circuit logo">
-<div class="menu-buttons">
-<div class="menu-dropdown" data-offline-only hidden>
+<div class="menu-buttons" data-offline-only hidden>
+<div class="menu-dropdown">
 
     <button class="menu-toggle"
             onclick="toggleMenuDropdown(this, event)"
@@ -15,16 +15,27 @@
     </button>
 
     <div class="menu-dropdown-content">
-        <a href="Arduino%20Guide.html#home">Home</a>
-        <a href="Arduino%20Code.html">Editor</a>
-        <a href="Examples.html#examples">Examples</a>
-        <a href="Arduino%20Tutorial.html#home">Tutorials</a>
-        <a href="Arduino%20Quiz.html">Quizzes</a>
-        <a href="Feedback.html#about">Feedback</a>
+    <button type="button" onclick="openOfflineNavCustomizer()">
+        ⚙ Customize Navigation
+    </button>
+
     </div>
 
 </div>
-
+<button
+    id="saveOfflineNavigation"
+    type="button"
+    onclick="saveOfflineNavigation()"
+    hidden>
+    ✓ Save Navigation
+</button>
+<button
+    id="resetOfflineNavigation"
+    type="button"
+    onclick="resetOfflineNavigation()"
+    hidden>
+    ↺ Reset Navigation
+</button>
 </div>
   <div class="title">
     Arduino Guide

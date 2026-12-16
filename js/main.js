@@ -2383,6 +2383,717 @@ window.getWorkspaceStatus = function () {
 };
 
 
+
+/* =========================================================
+   OFFLINE WORKSPACE — NAVIGATION EDITOR
+========================================================= */
+
+const OFFLINE_NAV_KEY = "arduino-offline-navigation";
+
+let offlineNavEditing = false;
+let offlineNavBaseHTML = null;
+let offlineNavCurrent = null;
+let offlineNavDragged = null;
+
+function getOfflineNav() {
+    return document.querySelector("header nav");
+}
+
+/* Create the removed-items area */
+function createOfflineNavTray() {
+
+    let tray = document.getElementById("offlineNavTray");
+
+    if (tray) return tray;
+
+    tray = document.createElement("section");
+    tray.id = "offlineNavTray";
+
+    tray.innerHTML = `
+        <strong>Removed Navigation Items</strong>
+        <p>Drag items back into the navigation to restore them.</p>
+        <div id="offlineNavTrayItems"></div>
+    `;
+
+    document.body.appendChild(tray);
+
+    return tray;
+}
+function prepareOfflineNavContainers(nav) {
+
+    nav.dataset.navContainerId = "main-navigation";
+
+    nav.querySelectorAll(".dropdown-menu").forEach((menu, index) => {
+        if (!menu.dataset.navContainerId) {
+            menu.dataset.navContainerId = "nav-dropdown-" + index;
+        }
+    });
+
+}
+
+function rememberOfflineNavOrigin(item) {
+
+    const link = item.querySelector("a");
+    if (!link) return;
+
+    const parent = item.parentElement;
+
+    if (!parent || parent.id === "offlineNavTrayItems") return;
+
+    if (!parent.dataset.navContainerId) {
+        parent.dataset.navContainerId =
+            "nav-container-" + Math.random().toString(36).slice(2, 9);
+    }
+
+    const siblings = Array.from(parent.children);
+    const index = siblings.indexOf(item);
+
+    link.dataset.navOriginContainer = parent.dataset.navContainerId;
+    link.dataset.navOriginIndex = String(index);
+
+}
+
+/* Add editor styling */
+function addOfflineNavEditorStyles() {
+
+    if (document.getElementById("offlineNavEditorStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "offlineNavEditorStyles";
+
+    style.textContent = `
+        [hidden] {
+            display: none !important;
+        }
+
+        #saveOfflineNavigation {
+            padding: 8px 12px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+#resetOfflineNavigation {
+    padding: 8px 12px;
+    border: 1px solid #c33;
+    border-radius: 6px;
+    background: #c33;
+    color: white;
+    cursor: pointer;
+    margin-left: 5px;
+}
+
+#offlineNavTray {
+    cursor: default;
+    border-style: dashed;
+}
+
+#offlineNavTrayItems {
+    min-height: 55px;
+    padding: 8px;
+}
+
+#offlineNavTrayItems .offline-nav-item {
+    cursor: grab;
+}
+
+nav.offline-nav-editing .dropdown-menu {
+    min-height: 35px;
+    padding: 6px;
+    border: 1px dashed var(--accent);
+}
+
+nav.offline-nav-editing .dropdown {
+    display: inline-block;
+    vertical-align: top;
+}
+        nav.offline-nav-editing a {
+            cursor: grab;
+            outline: 1px dashed var(--accent);
+            outline-offset: 2px;
+        }
+
+        .offline-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .dropdown-menu .offline-nav-item {
+            display: flex;
+            width: 100%;
+        }
+
+        .offline-nav-remove,
+        .offline-nav-remove-group {
+            cursor: pointer;
+            border: 1px solid #c33;
+            border-radius: 4px;
+            background: #c33;
+            color: white;
+            font-size: 13px;
+            padding: 2px 6px;
+        }
+
+        .offline-nav-remove-group {
+            margin: 4px;
+        }
+
+        #offlineNavTray {
+            position: fixed;
+            z-index: 99999;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            min-height: 90px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 12px;
+            border: 2px dashed var(--accent);
+            border-radius: 8px;
+            background: var(--panel, #e9f4ff);
+            color: var(--text, #0b1c2d);
+            display: none;
+        }
+
+        #offlineNavTray p {
+            margin: 4px 0 10px;
+            font-size: 12px;
+        }
+
+        #offlineNavTrayItems {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        #offlineNavTrayItems .offline-nav-item {
+            padding: 5px;
+            border: 1px solid var(--accent);
+            border-radius: 5px;
+        }
+
+        nav.offline-nav-editing .dropdown {
+            outline: 1px dashed var(--accent2);
+            outline-offset: 3px;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+/* Wrap links with their own remove button */
+function makeOfflineNavItems(container) {
+
+    container.querySelectorAll("a").forEach(link => {
+
+        if (link.closest(".offline-nav-item")) return;
+
+        const wrapper = document.createElement("span");
+        wrapper.className = "offline-nav-item";
+
+        link.parentNode.insertBefore(wrapper, link);
+        wrapper.appendChild(link);
+
+        link.draggable = true;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "offline-nav-remove";
+        remove.textContent = "−";
+        remove.title = "Remove this link";
+
+        wrapper.appendChild(remove);
+
+    });
+
+    container.querySelectorAll(".dropdown").forEach(dropdown => {
+
+        if (dropdown.querySelector(":scope > .offline-nav-remove-group")) return;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "offline-nav-remove-group";
+        remove.textContent = "−";
+        remove.title = "Remove dropdown and split its links";
+
+        dropdown.appendChild(remove);
+
+    });
+}
+
+/* Build a new dropdown from two links */
+function createOfflineNavDropdown(firstItem, secondItem) {
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "dropdown";
+
+    const button = document.createElement("button");
+    button.className = "dropdown-btn";
+    button.type = "button";
+
+    const firstLink = firstItem.querySelector("a");
+
+    button.innerHTML = `
+        <span class="dropdown-title">
+            ${firstLink?.textContent.trim() || "New Dropdown"}
+        </span>
+        <span class="dropdown-arrow">▾</span>
+    `;
+
+    button.onclick = function(event) {
+        toggleDropdown(this, event);
+    };
+
+    const menu = document.createElement("div");
+    menu.className = "dropdown-menu";
+
+    menu.appendChild(firstItem);
+    menu.appendChild(secondItem);
+
+    dropdown.appendChild(button);
+    dropdown.appendChild(menu);
+
+    menu.dataset.navContainerId =
+        "nav-dropdown-" + Math.random().toString(36).slice(2, 9);
+
+    return dropdown;
+}
+
+function resetOfflineNavigation() {
+
+    if (!offlineNavEditing) return;
+
+    const nav = getOfflineNav();
+
+    if (!nav || offlineNavBaseHTML === null) return;
+
+    const confirmed = confirm(
+        "Restore the original navigation?\n\n" +
+        "Your custom navigation and removed items will be discarded."
+    );
+
+    if (!confirmed) return;
+
+    localStorage.removeItem(OFFLINE_NAV_KEY);
+
+    nav.innerHTML = offlineNavBaseHTML;
+    nav.classList.remove("offline-nav-editing");
+
+    document.getElementById("offlineNavTray")?.remove();
+
+    document.getElementById("saveOfflineNavigation").hidden = true;
+    document.getElementById("resetOfflineNavigation").hidden = true;
+
+    offlineNavEditing = false;
+    offlineNavDragged = null;
+
+    showPopup("Original navigation restored");
+
+}
+
+/* Start editing */
+function openOfflineNavCustomizer() {
+
+    if (!isOfflineFeatureRestricted()) {
+        alert("Navigation editing is available in Offline Workspace.");
+        return;
+    }
+const resetButton = document.getElementById("resetOfflineNavigation");
+
+if (resetButton) {
+    resetButton.hidden = false;
+}
+
+    const nav = getOfflineNav();
+    if (!nav) return;
+
+    if (offlineNavEditing) return;
+
+    addOfflineNavEditorStyles();
+
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    offlineNavEditing = true;
+    offlineNavCurrent = nav;
+
+    nav.classList.add("offline-nav-editing");
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    if (saveButton) saveButton.hidden = false;
+
+    const tray = createOfflineNavTray();
+    const trayItems = document.getElementById("offlineNavTrayItems");
+
+    tray.style.display = "block";
+
+    /* Restore previously removed items */
+    trayItems.innerHTML = "";
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(OFFLINE_NAV_KEY) || "{}");
+
+        if (saved.droppedHTML) {
+            trayItems.innerHTML = saved.droppedHTML;
+        }
+
+    } catch (error) {
+        console.warn("Could not restore removed navigation items:", error);
+    }
+prepareOfflineNavContainers(nav);
+    makeOfflineNavItems(nav);
+    makeOfflineNavItems(trayItems);
+
+    bindOfflineNavDragEvents(nav);
+    bindOfflineNavDragEvents(trayItems);
+
+    document.querySelectorAll(".menu-dropdown").forEach(menu => {
+        menu.classList.remove("open");
+    });
+}
+
+function restoreOfflineNavItem(item) {
+
+    const link = item.querySelector("a");
+    const nav = getOfflineNav();
+
+    if (!link || !nav) return false;
+
+    const containerId = link.dataset.navOriginContainer;
+    const originalIndex = Number(link.dataset.navOriginIndex);
+
+    let originalContainer = null;
+
+    nav.querySelectorAll("[data-nav-container-id]").forEach(container => {
+        if (container.dataset.navContainerId === containerId) {
+            originalContainer = container;
+        }
+    });
+
+    if (!originalContainer) {
+        originalContainer = nav;
+    }
+
+    const children = Array.from(originalContainer.children)
+        .filter(child => child !== item);
+
+    const target = children[originalIndex];
+
+    if (target) {
+        originalContainer.insertBefore(item, target);
+    } else {
+        originalContainer.appendChild(item);
+    }
+
+    delete link.dataset.navOriginContainer;
+    delete link.dataset.navOriginIndex;
+
+    return true;
+}
+
+/* Drag and drop */
+function bindOfflineNavDragEvents(container) {
+
+    if (container.dataset.navDragBound === "true") return;
+    container.dataset.navDragBound = "true";
+
+    container.addEventListener("dragstart", event => {
+
+        const link = event.target.closest("a");
+        if (!link) return;
+
+        offlineNavDragged = link.closest(".offline-nav-item");
+
+        if (!offlineNavDragged) return;
+
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", "offline-nav-item");
+
+    });
+
+    container.addEventListener("dragover", event => {
+
+        if (!offlineNavDragged) return;
+
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+
+    });
+
+    container.addEventListener("drop", event => {
+
+        if (!offlineNavDragged) return;
+
+        event.preventDefault();
+
+        const dragged = offlineNavDragged;
+        const targetLink = event.target.closest("a");
+        const targetMenu = event.target.closest(".dropdown-menu");
+        const targetDropdown = event.target.closest(".dropdown");
+
+        /* Dropping into the removed-items area */
+        if (container.id === "offlineNavTrayItems") {
+            container.appendChild(dragged);
+            offlineNavDragged = null;
+            return;
+        }
+
+        /* Dropping directly into an existing dropdown */
+        if (targetMenu && !targetMenu.contains(dragged)) {
+            targetMenu.appendChild(dragged);
+        }
+
+        /* Dropping onto another link */
+        else if (targetLink) {
+
+            const targetItem = targetLink.closest(".offline-nav-item");
+
+            if (!targetItem || targetItem === dragged) {
+                offlineNavDragged = null;
+                return;
+            }
+
+            /* Inside a dropdown: place it beside the target */
+            if (targetMenu) {
+                targetItem.after(dragged);
+            }
+
+            /* On the main navigation: create a dropdown */
+            else {
+                const newDropdown = createOfflineNavDropdown(
+                    targetItem,
+                    dragged
+                );
+
+                targetItem.replaceWith(newDropdown);
+            }
+
+        }
+
+        /* Dropping onto an existing dropdown button */
+        else if (targetDropdown && targetDropdown !== dragged) {
+
+            const menu = targetDropdown.querySelector(".dropdown-menu");
+
+            if (menu) menu.appendChild(dragged);
+
+        }
+
+        /* Dropping onto empty navigation space */
+        else if (container === offlineNavCurrent) {
+            container.appendChild(dragged);
+        }
+
+        offlineNavDragged = null;
+
+    });
+
+}
+
+/* Handle minus buttons */
+document.addEventListener("click", event => {
+
+    if (!offlineNavEditing) return;
+
+    const removeLink = event.target.closest(".offline-nav-remove");
+
+    if (removeLink) {
+
+        const item = removeLink.closest(".offline-nav-item");
+        const tray = document.getElementById("offlineNavTrayItems");
+
+        if (!item || !tray) return;
+
+        if (item.parentElement === tray) {
+            // Minus inside the tray means restore the original position.
+            restoreOfflineNavItem(item);
+        } else {
+            rememberOfflineNavOrigin(item);
+            tray.appendChild(item);
+        }
+
+        return;
+    }
+
+    const removeGroup = event.target.closest(".offline-nav-remove-group");
+
+    if (removeGroup) {
+
+        const dropdown = removeGroup.closest(".dropdown");
+        const menu = dropdown?.querySelector(".dropdown-menu");
+        const nav = getOfflineNav();
+
+        if (!dropdown || !menu || !nav) return;
+
+        const items = Array.from(menu.children);
+
+        items.forEach(item => {
+            nav.insertBefore(item, dropdown);
+        });
+
+        dropdown.remove();
+
+    }
+
+});
+
+/* Clean editor-only controls before saving */
+function cleanOfflineNavHTML(container) {
+
+    const clone = container.cloneNode(true);
+
+    clone.querySelectorAll(
+        ".offline-nav-remove, .offline-nav-remove-group"
+    ).forEach(button => button.remove());
+
+    clone.querySelectorAll(".offline-nav-item").forEach(wrapper => {
+        wrapper.replaceWith(...wrapper.childNodes);
+    });
+
+    clone.querySelectorAll("[draggable]").forEach(item => {
+        item.removeAttribute("draggable");
+    });
+
+    clone.querySelectorAll(".open").forEach(item => {
+        item.classList.remove("open");
+    });
+
+    clone.classList.remove("offline-nav-editing");
+
+    return clone.innerHTML;
+}
+
+/* Save and exit */
+function saveOfflineNavigation() {
+
+    if (!offlineNavEditing) return;
+
+    const nav = getOfflineNav();
+    const tray = document.getElementById("offlineNavTrayItems");
+
+    if (!nav || !tray) return;
+
+    const navHTML = cleanOfflineNavHTML(nav);
+    const droppedHTML = cleanOfflineNavHTML(tray);
+
+    const savedData = {
+        version: 1,
+        navHTML,
+        droppedHTML
+    };
+
+    localStorage.setItem(
+        OFFLINE_NAV_KEY,
+        JSON.stringify(savedData)
+    );
+
+    nav.innerHTML = navHTML;
+    nav.classList.remove("offline-nav-editing");
+
+    document.getElementById("offlineNavTray")?.remove();
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    if (saveButton) saveButton.hidden = true;
+
+    offlineNavEditing = false;
+    offlineNavDragged = null;
+
+    showPopup("Navigation saved");
+
+const resetButton = document.getElementById("resetOfflineNavigation");
+
+if (resetButton) {
+    resetButton.hidden = true;
+}
+
+}
+
+/* Apply saved navigation when Workspace is active */
+function applyOfflineNavigation() {
+
+    const nav = getOfflineNav();
+    if (!nav) return;
+
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    if (offlineNavEditing) return;
+
+    if (isOfflineFeatureRestricted()) {
+
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem(OFFLINE_NAV_KEY) || "{}"
+            );
+
+            if (saved.navHTML) {
+                nav.innerHTML = saved.navHTML;
+            }
+
+        } catch (error) {
+            console.warn("Could not load saved navigation:", error);
+        }
+
+    } else {
+
+        nav.innerHTML = offlineNavBaseHTML;
+
+    }
+
+}
+
+/* React to Workspace changes */
+window.addEventListener("workspace-state-changed", () => {
+
+    if (!isOfflineFeatureRestricted() && offlineNavEditing) {
+
+        offlineNavEditing = false;
+
+        document.getElementById("offlineNavTray")?.remove();
+
+        const saveButton = document.getElementById("saveOfflineNavigation");
+        if (saveButton) saveButton.hidden = true;
+const resetButton = document.getElementById("resetOfflineNavigation");
+if (resetButton) resetButton.hidden = true;
+
+    }
+
+    applyOfflineNavigation();
+
+});
+
+/* Handle the dynamically loaded header */
+function initializeOfflineNavigation() {
+
+    const nav = getOfflineNav();
+
+    if (!nav || nav === offlineNavCurrent) return;
+
+    offlineNavCurrent = nav;
+    offlineNavBaseHTML = nav.innerHTML;
+
+    applyOfflineNavigation();
+
+}
+
+const offlineNavObserver = new MutationObserver(() => {
+    initializeOfflineNavigation();
+});
+
+offlineNavObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+});
+
+window.addEventListener("load", initializeOfflineNavigation);
+
+
 /* ================================================================
    ARDUINO GUIDE LABS
    Automatic unlock / Permanent local storage
