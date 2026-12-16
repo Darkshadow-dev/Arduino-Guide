@@ -935,6 +935,10 @@ const GUIDE_ACCOUNT_KEYS = [
 
     "progress",
 
+
+    /* Workspace navigation layout */
+    "arduino-offline-navigation",
+
     /* ------------------------------------------------------------
        Firebase
        ------------------------------------------------------------ */
@@ -2383,23 +2387,432 @@ window.getWorkspaceStatus = function () {
 };
 
 
-
 /* =========================================================
-   OFFLINE WORKSPACE — NAVIGATION EDITOR
+   OFFLINE WORKSPACE — NAVIGATION EDITOR v2
+   Drag / Drop / Dropdowns / Restore / Save / Animations
 ========================================================= */
 
 const OFFLINE_NAV_KEY = "arduino-offline-navigation";
+const OFFLINE_NAV_VERSION = 2;
 
 let offlineNavEditing = false;
 let offlineNavBaseHTML = null;
 let offlineNavCurrent = null;
 let offlineNavDragged = null;
+let offlineNavDragSource = null;
+let offlineNavEventsReady = false;
+
+
+/* =========================================================
+   BASIC HELPERS
+========================================================= */
 
 function getOfflineNav() {
     return document.querySelector("header nav");
 }
 
-/* Create the removed-items area */
+function getOfflineNavTray() {
+    return document.getElementById("offlineNavTrayItems");
+}
+
+function getOfflineNavSavedData() {
+    try {
+        const data = JSON.parse(
+            localStorage.getItem(OFFLINE_NAV_KEY) || "null"
+        );
+
+        return data?.version === OFFLINE_NAV_VERSION ? data : null;
+
+    } catch (error) {
+        console.warn("[Navigation] Could not read saved navigation:", error);
+        return null;
+    }
+}
+
+function createOfflineNavId() {
+    return "nav-" + Math.random().toString(36).slice(2, 11);
+}
+
+function getOfflineNavItem(link) {
+    return link?.closest(".offline-nav-item") || null;
+}
+
+
+/* =========================================================
+   CONTAINER IDENTIFIERS
+========================================================= */
+
+function prepareOfflineNavContainers(nav) {
+
+    nav.dataset.navContainerId = "main-navigation";
+
+    nav.querySelectorAll(".dropdown-menu").forEach(menu => {
+
+        if (!menu.dataset.navContainerId) {
+            menu.dataset.navContainerId = createOfflineNavId();
+        }
+
+    });
+
+}
+
+function rememberOfflineNavOrigin(item) {
+
+    const link = item.querySelector("a");
+    const parent = item.parentElement;
+
+    if (!link || !parent || parent.id === "offlineNavTrayItems") return;
+
+    if (!parent.dataset.navContainerId) {
+        parent.dataset.navContainerId = createOfflineNavId();
+    }
+
+    const children = Array.from(parent.children);
+    const index = children.indexOf(item);
+
+    const previous = children[index - 1];
+    const next = children[index + 1];
+
+    link.dataset.navOriginContainer = parent.dataset.navContainerId;
+    link.dataset.navOriginIndex = String(index);
+
+    link.dataset.navOriginPrevious =
+        previous?.querySelector("a")?.dataset.navItemId ||
+        previous?.dataset.navItemId || "";
+
+    link.dataset.navOriginNext =
+        next?.querySelector("a")?.dataset.navItemId ||
+        next?.dataset.navItemId || "";
+
+}
+
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+
+function animateOfflineNavChange(action) {
+
+    const nav = getOfflineNav();
+    const tray = getOfflineNavTray();
+
+    const elements = [
+        ...(nav?.querySelectorAll(".offline-nav-item, .dropdown") || []),
+        ...(tray?.querySelectorAll(".offline-nav-item") || [])
+    ];
+
+    const positions = new Map();
+
+    elements.forEach(element => {
+        positions.set(element, element.getBoundingClientRect());
+    });
+
+    action();
+
+    requestAnimationFrame(() => {
+
+        positions.forEach((before, element) => {
+
+            if (!element.isConnected) return;
+
+            const after = element.getBoundingClientRect();
+
+            const x = before.left - after.left;
+            const y = before.top - after.top;
+
+            if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+
+            element.animate([
+                {
+                    transform: `translate(${x}px, ${y}px)`
+                },
+                {
+                    transform: "translate(0, 0)"
+                }
+            ], {
+                duration: 220,
+                easing: "cubic-bezier(.2,.8,.2,1)"
+            });
+
+        });
+
+    });
+
+}
+
+function animateOfflineNavEntry(element) {
+
+    element.animate([
+        {
+            opacity: 0,
+            transform: "scale(.94)"
+        },
+        {
+            opacity: 1,
+            transform: "scale(1)"
+        }
+    ], {
+        duration: 200,
+        easing: "ease-out"
+    });
+
+}
+
+
+/* =========================================================
+   EDITOR STYLES
+========================================================= */
+
+function addOfflineNavEditorStyles() {
+
+    if (document.getElementById("offlineNavEditorStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "offlineNavEditorStyles";
+
+    style.textContent = `
+
+        #saveOfflineNavigation,
+        #resetOfflineNavigation {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 13px;
+            color: white;
+            cursor: pointer;
+            margin: 4px;
+            transition: transform .18s ease, filter .18s ease;
+        }
+
+        #saveOfflineNavigation {
+            background: var(--accent, #00979d);
+        }
+
+        #resetOfflineNavigation {
+            background: #c33;
+        }
+
+        #saveOfflineNavigation:hover,
+        #resetOfflineNavigation:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        #saveOfflineNavigation:active,
+        #resetOfflineNavigation:active {
+            transform: scale(.96);
+        }
+
+        /* Editing state */
+
+        nav.offline-nav-editing {
+            position: relative;
+        }
+
+        nav.offline-nav-editing .offline-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            position: relative;
+            transition: opacity .15s ease;
+        }
+
+        nav.offline-nav-editing .offline-nav-item > a {
+            cursor: grab;
+            outline: 1px dashed var(--accent);
+            outline-offset: 3px;
+        }
+
+        nav.offline-nav-editing .offline-nav-item > a:active {
+            cursor: grabbing;
+        }
+
+        nav.offline-nav-editing .dropdown {
+            position: relative;
+            outline: 1px dashed var(--accent2, #00c853);
+            outline-offset: 3px;
+            border-radius: 5px;
+        }
+
+        nav.offline-nav-editing .dropdown-btn {
+            cursor: grab;
+        }
+
+        nav.offline-nav-editing .dropdown-btn:active {
+            cursor: grabbing;
+        }
+
+        nav.offline-nav-editing .dropdown-menu {
+            min-width: 130px;
+            min-height: 40px;
+            border: 1px dashed var(--accent);
+            border-radius: 6px;
+            padding: 7px;
+            transition: background .15s ease;
+        }
+
+        nav.offline-nav-editing .dropdown-menu.nav-drop-hover {
+            background: color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+
+        /* Keep the original spacer elements and layout */
+
+        nav.offline-nav-editing .nav-spacer {
+            pointer-events: auto;
+        }
+
+        /* Remove buttons */
+
+        .offline-nav-remove,
+        .offline-nav-remove-group {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 21px;
+            height: 21px;
+            padding: 0;
+            border: none;
+            border-radius: 5px;
+            background: #c33;
+            color: white;
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+            transition: transform .15s ease, background .15s ease;
+        }
+
+        .offline-nav-remove:hover,
+        .offline-nav-remove-group:hover {
+            background: #e44;
+            transform: scale(1.13);
+        }
+
+        .offline-nav-remove-group {
+            position: absolute;
+            top: -11px;
+            right: -11px;
+            z-index: 20;
+        }
+
+        .dropdown-menu .offline-nav-item {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Drag feedback */
+
+        .nav-being-dragged {
+            opacity: .35 !important;
+        }
+
+        .nav-drop-target {
+            outline: 2px solid var(--accent2, #00c853) !important;
+            outline-offset: 4px;
+        }
+
+        /* Removed items tray */
+
+        #offlineNavTray {
+            position: fixed;
+            z-index: 99999;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            max-height: 190px;
+            overflow-y: auto;
+            padding: 14px;
+            border: 2px dashed var(--accent);
+            border-radius: 12px;
+            background: var(--panel, #e9f4ff);
+            color: var(--text, #0b1c2d);
+            box-shadow: 0 8px 28px #0003;
+            animation: offlineNavTrayIn .24s ease-out;
+        }
+
+        #offlineNavTray strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        #offlineNavTray p {
+            margin: 0 0 10px;
+            font-size: 12px;
+            opacity: .75;
+        }
+
+        #offlineNavTrayItems {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            min-height: 55px;
+            padding: 7px;
+            border-radius: 7px;
+        }
+
+        #offlineNavTrayItems.nav-drop-hover {
+            background: color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+
+        #offlineNavTrayItems .offline-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            cursor: grab;
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+        }
+
+        #offlineNavTrayItems a {
+            cursor: grab;
+        }
+
+        @keyframes offlineNavTrayIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes offlineNavTrayOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #offlineNavTray,
+            .offline-nav-remove,
+            .offline-nav-remove-group,
+            #saveOfflineNavigation,
+            #resetOfflineNavigation {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+    `;
+
+    document.head.appendChild(style);
+}
+
+
+/* =========================================================
+   REMOVED ITEMS TRAY
+========================================================= */
+
 function createOfflineNavTray() {
 
     let tray = document.getElementById("offlineNavTray");
@@ -2411,7 +2824,10 @@ function createOfflineNavTray() {
 
     tray.innerHTML = `
         <strong>Removed Navigation Items</strong>
-        <p>Drag items back into the navigation to restore them.</p>
+        <p>
+            Drag items back into the navigation.
+            Press − on an item to restore its previous position.
+        </p>
         <div id="offlineNavTrayItems"></div>
     `;
 
@@ -2419,173 +2835,12 @@ function createOfflineNavTray() {
 
     return tray;
 }
-function prepareOfflineNavContainers(nav) {
 
-    nav.dataset.navContainerId = "main-navigation";
 
-    nav.querySelectorAll(".dropdown-menu").forEach((menu, index) => {
-        if (!menu.dataset.navContainerId) {
-            menu.dataset.navContainerId = "nav-dropdown-" + index;
-        }
-    });
+/* =========================================================
+   PREPARE LINKS AND DROPDOWNS
+========================================================= */
 
-}
-
-function rememberOfflineNavOrigin(item) {
-
-    const link = item.querySelector("a");
-    if (!link) return;
-
-    const parent = item.parentElement;
-
-    if (!parent || parent.id === "offlineNavTrayItems") return;
-
-    if (!parent.dataset.navContainerId) {
-        parent.dataset.navContainerId =
-            "nav-container-" + Math.random().toString(36).slice(2, 9);
-    }
-
-    const siblings = Array.from(parent.children);
-    const index = siblings.indexOf(item);
-
-    link.dataset.navOriginContainer = parent.dataset.navContainerId;
-    link.dataset.navOriginIndex = String(index);
-
-}
-
-/* Add editor styling */
-function addOfflineNavEditorStyles() {
-
-    if (document.getElementById("offlineNavEditorStyles")) return;
-
-    const style = document.createElement("style");
-    style.id = "offlineNavEditorStyles";
-
-    style.textContent = `
-        [hidden] {
-            display: none !important;
-        }
-
-        #saveOfflineNavigation {
-            padding: 8px 12px;
-            border: 1px solid var(--accent);
-            border-radius: 6px;
-            background: var(--accent);
-            color: white;
-            cursor: pointer;
-            margin-left: 8px;
-        }
-
-#resetOfflineNavigation {
-    padding: 8px 12px;
-    border: 1px solid #c33;
-    border-radius: 6px;
-    background: #c33;
-    color: white;
-    cursor: pointer;
-    margin-left: 5px;
-}
-
-#offlineNavTray {
-    cursor: default;
-    border-style: dashed;
-}
-
-#offlineNavTrayItems {
-    min-height: 55px;
-    padding: 8px;
-}
-
-#offlineNavTrayItems .offline-nav-item {
-    cursor: grab;
-}
-
-nav.offline-nav-editing .dropdown-menu {
-    min-height: 35px;
-    padding: 6px;
-    border: 1px dashed var(--accent);
-}
-
-nav.offline-nav-editing .dropdown {
-    display: inline-block;
-    vertical-align: top;
-}
-        nav.offline-nav-editing a {
-            cursor: grab;
-            outline: 1px dashed var(--accent);
-            outline-offset: 2px;
-        }
-
-        .offline-nav-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .dropdown-menu .offline-nav-item {
-            display: flex;
-            width: 100%;
-        }
-
-        .offline-nav-remove,
-        .offline-nav-remove-group {
-            cursor: pointer;
-            border: 1px solid #c33;
-            border-radius: 4px;
-            background: #c33;
-            color: white;
-            font-size: 13px;
-            padding: 2px 6px;
-        }
-
-        .offline-nav-remove-group {
-            margin: 4px;
-        }
-
-        #offlineNavTray {
-            position: fixed;
-            z-index: 99999;
-            left: 10px;
-            right: 10px;
-            bottom: 10px;
-            min-height: 90px;
-            max-height: 180px;
-            overflow-y: auto;
-            padding: 12px;
-            border: 2px dashed var(--accent);
-            border-radius: 8px;
-            background: var(--panel, #e9f4ff);
-            color: var(--text, #0b1c2d);
-            display: none;
-        }
-
-        #offlineNavTray p {
-            margin: 4px 0 10px;
-            font-size: 12px;
-        }
-
-        #offlineNavTrayItems {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        #offlineNavTrayItems .offline-nav-item {
-            padding: 5px;
-            border: 1px solid var(--accent);
-            border-radius: 5px;
-        }
-
-        nav.offline-nav-editing .dropdown {
-            outline: 1px dashed var(--accent2);
-            outline-offset: 3px;
-        }
-    `;
-
-    document.head.appendChild(style);
-}
-
-/* Wrap links with their own remove button */
 function makeOfflineNavItems(container) {
 
     container.querySelectorAll("a").forEach(link => {
@@ -2594,6 +2849,10 @@ function makeOfflineNavItems(container) {
 
         const wrapper = document.createElement("span");
         wrapper.className = "offline-nav-item";
+        wrapper.dataset.navItemId =
+            link.dataset.navItemId || createOfflineNavId();
+
+        link.dataset.navItemId = wrapper.dataset.navItemId;
 
         link.parentNode.insertBefore(wrapper, link);
         wrapper.appendChild(link);
@@ -2604,7 +2863,8 @@ function makeOfflineNavItems(container) {
         remove.type = "button";
         remove.className = "offline-nav-remove";
         remove.textContent = "−";
-        remove.title = "Remove this link";
+        remove.title = "Remove or restore this link";
+        remove.draggable = false;
 
         wrapper.appendChild(remove);
 
@@ -2612,21 +2872,39 @@ function makeOfflineNavItems(container) {
 
     container.querySelectorAll(".dropdown").forEach(dropdown => {
 
-        if (dropdown.querySelector(":scope > .offline-nav-remove-group")) return;
+        const button = dropdown.querySelector(":scope > .dropdown-btn");
+
+        if (button) {
+            button.draggable = true;
+        }
+
+        if (dropdown.querySelector(":scope > .offline-nav-remove-group")) {
+            return;
+        }
 
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "offline-nav-remove-group";
         remove.textContent = "−";
-        remove.title = "Remove dropdown and split its links";
+        remove.title = "Split this dropdown into individual links";
 
         dropdown.appendChild(remove);
 
     });
+
 }
 
-/* Build a new dropdown from two links */
+
+/* =========================================================
+   CREATE A NEW DROPDOWN
+========================================================= */
+
 function createOfflineNavDropdown(firstItem, secondItem) {
+
+    const firstLink = firstItem.querySelector("a");
+
+    const titleText =
+        firstLink?.textContent.trim() || "New Dropdown";
 
     const dropdown = document.createElement("div");
     dropdown.className = "dropdown";
@@ -2634,34 +2912,722 @@ function createOfflineNavDropdown(firstItem, secondItem) {
     const button = document.createElement("button");
     button.className = "dropdown-btn";
     button.type = "button";
+    button.draggable = true;
 
-    const firstLink = firstItem.querySelector("a");
+    const title = document.createElement("span");
+    title.className = "dropdown-title";
+    title.textContent = titleText;
 
-    button.innerHTML = `
-        <span class="dropdown-title">
-            ${firstLink?.textContent.trim() || "New Dropdown"}
-        </span>
-        <span class="dropdown-arrow">▾</span>
-    `;
+    const arrow = document.createElement("span");
+    arrow.className = "dropdown-arrow";
+    arrow.textContent = "▾";
 
-    button.onclick = function(event) {
-        toggleDropdown(this, event);
+    button.append(title, arrow);
+
+    button.onclick = event => {
+        toggleDropdown(button, event);
     };
 
     const menu = document.createElement("div");
     menu.className = "dropdown-menu";
+    menu.dataset.navContainerId = createOfflineNavId();
 
-    menu.appendChild(firstItem);
-    menu.appendChild(secondItem);
+    menu.append(firstItem, secondItem);
 
-    dropdown.appendChild(button);
-    dropdown.appendChild(menu);
+    dropdown.append(button, menu);
 
-    menu.dataset.navContainerId =
-        "nav-dropdown-" + Math.random().toString(36).slice(2, 9);
+    animateOfflineNavEntry(dropdown);
 
     return dropdown;
 }
+
+
+/* =========================================================
+   RESTORE REMOVED ITEM TO ITS ORIGINAL POSITION
+========================================================= */
+
+function restoreOfflineNavItem(item) {
+
+    const link = item.querySelector("a");
+    const nav = getOfflineNav();
+
+    if (!link || !nav) return false;
+
+    const containerId = link.dataset.navOriginContainer;
+
+    let container = null;
+
+    if (containerId === "main-navigation") {
+        container = nav;
+    } else {
+
+        container = Array.from(
+            nav.querySelectorAll("[data-nav-container-id]")
+        ).find(element =>
+            element.dataset.navContainerId === containerId
+        );
+
+    }
+
+    // Original dropdown may have been deleted.
+    // In that case restore it to the main navigation.
+    if (!container) {
+        container = nav;
+    }
+
+    const previousId = link.dataset.navOriginPrevious;
+    const nextId = link.dataset.navOriginNext;
+
+    const findItem = id => {
+
+        if (!id) return null;
+
+        return Array.from(
+            nav.querySelectorAll(".offline-nav-item")
+        ).find(wrapper => wrapper.dataset.navItemId === id);
+
+    };
+
+    const previous = findItem(previousId);
+    const next = findItem(nextId);
+
+    animateOfflineNavChange(() => {
+
+        if (next && next.parentElement === container) {
+            container.insertBefore(item, next);
+        }
+
+        else if (previous && previous.parentElement === container) {
+            container.insertBefore(item, previous.nextSibling);
+        }
+
+        else {
+            const index = Number(link.dataset.navOriginIndex);
+
+            const children = Array.from(container.children);
+            const target = children[index];
+
+            if (target) {
+                container.insertBefore(item, target);
+            } else {
+                container.appendChild(item);
+            }
+        }
+
+    });
+
+    delete link.dataset.navOriginContainer;
+    delete link.dataset.navOriginIndex;
+    delete link.dataset.navOriginPrevious;
+    delete link.dataset.navOriginNext;
+
+    return true;
+}
+
+
+/* =========================================================
+   DRAG AND DROP HELPERS
+========================================================= */
+
+function getOfflineNavDragItem(target) {
+
+    if (!(target instanceof Element)) return null;
+
+    if (target.closest(".offline-nav-remove, .offline-nav-remove-group")) {
+        return null;
+    }
+
+    // Dragging a dropdown handle moves the whole dropdown.
+    const dropdownButton = target.closest(".dropdown-btn");
+
+    if (dropdownButton && offlineNavEditing) {
+        return dropdownButton.closest(".dropdown");
+    }
+
+    // Dragging a link moves only that link.
+    const link = target.closest(".offline-nav-item a");
+
+    if (link) {
+        return link.closest(".offline-nav-item");
+    }
+
+    return null;
+}
+
+function getOfflineNavDropTarget(target) {
+
+    if (!(target instanceof Element)) return null;
+
+    const item = target.closest(".offline-nav-item");
+
+    if (item) return item;
+
+    const dropdown = target.closest(".dropdown");
+
+    if (dropdown) return dropdown;
+
+    const spacer = target.closest(".nav-spacer");
+
+    if (spacer) return spacer;
+
+    return null;
+}
+
+function getOfflineNavDropSide(event, target) {
+
+    const rect = target.getBoundingClientRect();
+
+    const horizontal =
+        target.parentElement === getOfflineNav() ||
+        target.classList.contains("nav-spacer");
+
+    const position = horizontal
+        ? (event.clientX - rect.left) / Math.max(rect.width, 1)
+        : (event.clientY - rect.top) / Math.max(rect.height, 1);
+
+    return position < 0.5 ? "before" : "after";
+}
+
+function isOfflineNavTopLevel(item) {
+
+    const nav = getOfflineNav();
+
+    return item?.parentElement === nav;
+}
+
+function finishOfflineNavDrag() {
+
+    document.querySelectorAll(
+        ".nav-being-dragged, .nav-drop-target, .nav-drop-hover"
+    ).forEach(element => {
+        element.classList.remove(
+            "nav-being-dragged",
+            "nav-drop-target",
+            "nav-drop-hover"
+        );
+    });
+
+    offlineNavDragged = null;
+    offlineNavDragSource = null;
+
+}
+
+
+/* =========================================================
+   MAIN DRAG AND DROP ENGINE
+========================================================= */
+
+function bindOfflineNavDragEvents(container) {
+
+    if (container.dataset.navDragBound === "true") return;
+
+    container.dataset.navDragBound = "true";
+
+    container.addEventListener("dragstart", event => {
+
+        if (!offlineNavEditing) return;
+
+        const item = getOfflineNavDragItem(event.target);
+
+        if (!item) {
+            event.preventDefault();
+            return;
+        }
+
+        offlineNavDragged = item;
+        offlineNavDragSource = item.parentElement;
+
+        if (item.classList.contains("offline-nav-item")) {
+            rememberOfflineNavOrigin(item);
+        }
+
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", "offline-navigation");
+
+        requestAnimationFrame(() => {
+            item.classList.add("nav-being-dragged");
+        });
+
+    });
+
+    container.addEventListener("dragover", event => {
+
+        if (!offlineNavEditing || !offlineNavDragged) return;
+
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+
+        const menu = event.target.closest(".dropdown-menu");
+
+        if (menu) {
+            menu.classList.add("nav-drop-hover");
+        }
+
+        if (container.id === "offlineNavTrayItems") {
+            container.classList.add("nav-drop-hover");
+        }
+
+    });
+
+    container.addEventListener("dragleave", event => {
+
+        if (!container.contains(event.relatedTarget)) {
+            container.classList.remove("nav-drop-hover");
+        }
+
+    });
+
+    container.addEventListener("drop", event => {
+
+        if (!offlineNavEditing || !offlineNavDragged) return;
+
+        event.preventDefault();
+
+        const dragged = offlineNavDragged;
+        const nav = getOfflineNav();
+        const tray = getOfflineNavTray();
+
+        /* -----------------------------------------
+           DROP INTO REMOVED ITEMS
+        ----------------------------------------- */
+
+        if (container === tray) {
+
+            if (dragged.classList.contains("offline-nav-item")) {
+
+                animateOfflineNavChange(() => {
+                    tray.appendChild(dragged);
+                });
+
+            }
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP INTO A DROPDOWN MENU
+        ----------------------------------------- */
+
+        const targetMenu = event.target.closest(".dropdown-menu");
+
+        if (targetMenu) {
+
+            // Don't put whole dropdowns inside other dropdowns.
+            if (dragged.classList.contains("dropdown")) {
+                finishOfflineNavDrag();
+                return;
+            }
+
+            if (targetMenu.contains(dragged)) {
+                finishOfflineNavDrag();
+                return;
+            }
+
+            const targetItem = event.target.closest(".offline-nav-item");
+
+            animateOfflineNavChange(() => {
+
+                if (targetItem && targetItem !== dragged) {
+
+                    const side = getOfflineNavDropSide(event, targetItem);
+
+                    targetMenu.insertBefore(
+                        dragged,
+                        side === "before"
+                            ? targetItem
+                            : targetItem.nextSibling
+                    );
+
+                } else {
+                    targetMenu.appendChild(dragged);
+                }
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON ANOTHER ITEM
+        ----------------------------------------- */
+
+        const target = getOfflineNavDropTarget(event.target);
+
+        if (target && target !== dragged) {
+
+            const draggedIsLink =
+                dragged.classList.contains("offline-nav-item");
+
+            const targetIsLink =
+                target.classList.contains("offline-nav-item");
+
+            const bothTopLevel =
+                draggedIsLink &&
+                targetIsLink &&
+                isOfflineNavTopLevel(dragged) &&
+                isOfflineNavTopLevel(target);
+
+            const side = getOfflineNavDropSide(event, target);
+
+            /* Create dropdown from two top-level links.
+               Center = create dropdown.
+               Edges = reorder links. */
+
+            if (bothTopLevel && side === "after") {
+
+                const rect = target.getBoundingClientRect();
+                const ratio =
+                    (event.clientX - rect.left) / Math.max(rect.width, 1);
+
+                if (ratio >= 0.28 && ratio <= 0.72) {
+
+                    animateOfflineNavChange(() => {
+
+                        const dropdown = createOfflineNavDropdown(
+                            target,
+                            dragged
+                        );
+
+                        target.replaceWith(dropdown);
+
+                    });
+
+                    finishOfflineNavDrag();
+                    return;
+                }
+
+            }
+
+            /* Add link to an existing dropdown by dropping
+               directly onto its dropdown button. */
+
+            if (target.classList.contains("dropdown") && draggedIsLink) {
+
+                const menu = target.querySelector(":scope > .dropdown-menu");
+
+                if (menu) {
+
+                    animateOfflineNavChange(() => {
+                        menu.appendChild(dragged);
+                    });
+
+                    finishOfflineNavDrag();
+                    return;
+                }
+
+            }
+
+            /* Normal before/after movement */
+
+            animateOfflineNavChange(() => {
+
+                const destination = target.parentElement;
+
+                destination.insertBefore(
+                    dragged,
+                    side === "before"
+                        ? target
+                        : target.nextSibling
+                );
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON A SPACER
+        ----------------------------------------- */
+
+        const spacer = event.target.closest(".nav-spacer");
+
+        if (spacer && container === nav) {
+
+            const side = getOfflineNavDropSide(event, spacer);
+
+            animateOfflineNavChange(() => {
+
+                nav.insertBefore(
+                    dragged,
+                    side === "before"
+                        ? spacer
+                        : spacer.nextSibling
+                );
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON EMPTY NAVIGATION SPACE
+        ----------------------------------------- */
+
+        if (container === nav && event.target === nav) {
+
+            animateOfflineNavChange(() => {
+                nav.appendChild(dragged);
+            });
+
+        }
+
+        finishOfflineNavDrag();
+
+    });
+
+}
+
+
+/* =========================================================
+   REMOVE / RESTORE BUTTONS
+========================================================= */
+
+function handleOfflineNavEditorClick(event) {
+
+    if (!offlineNavEditing) return;
+
+    const removeLink = event.target.closest(".offline-nav-remove");
+
+    if (removeLink) {
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const item = removeLink.closest(".offline-nav-item");
+        const tray = getOfflineNavTray();
+
+        if (!item || !tray) return;
+
+        if (item.parentElement === tray) {
+
+            restoreOfflineNavItem(item);
+
+        } else {
+
+            rememberOfflineNavOrigin(item);
+
+            animateOfflineNavChange(() => {
+                tray.appendChild(item);
+            });
+
+        }
+
+        return;
+    }
+
+    const removeGroup = event.target.closest(".offline-nav-remove-group");
+
+    if (removeGroup) {
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const dropdown = removeGroup.closest(".dropdown");
+        const menu = dropdown?.querySelector(":scope > .dropdown-menu");
+        const nav = getOfflineNav();
+
+        if (!dropdown || !menu || !nav) return;
+
+        const items = Array.from(menu.children)
+            .filter(item => item.classList.contains("offline-nav-item"));
+
+        animateOfflineNavChange(() => {
+
+            items.forEach(item => {
+                nav.insertBefore(item, dropdown);
+            });
+
+            dropdown.remove();
+
+        });
+
+    }
+
+}
+
+
+/* =========================================================
+   EDITOR START
+========================================================= */
+
+function openOfflineNavCustomizer() {
+
+    if (!isOfflineFeatureRestricted()) {
+        alert("Navigation editing is available in Offline Workspace.");
+        return;
+    }
+
+    const nav = getOfflineNav();
+
+    if (!nav || offlineNavEditing) return;
+
+    addOfflineNavEditorStyles();
+
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    prepareOfflineNavContainers(nav);
+
+    offlineNavEditing = true;
+    offlineNavCurrent = nav;
+
+    nav.classList.add("offline-nav-editing");
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    const resetButton = document.getElementById("resetOfflineNavigation");
+
+    if (saveButton) saveButton.hidden = false;
+    if (resetButton) resetButton.hidden = false;
+
+    const tray = createOfflineNavTray();
+    const trayItems = getOfflineNavTray();
+
+    const saved = getOfflineNavSavedData();
+
+    trayItems.innerHTML = saved?.droppedHTML || "";
+
+    makeOfflineNavItems(nav);
+    makeOfflineNavItems(trayItems);
+
+    bindOfflineNavDragEvents(nav);
+    bindOfflineNavDragEvents(trayItems);
+
+    if (!offlineNavEventsReady) {
+
+        document.addEventListener(
+            "click",
+            handleOfflineNavEditorClick,
+            true
+        );
+
+        offlineNavEventsReady = true;
+
+    }
+
+    document.querySelectorAll(".menu-dropdown").forEach(menu => {
+        menu.classList.remove("open");
+    });
+
+    document.querySelectorAll(".menu-toggle").forEach(button => {
+        button.setAttribute("aria-expanded", "false");
+    });
+
+    tray.style.display = "block";
+
+    animateOfflineNavEntry(tray);
+}
+
+
+/* =========================================================
+   CLEAN HTML BEFORE SAVING
+========================================================= */
+
+function cleanOfflineNavHTML(container) {
+
+    const clone = container.cloneNode(true);
+
+    clone.querySelectorAll(
+        ".offline-nav-remove, .offline-nav-remove-group"
+    ).forEach(button => button.remove());
+
+    clone.querySelectorAll(".offline-nav-item").forEach(wrapper => {
+        wrapper.replaceWith(...wrapper.childNodes);
+    });
+
+    clone.querySelectorAll("[draggable]").forEach(element => {
+        element.removeAttribute("draggable");
+    });
+
+    clone.querySelectorAll(".open").forEach(element => {
+        element.classList.remove("open");
+    });
+
+    clone.querySelectorAll(".nav-drop-hover").forEach(element => {
+        element.classList.remove("nav-drop-hover");
+    });
+
+    clone.classList.remove("offline-nav-editing");
+
+    return clone.innerHTML;
+}
+
+
+/* =========================================================
+   CLOSE EDITOR
+========================================================= */
+
+function closeOfflineNavEditor() {
+
+    const nav = getOfflineNav();
+
+    nav?.classList.remove("offline-nav-editing");
+
+    document.getElementById("offlineNavTray")?.remove();
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    const resetButton = document.getElementById("resetOfflineNavigation");
+
+    if (saveButton) saveButton.hidden = true;
+    if (resetButton) resetButton.hidden = true;
+
+    finishOfflineNavDrag();
+
+    offlineNavEditing = false;
+
+}
+
+
+/* =========================================================
+   SAVE NAVIGATION
+========================================================= */
+
+function saveOfflineNavigation() {
+
+    if (!offlineNavEditing) return;
+
+    const nav = getOfflineNav();
+    const tray = getOfflineNavTray();
+
+    if (!nav || !tray) return;
+
+    const savedData = {
+        version: OFFLINE_NAV_VERSION,
+        navHTML: cleanOfflineNavHTML(nav),
+        droppedHTML: cleanOfflineNavHTML(tray)
+    };
+
+    try {
+
+        localStorage.setItem(
+            OFFLINE_NAV_KEY,
+            JSON.stringify(savedData)
+        );
+
+    } catch (error) {
+
+        console.error("[Navigation] Save failed:", error);
+        showPopup("Could not save navigation");
+        return;
+
+    }
+
+    nav.innerHTML = savedData.navHTML;
+
+    closeOfflineNavEditor();
+
+    showPopup("Navigation saved");
+
+}
+
+
+/* =========================================================
+   RESET NAVIGATION
+========================================================= */
 
 function resetOfflineNavigation() {
 
@@ -2681,342 +3647,22 @@ function resetOfflineNavigation() {
     localStorage.removeItem(OFFLINE_NAV_KEY);
 
     nav.innerHTML = offlineNavBaseHTML;
-    nav.classList.remove("offline-nav-editing");
 
-    document.getElementById("offlineNavTray")?.remove();
-
-    document.getElementById("saveOfflineNavigation").hidden = true;
-    document.getElementById("resetOfflineNavigation").hidden = true;
-
-    offlineNavEditing = false;
-    offlineNavDragged = null;
+    closeOfflineNavEditor();
 
     showPopup("Original navigation restored");
 
 }
 
-/* Start editing */
-function openOfflineNavCustomizer() {
 
-    if (!isOfflineFeatureRestricted()) {
-        alert("Navigation editing is available in Offline Workspace.");
-        return;
-    }
-const resetButton = document.getElementById("resetOfflineNavigation");
+/* =========================================================
+   APPLY SAVED NAVIGATION
+========================================================= */
 
-if (resetButton) {
-    resetButton.hidden = false;
-}
-
-    const nav = getOfflineNav();
-    if (!nav) return;
-
-    if (offlineNavEditing) return;
-
-    addOfflineNavEditorStyles();
-
-    if (offlineNavBaseHTML === null) {
-        offlineNavBaseHTML = nav.innerHTML;
-    }
-
-    offlineNavEditing = true;
-    offlineNavCurrent = nav;
-
-    nav.classList.add("offline-nav-editing");
-
-    const saveButton = document.getElementById("saveOfflineNavigation");
-    if (saveButton) saveButton.hidden = false;
-
-    const tray = createOfflineNavTray();
-    const trayItems = document.getElementById("offlineNavTrayItems");
-
-    tray.style.display = "block";
-
-    /* Restore previously removed items */
-    trayItems.innerHTML = "";
-
-    try {
-        const saved = JSON.parse(localStorage.getItem(OFFLINE_NAV_KEY) || "{}");
-
-        if (saved.droppedHTML) {
-            trayItems.innerHTML = saved.droppedHTML;
-        }
-
-    } catch (error) {
-        console.warn("Could not restore removed navigation items:", error);
-    }
-prepareOfflineNavContainers(nav);
-    makeOfflineNavItems(nav);
-    makeOfflineNavItems(trayItems);
-
-    bindOfflineNavDragEvents(nav);
-    bindOfflineNavDragEvents(trayItems);
-
-    document.querySelectorAll(".menu-dropdown").forEach(menu => {
-        menu.classList.remove("open");
-    });
-}
-
-function restoreOfflineNavItem(item) {
-
-    const link = item.querySelector("a");
-    const nav = getOfflineNav();
-
-    if (!link || !nav) return false;
-
-    const containerId = link.dataset.navOriginContainer;
-    const originalIndex = Number(link.dataset.navOriginIndex);
-
-    let originalContainer = null;
-
-    nav.querySelectorAll("[data-nav-container-id]").forEach(container => {
-        if (container.dataset.navContainerId === containerId) {
-            originalContainer = container;
-        }
-    });
-
-    if (!originalContainer) {
-        originalContainer = nav;
-    }
-
-    const children = Array.from(originalContainer.children)
-        .filter(child => child !== item);
-
-    const target = children[originalIndex];
-
-    if (target) {
-        originalContainer.insertBefore(item, target);
-    } else {
-        originalContainer.appendChild(item);
-    }
-
-    delete link.dataset.navOriginContainer;
-    delete link.dataset.navOriginIndex;
-
-    return true;
-}
-
-/* Drag and drop */
-function bindOfflineNavDragEvents(container) {
-
-    if (container.dataset.navDragBound === "true") return;
-    container.dataset.navDragBound = "true";
-
-    container.addEventListener("dragstart", event => {
-
-        const link = event.target.closest("a");
-        if (!link) return;
-
-        offlineNavDragged = link.closest(".offline-nav-item");
-
-        if (!offlineNavDragged) return;
-
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", "offline-nav-item");
-
-    });
-
-    container.addEventListener("dragover", event => {
-
-        if (!offlineNavDragged) return;
-
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-
-    });
-
-    container.addEventListener("drop", event => {
-
-        if (!offlineNavDragged) return;
-
-        event.preventDefault();
-
-        const dragged = offlineNavDragged;
-        const targetLink = event.target.closest("a");
-        const targetMenu = event.target.closest(".dropdown-menu");
-        const targetDropdown = event.target.closest(".dropdown");
-
-        /* Dropping into the removed-items area */
-        if (container.id === "offlineNavTrayItems") {
-            container.appendChild(dragged);
-            offlineNavDragged = null;
-            return;
-        }
-
-        /* Dropping directly into an existing dropdown */
-        if (targetMenu && !targetMenu.contains(dragged)) {
-            targetMenu.appendChild(dragged);
-        }
-
-        /* Dropping onto another link */
-        else if (targetLink) {
-
-            const targetItem = targetLink.closest(".offline-nav-item");
-
-            if (!targetItem || targetItem === dragged) {
-                offlineNavDragged = null;
-                return;
-            }
-
-            /* Inside a dropdown: place it beside the target */
-            if (targetMenu) {
-                targetItem.after(dragged);
-            }
-
-            /* On the main navigation: create a dropdown */
-            else {
-                const newDropdown = createOfflineNavDropdown(
-                    targetItem,
-                    dragged
-                );
-
-                targetItem.replaceWith(newDropdown);
-            }
-
-        }
-
-        /* Dropping onto an existing dropdown button */
-        else if (targetDropdown && targetDropdown !== dragged) {
-
-            const menu = targetDropdown.querySelector(".dropdown-menu");
-
-            if (menu) menu.appendChild(dragged);
-
-        }
-
-        /* Dropping onto empty navigation space */
-        else if (container === offlineNavCurrent) {
-            container.appendChild(dragged);
-        }
-
-        offlineNavDragged = null;
-
-    });
-
-}
-
-/* Handle minus buttons */
-document.addEventListener("click", event => {
-
-    if (!offlineNavEditing) return;
-
-    const removeLink = event.target.closest(".offline-nav-remove");
-
-    if (removeLink) {
-
-        const item = removeLink.closest(".offline-nav-item");
-        const tray = document.getElementById("offlineNavTrayItems");
-
-        if (!item || !tray) return;
-
-        if (item.parentElement === tray) {
-            // Minus inside the tray means restore the original position.
-            restoreOfflineNavItem(item);
-        } else {
-            rememberOfflineNavOrigin(item);
-            tray.appendChild(item);
-        }
-
-        return;
-    }
-
-    const removeGroup = event.target.closest(".offline-nav-remove-group");
-
-    if (removeGroup) {
-
-        const dropdown = removeGroup.closest(".dropdown");
-        const menu = dropdown?.querySelector(".dropdown-menu");
-        const nav = getOfflineNav();
-
-        if (!dropdown || !menu || !nav) return;
-
-        const items = Array.from(menu.children);
-
-        items.forEach(item => {
-            nav.insertBefore(item, dropdown);
-        });
-
-        dropdown.remove();
-
-    }
-
-});
-
-/* Clean editor-only controls before saving */
-function cleanOfflineNavHTML(container) {
-
-    const clone = container.cloneNode(true);
-
-    clone.querySelectorAll(
-        ".offline-nav-remove, .offline-nav-remove-group"
-    ).forEach(button => button.remove());
-
-    clone.querySelectorAll(".offline-nav-item").forEach(wrapper => {
-        wrapper.replaceWith(...wrapper.childNodes);
-    });
-
-    clone.querySelectorAll("[draggable]").forEach(item => {
-        item.removeAttribute("draggable");
-    });
-
-    clone.querySelectorAll(".open").forEach(item => {
-        item.classList.remove("open");
-    });
-
-    clone.classList.remove("offline-nav-editing");
-
-    return clone.innerHTML;
-}
-
-/* Save and exit */
-function saveOfflineNavigation() {
-
-    if (!offlineNavEditing) return;
-
-    const nav = getOfflineNav();
-    const tray = document.getElementById("offlineNavTrayItems");
-
-    if (!nav || !tray) return;
-
-    const navHTML = cleanOfflineNavHTML(nav);
-    const droppedHTML = cleanOfflineNavHTML(tray);
-
-    const savedData = {
-        version: 1,
-        navHTML,
-        droppedHTML
-    };
-
-    localStorage.setItem(
-        OFFLINE_NAV_KEY,
-        JSON.stringify(savedData)
-    );
-
-    nav.innerHTML = navHTML;
-    nav.classList.remove("offline-nav-editing");
-
-    document.getElementById("offlineNavTray")?.remove();
-
-    const saveButton = document.getElementById("saveOfflineNavigation");
-    if (saveButton) saveButton.hidden = true;
-
-    offlineNavEditing = false;
-    offlineNavDragged = null;
-
-    showPopup("Navigation saved");
-
-const resetButton = document.getElementById("resetOfflineNavigation");
-
-if (resetButton) {
-    resetButton.hidden = true;
-}
-
-}
-
-/* Apply saved navigation when Workspace is active */
 function applyOfflineNavigation() {
 
     const nav = getOfflineNav();
+
     if (!nav) return;
 
     if (offlineNavBaseHTML === null) {
@@ -3027,17 +3673,10 @@ function applyOfflineNavigation() {
 
     if (isOfflineFeatureRestricted()) {
 
-        try {
-            const saved = JSON.parse(
-                localStorage.getItem(OFFLINE_NAV_KEY) || "{}"
-            );
+        const saved = getOfflineNavSavedData();
 
-            if (saved.navHTML) {
-                nav.innerHTML = saved.navHTML;
-            }
-
-        } catch (error) {
-            console.warn("Could not load saved navigation:", error);
+        if (saved?.navHTML) {
+            nav.innerHTML = saved.navHTML;
         }
 
     } else {
@@ -3048,27 +3687,34 @@ function applyOfflineNavigation() {
 
 }
 
-/* React to Workspace changes */
+window.addEventListener("arduinoAccountLoaded", () => {
+    applyOfflineNavigation();
+});
+
+/* =========================================================
+   WORKSPACE STATE CHANGES
+========================================================= */
+
 window.addEventListener("workspace-state-changed", () => {
 
     if (!isOfflineFeatureRestricted() && offlineNavEditing) {
 
-        offlineNavEditing = false;
-
-        document.getElementById("offlineNavTray")?.remove();
-
-        const saveButton = document.getElementById("saveOfflineNavigation");
-        if (saveButton) saveButton.hidden = true;
-const resetButton = document.getElementById("resetOfflineNavigation");
-if (resetButton) resetButton.hidden = true;
+        // Discard unsaved changes when leaving Workspace.
+        closeOfflineNavEditor();
 
     }
 
-    applyOfflineNavigation();
+    requestAnimationFrame(() => {
+        applyOfflineNavigation();
+    });
 
 });
 
-/* Handle the dynamically loaded header */
+
+/* =========================================================
+   DYNAMIC HEADER INITIALIZATION
+========================================================= */
+
 function initializeOfflineNavigation() {
 
     const nav = getOfflineNav();
@@ -3076,7 +3722,11 @@ function initializeOfflineNavigation() {
     if (!nav || nav === offlineNavCurrent) return;
 
     offlineNavCurrent = nav;
-    offlineNavBaseHTML = nav.innerHTML;
+
+    // Capture the real, original header only once.
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
 
     applyOfflineNavigation();
 
@@ -3091,8 +3741,21 @@ offlineNavObserver.observe(document.documentElement, {
     subtree: true
 });
 
-window.addEventListener("load", initializeOfflineNavigation);
+if (document.readyState === "loading") {
 
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeOfflineNavigation,
+        { once: true }
+    );
+
+} else {
+
+    initializeOfflineNavigation();
+
+}
+
+window.addEventListener("load", initializeOfflineNavigation);
 
 /* ================================================================
    ARDUINO GUIDE LABS
