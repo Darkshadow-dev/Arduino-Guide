@@ -58,6 +58,13 @@ nav{
     display: none !important;
 }
 
+.offline-features-restricted a[data-online-only] {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+    filter: grayscale(100%);
+}
+
 nav::-webkit-scrollbar{display:none}
 ::-webkit-scrollbar{display:none}
 

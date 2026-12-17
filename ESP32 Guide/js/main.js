@@ -1,35 +1,18 @@
 /*------------------------------------___  Main Script ___------------------------*/
 
-/* FILE MAP: section routing, dropdowns, hardware animations, example tools, account sync, online-only controls and offline Workspace. Functions: getRouteHashId, getPageForRoute, activatePage, syncPageToHash, restorePageFromLocation, goHome, toggleDropdown, selectLink, updateDropdownTitles, startWireAnimation, filterExamples, copyCode, downloadCode, guideLoadLocalStorageData, guideLoadAccountFile, isOfflineFeatureRestricted, isOnlineOnlyControl, updateOfflineFeatureAvailability, initializeOfflineFeatureAvailability, getWorkspaceMode, ensureWorkspaceNotice, showWorkspaceNotice, getWorkspaceWorker, prepareOfflineWorkspace, updateWorkspace, toggleWorkspace. */
-
-/*-------------___ Page script ___----------------*/
+/* FILE MAP: page routing and saved state; shared dropdowns; animations and guide tools; account import/export; offline Workspace, service-worker caching, online-only controls and AG Labs. Route functions: getRouteHashId, getRouteTarget, activatePage, syncPageToHash, restorePageFromLocation, goHome. Offline controls: isOfflineFeatureRestricted, isOnlineOnlyControl, updateOfflineFeatureAvailability, initializeOfflineFeatureAvailability. Workspace functions: getWorkspaceMode, ensureWorkspaceNotice, positionWorkspaceNotice, showWorkspaceNotice, updateWorkspaceButton, getWorkspaceWorker, prepareOfflineWorkspace, updateWorkspace, toggleWorkspace, initializeWorkspace, initializeOfflineSystem. */
 
 const LEGACY_STORAGE_KEY = "arduino-last-page";
 const STORAGE_KEY = `${LEGACY_STORAGE_KEY}:${window.location.pathname}`;
 
+// The old global key is shared by every guide file and was also restored from
+// account files. Keep route memory local to this file and discard that legacy value.
 try {
   localStorage.removeItem(LEGACY_STORAGE_KEY);
 } catch (error) {
   console.warn("Could not clear the old guide page key:", error);
 }
 
-/* RESPONSIVE IMAGE LOADING START */
-function initializeGuideImageLoading() {
-  [...document.images].forEach((image, index) => {
-    const aboveFold = index < 2 || image.closest("header, #header");
-    if (!image.hasAttribute("loading")) image.loading = aboveFold ? "eager" : "lazy";
-    if (!image.hasAttribute("decoding")) image.decoding = "async";
-  });
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeGuideImageLoading, { once: true });
-} else {
-  initializeGuideImageLoading();
-}
-/* RESPONSIVE IMAGE LOADING END */
-
-/* ROUTE HASHES TO MULTI-PAGE SECTIONS */
 function getRouteHashId(hash = window.location.hash) {
   const raw = typeof hash === "string" ? hash.replace(/^#/, "") : "";
   try {
@@ -39,23 +22,31 @@ function getRouteHashId(hash = window.location.hash) {
   }
 }
 
-function getPageForRoute(id) {
-  return document.getElementById(getRouteHashId(id));
+function getRouteTarget(id) {
+  const target = document.getElementById(getRouteHashId(id));
+  if (!target) return null;
+  return { target, page: target.matches(".page") ? target : target.closest(".page") };
 }
 
 function activatePage(id, save = true) {
-  const requested = getRouteHashId(typeof id === "string" ? id : "");
-  const target = getPageForRoute(requested);
-  if (!target) return null;
+  const routeId = getRouteHashId(id);
+  const route = getRouteTarget(routeId);
+  if (!route) return null;
 
-  document.querySelectorAll(".page").forEach(page => {
-    page.classList.remove("active");
-  });
+  const { target, page } = route;
+  const activeTarget = page || target;
 
-  target.classList.add("active");
+  if (page) {
+    document.querySelectorAll(".page").forEach(item => {
+      item.classList.toggle("active", item === page);
+    });
+  } else {
+    target.classList.add("active");
+  }
 
-  updateDropdownTitles(requested);
-  if (save) localStorage.setItem(STORAGE_KEY, requested);
+  const activeId = page?.id || target.id || routeId;
+  updateDropdownTitles(activeId);
+  if (save) localStorage.setItem(STORAGE_KEY, activeId);
 
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
@@ -65,47 +56,36 @@ function activatePage(id, save = true) {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     window.scrollTo(0, 0);
+    if (target !== activeTarget) target.scrollIntoView({ block: "start" });
   });
 
-  return requested;
-}
-
-function scrollToRouteAnchor(id, page) {
-  const anchor = document.getElementById(id);
-  if (anchor && page && anchor !== page) {
-    requestAnimationFrame(() => anchor.scrollIntoView({ block: "start" }));
-  }
+  return activeId;
 }
 
 function syncPageToHash() {
   const id = getRouteHashId();
   if (!id) return;
 
-  const page = getPageForRoute(id);
-  // Keep an unresolved fragment intact. Rewriting it to #home makes valid
-  // cross-page links impossible to recover from if a section loads late.
-  if (!page) return;
-
-  activatePage(id, false);
-  scrollToRouteAnchor(id, page);
+  const activeId = activatePage(id, false);
+  const route = getRouteTarget(id);
+  if (activeId && route && route.target !== route.page) {
+    requestAnimationFrame(() => route.target.scrollIntoView({ block: "start" }));
+  }
 }
 
-/* HOME BUTTON */
 function goHome() {
   const activeId = activatePage("home");
-  history.pushState(null, "", "#" + activeId);
+  if (activeId && window.location.hash !== "#home") {
+    history.pushState(null, "", "#home");
+  }
 }
 
-/* DELEGATED NAV HANDLING
-   The shared header is fetched asynchronously, so handle its links at document level. */
+/* Delegate navigation because the shared header is fetched asynchronously. */
 document.addEventListener("click", event => {
   if (
     event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
+    (event.button !== 0 && event.detail !== 0) ||
+    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
   ) return;
 
   const link = event.target instanceof Element
@@ -120,6 +100,7 @@ document.addEventListener("click", event => {
     return;
   }
 
+  // Let the browser navigate to another file so it retains that file's fragment.
   if (
     targetUrl.origin !== window.location.origin ||
     targetUrl.pathname !== window.location.pathname ||
@@ -128,36 +109,33 @@ document.addEventListener("click", event => {
   ) return;
 
   const id = getRouteHashId(targetUrl.hash);
-  const page = getPageForRoute(id);
-  if (!page) return;
+  if (!getRouteTarget(id)) return;
 
   event.preventDefault();
   activatePage(id);
-  history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
-  scrollToRouteAnchor(id, page);
+  if (targetUrl.href !== window.location.href) {
+    history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+  }
 });
 
-/* BACK / FORWARD */
 window.addEventListener("hashchange", syncPageToHash);
 window.addEventListener("popstate", syncPageToHash);
 
-/* RESTORE THE TARGET SECTION AFTER THE DOCUMENT HAS LOADED */
 function restorePageFromLocation() {
   const id = getRouteHashId();
-
   if (id) {
-    const page = getPageForRoute(id);
-    if (!page) return;
-
-    activatePage(id);
-    scrollToRouteAnchor(id, page);
+    const activeId = activatePage(id);
+    if (!activeId) {
+      const firstPage = document.querySelector(".page")?.id;
+      if (firstPage) activatePage(firstPage, false);
+    }
     return;
   }
 
   const firstPage = document.querySelector(".page")?.id || "home";
   const savedPage = localStorage.getItem(STORAGE_KEY);
-  const activeId = activatePage(savedPage || firstPage) || activatePage(firstPage) || "home";
-  history.replaceState(null, "", "#" + activeId);
+  const activeId = (savedPage && activatePage(savedPage)) || activatePage(firstPage) || firstPage;
+  history.replaceState(null, "", "#" + encodeURIComponent(activeId));
 }
 
 window.addEventListener("load", restorePageFromLocation, { once: true });
@@ -228,6 +206,34 @@ function updateDropdownTitles(page){
   });
 
 }
+
+function toggleMenuDropdown(button, event) {
+    event.stopPropagation();
+
+    const menu = button.closest(".menu-dropdown");
+    const isOpen = menu.classList.contains("open");
+
+    // Close other menus
+    document.querySelectorAll(".menu-dropdown.open").forEach(item => {
+        item.classList.remove("open");
+        item.querySelector(".menu-toggle")
+            ?.setAttribute("aria-expanded", "false");
+    });
+
+    if (!isOpen) {
+        menu.classList.add("open");
+        button.setAttribute("aria-expanded", "true");
+    }
+}
+
+// Close when clicking outside
+document.addEventListener("click", () => {
+    document.querySelectorAll(".menu-dropdown.open").forEach(menu => {
+        menu.classList.remove("open");
+        menu.querySelector(".menu-toggle")
+            ?.setAttribute("aria-expanded", "false");
+    });
+});
 
 /*------------ Side dropdown ----------------*/
 /* deleted on 8/7/2026 at 10:28*/
@@ -306,7 +312,6 @@ document.querySelectorAll("[data-wire-anim]").forEach(anim=>{
 document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
   const slides = gallery.querySelectorAll(".wire-slide");
-  if (!slides.length) return;
 
   const prev = gallery.querySelector(".gallery-prev");
   const next = gallery.querySelector(".gallery-next");
@@ -322,7 +327,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
     current = i;
   }
 
-  if(prev) prev.addEventListener("click", ()=>{
+  prev.addEventListener("click", ()=>{
 
     let i = current - 1;
 
@@ -334,7 +339,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
   });
 
-  if(next) next.addEventListener("click", ()=>{
+  next.addEventListener("click", ()=>{
 
     let i = current + 1;
 
@@ -353,8 +358,6 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
   slides.forEach((slide,slideIndex)=>{
 
     slide.addEventListener("click", ()=>{
-
-      if(!wireOverlay || !wireZoomImg || !wireZoomAnim) return;
 
       wireOverlay.classList.add("active");
 
@@ -400,7 +403,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
       }
 
       /* OVERLAY ARROWS */
-      if(zoomPrev) zoomPrev.onclick = ()=>{
+      zoomPrev.onclick = ()=>{
 
         let i = slideIndex - 1;
 
@@ -412,7 +415,7 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
 
       };
 
-      if(zoomNext) zoomNext.onclick = ()=>{
+      zoomNext.onclick = ()=>{
 
         let i = slideIndex + 1;
 
@@ -434,18 +437,165 @@ document.querySelectorAll("[data-wire-gallery]").forEach(gallery=>{
    CLOSE ZOOM
 ========================================= */
 
-if(wireOverlay){
-wireOverlay.addEventListener("click",(e)=>{
+if (wireOverlay) {
+    wireOverlay.addEventListener("click", (e) => {
 
-  if(
-    e.target === wireOverlay ||
-    e.target === wireZoomImg
-  ){
-    wireOverlay.classList.remove("active");
-  }
+        if (
+            e.target === wireOverlay ||
+            e.target === wireZoomImg
+        ) {
+            wireOverlay.classList.remove("active");
+        }
 
-});
+    });
 }
+
+
+/* ================= IMAGE ZOOM ================= */
+
+window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        const overlay =
+            document.getElementById(
+                "zoomOverlay"
+            );
+
+        const overlayImg =
+            document.getElementById(
+                "zoomImg"
+            );
+        if (
+            !overlay ||
+            !overlayImg
+        ) {
+            console.log(
+                "Image zoom elements not found. Skipping image zoom."
+            );
+
+            return;
+        }
+
+        /* OPEN */
+
+        document.body.addEventListener(
+            "click",
+            (e) => {
+
+                const box =
+                    e.target.closest(
+                        "[data-tut]"
+                    );
+
+                const img =
+                    e.target.closest(
+                        "img"
+                    );
+
+                if (
+                    box &&
+                    img
+                ) {
+
+                    overlayImg.src =
+                        img.src;
+
+                    overlay.classList.add(
+                        "active"
+                    );
+                }
+
+            }
+        );
+
+        /* CLOSE */
+
+        overlay.addEventListener(
+            "click",
+            () => {
+
+                overlay.classList.remove(
+                    "active"
+                );
+
+            }
+        );
+
+    }
+);
+
+/*--------------___ Feedback functiones ___---------------------*/
+
+function toggleCustomType(){
+  const sel = document.getElementById("type");
+  const custom = document.getElementById("customType");
+
+  if(sel.value === "custom"){
+    custom.style.display = "block";
+    custom.focus();
+  }else{
+    custom.style.display = "none";
+    custom.value = "";
+  }
+}
+        function sendMail(form) {
+            const name = document.getElementById("name").value;
+            const email = document.getElementById("email").value;
+            const subject = document.getElementById("subject").value;
+            const message = document.getElementById("message").value;
+            // Format mailto link
+            const mailtoLink = `mailto:guidecommunity.contacts@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+                "Name: " + name + "\n" +
+                "Email: " + email + "\n\n" +
+                "Message:\n" + message
+            )}`;
+
+            // Open user's email client
+            window.location.href = mailtoLink;
+        }
+function submitFeedback(){
+
+  const typeSelect = document.getElementById("type");
+  const customType = document.getElementById("customType");
+  const idea = document.getElementById("idea").value;
+  const user = document.getElementById("user").value || "Anonymous";
+
+  const finalType = 
+    typeSelect.value === "custom"
+    ? customType.value
+    : typeSelect.value;
+
+  const subject = "Arduino Guide Feedback: " + finalType;
+
+  const body =
+    "Type: " + finalType + "\n" +
+    "User: " + user + "\n\n" +
+    "Message:\n" + idea;
+
+  const mailtoLink =
+    `mailto:guidecommunity.contacts@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  window.location.href = mailtoLink;
+}
+
+/*-------------------___ pdf download ___-------------------------------*/
+
+/* Go to Feedback.html for the script leave it there*/
+
+/*--------------------___ CLI download ___-----------------------------------*/
+function DownloadScript(){
+
+  const url = "https://github.com/user-attachments/files/28847876/Arduino-CLI-Help.py";
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "arduino_cli_installer.py";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 /*-------------------___ Example copy function + download ___---------------------------*/
 
 function filterExamples(level){
@@ -474,6 +624,14 @@ function filterExamples(level){
   });
 }
 
+function copyCode(btn){
+  const code = btn.parentElement.querySelector("pre").innerText;
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.textContent="✓";
+    setTimeout(()=>btn.textContent="Copy",900);
+  });
+}
+
 function copyCode(button){
 
   const codeBlock = button.closest(".code-block");
@@ -486,21 +644,9 @@ function copyCode(button){
 
   const code = pre.textContent;
 
-  const notify = message => {
-    if (typeof showPopup === "function") {
-      showPopup(message);
-    } else {
-      const previous = button.textContent;
-      button.textContent = message === "Code copied" ? "✓ Copied" : "Copy failed";
-      setTimeout(() => { button.textContent = previous || "Copy"; }, 1200);
-    }
-  };
-
-  (navigator.clipboard?.writeText
-    ? navigator.clipboard.writeText(code)
-    : Promise.reject(new Error("Clipboard access is unavailable.")))
+  navigator.clipboard.writeText(code)
     .then(() => {
-      notify("Code copied");
+      showPopup("Code copied");
     })
     .catch(() => {
 
@@ -517,9 +663,9 @@ function copyCode(button){
 
       try{
         document.execCommand("copy");
-        notify("Code copied");
+        showPopup("Code copied");
       }catch(error){
-        notify("Copy failed");
+        showPopup("Copy failed");
       }
 
       textarea.remove();
@@ -574,12 +720,7 @@ function downloadCode(button){
 
   URL.revokeObjectURL(url);
 
-  if (typeof showPopup === "function") showPopup("Code downloaded");
-  else {
-    const previous = button.textContent;
-    button.textContent = "✓ Downloaded";
-    setTimeout(() => { button.textContent = previous || "Download"; }, 1200);
-  }
+  showPopup("Code downloaded");
 }
 
 
@@ -618,18 +759,6 @@ function toggleView(){
   document.getElementById("viewToggle").textContent =
     cliMode ? "Normal View" : "CLI / IDE";
 }
-
-
-
-/*--------------------------___ More page JS ___---------------------------*/
-
-
-
-
-
-
-
-
 
 /* =========================================================   MOBILE TOUCH SUPPORT   ========================================================= */
 
@@ -710,111 +839,160 @@ if(window.matchMedia("(hover:none)").matches){
   }
 
 }
-function checkOrientation(){
-  let warning = document.getElementById("rotateWarning");
-  if (!warning) {
-    warning = document.createElement("div");
-    warning.id = "rotateWarning";
-    warning.innerHTML = '<div class="rotate-box"><h2></h2><p></p></div>';
-    document.body.appendChild(warning);
-  }
+function checkOrientation() {
 
-  const box = warning.querySelector(".rotate-box") || warning;
-  let title = box.querySelector("h2");
-  let detail = box.querySelector("p");
-  if (!title) {
-    title = document.createElement("h2");
-    box.appendChild(title);
-  }
-  if (!detail) {
-    detail = document.createElement("p");
-    box.appendChild(detail);
-  }
-  title.textContent = "Laptop layout recommended";
-  detail.textContent = "This guide is designed for computers. The editor and 3D models still work on mobile; landscape gives you more room.";
+    const rotateWarning = document.getElementById("rotateWarning");
 
-  let dismiss = box.querySelector(".rotate-dismiss");
-  if (!dismiss) {
-    dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.className = "rotate-dismiss";
-    dismiss.setAttribute("aria-label", "Dismiss mobile layout tip");
-    dismiss.textContent = "×";
-    box.appendChild(dismiss);
-  }
-  if (dismiss.dataset.orientationBound !== "true") {
-    dismiss.dataset.orientationBound = "true";
-    dismiss.addEventListener("click", () => {
-      try { sessionStorage.setItem("arduino-mobile-tip-dismissed", "1"); } catch (_) {}
-      warning.style.display = "none";
-    });
-  }
+    // Skip pages without the rotation warning
+    if (!rotateWarning) return;
 
-  const mobile = window.matchMedia("(max-width: 900px)").matches;
-  const portrait = window.matchMedia("(orientation: portrait)").matches;
-  let dismissed = false;
-  try { dismissed = sessionStorage.getItem("arduino-mobile-tip-dismissed") === "1"; } catch (_) {}
-  warning.style.display = mobile && portrait && !dismissed ? "flex" : "none";
+    const mobile = window.innerWidth <= 900;
+
+    const portrait = window.innerHeight > window.innerWidth;
+
+    rotateWarning.style.display =
+        (mobile && portrait) ? "flex" : "none";
 }
 
 window.addEventListener("load", checkOrientation);
 window.addEventListener("resize", checkOrientation);
 window.addEventListener("orientationchange", checkOrientation);
-window.addEventListener("pageshow", checkOrientation);
 
-
-/* END PAGE, NAVIGATION, ANIMATION AND EXAMPLE HELPERS */
 
 /* ================================================================   Account   ================================================================ */
+/*
+    Explicitly synchronized localStorage keys.
+
+    Add new standalone storage IDs here whenever a new
+    feature needs to be included in the Guide Account.
+*/
 
 const GUIDE_ACCOUNT_KEYS = [
+
+    /* ------------------------------------------------------------
+       Tutorial progress
+       ------------------------------------------------------------ */
+
     "arduinoTutorialProgress",
+
+    /* ------------------------------------------------------------
+       User / account information
+       ------------------------------------------------------------ */
+
     "secret_ie",
-    "arduino_code",
-    "progress",
     "secret_ip",
     "secret_id",
-    "arduinoExampleMode",
-    "arduinoExample",
-    "arduinoExampleCategory",
-    "firebase:host:arduino-guideg-default-rtdb.europe-west1.firebasedatabase.app",
+
     "communityUser",
     "userId",
     "arduino_name",
+
+    /* Workspace state */
+    "workspace",
+
+    /* Optional legal-document review marks */
     "legalReviewState",
 
-    /* Main guide navigation */
+    /* ------------------------------------------------------------
+       Arduino examples — original selection system
+       ------------------------------------------------------------ */
 
-    /* Arduino Code Editor — compile state */
+    "arduinoExampleMode",
+    "arduinoExample",
+    "arduinoExampleCategory",
+
+    /* Arduino examples — newer selection system */
+
+    "arduinoGuide_examplesCategory",
+    "arduinoGuide_selectedExample",
+
+    /* ------------------------------------------------------------
+       Arduino Code Editor
+       ------------------------------------------------------------ */
+
+    "arduino_code",
+
+    /* Compilation state */
+
     "arduino_compiled",
     "arduino_compiled_code",
     "arduino_compiled_name",
     "arduino_compile_success",
 
-    /* Examples — newer selection state */
-    "arduinoGuide_examplesCategory",
-    "arduinoGuide_selectedExample",
-    /* Quiz Hub / Code Challenge */
+    /* Code editor progress */
+
+    "arduino-code-progress",
+
+    /* ------------------------------------------------------------
+       Quiz Hub / Code Challenge
+       ------------------------------------------------------------ */
+
     "arduino-saved-projects",
-    "arduino-code-progress"
+
+    /* ------------------------------------------------------------
+       General progress
+       ------------------------------------------------------------ */
+
+    "progress",
+
+
+    /* Workspace navigation layout */
+    "arduino-offline-navigation",
+
+    /* ------------------------------------------------------------
+       Firebase
+       ------------------------------------------------------------ */
+
+    "firebase:host:arduino-guideg-default-rtdb.europe-west1.firebasedatabase.app"
+
 ];
 
-/*
-   Keys beginning with these prefixes are also stored
-   inside the Arduino Guide Account.
-*/
+
+/* ================================================================
+   AUTOMATIC STORAGE PREFIXES
+   ================================================================ */
 const GUIDE_ACCOUNT_KEY_PREFIXES = [
+
+    /* Arduino Code system */
     "arduino-code-",
+
+    /* Arduino projects */
     "arduino-project-"
+
 ];
+
+
+/* ================================================================
+   ACCOUNT FILE SETTINGS
+   ================================================================ */
 
 const GUIDE_ACCOUNT_FILENAME =
     "Arduino-Guide-Account.json";
 
+
+/* ================================================================
+   ACCOUNT STATE
+   ================================================================ */
+
 let guideAccountFile = null;
+
 let guideAccountLastModified = 0;
+
 let guideAccountSaving = false;
+
 let guideAccountLoading = false;
+
+
+/* ================================================================
+   EXCLUDED TEMPORARY STORAGE
+   ================================================================ */
+
+const GUIDE_ACCOUNT_EXCLUDED_KEYS = [
+
+    // Code Blocks -> Editor drag-and-drop communication
+    "codeBlocks_dragData",
+"arduino-code-blocks-basic-leds"
+];
 
 
 /* ================================================================
@@ -1654,8 +1832,6 @@ async function initializeGuideAccountSystem(){
 }
 
 
-/* END GUIDE ACCOUNT SYNC */
-
 /* ================================================================
    Start
 ================================================================ */
@@ -1668,15 +1844,6 @@ window.addEventListener(
 
     }
 );
-
-
-
-
-
-
-
-
-
 
 
 /* ================================================================
@@ -1711,20 +1878,37 @@ function isOnlineOnlyControl(control) {
 
 function updateOfflineFeatureAvailability() {
     const restricted = isOfflineFeatureRestricted();
+    const actuallyOffline = !navigator.onLine;
 
+document.querySelectorAll("[data-offline-only]").forEach(link => {
+    link.hidden = !restricted;
+
+document.documentElement.classList.toggle(
+    "offline-features-restricted",
+    isOfflineFeatureRestricted()
+);
+});
+
+    // Disable online-only controls when Workspace is active or offline.
     document.querySelectorAll("a, button").forEach(control => {
         if (!isOnlineOnlyControl(control)) return;
 
         if (control.dataset.offlineFeatureManaged !== "true") {
             control.dataset.offlineFeatureManaged = "true";
-            control.dataset.offlineOriginalDisabled = "disabled" in control ? String(control.disabled) : "";
-            control.dataset.offlineOriginalAriaDisabled = control.getAttribute("aria-disabled") ?? "__unset__";
-            control.dataset.offlineOriginalTabindex = control.getAttribute("tabindex") ?? "__unset__";
+            control.dataset.offlineOriginalDisabled =
+                "disabled" in control ? String(control.disabled) : "";
+            control.dataset.offlineOriginalAriaDisabled =
+                control.getAttribute("aria-disabled") ?? "__unset__";
+            control.dataset.offlineOriginalTabindex =
+                control.getAttribute("tabindex") ?? "__unset__";
         }
 
         control.classList.toggle("offline-disabled", restricted);
+
         if ("disabled" in control) {
-            control.disabled = restricted || control.dataset.offlineOriginalDisabled === "true";
+            control.disabled =
+                restricted ||
+                control.dataset.offlineOriginalDisabled === "true";
             return;
         }
 
@@ -1734,13 +1918,22 @@ function updateOfflineFeatureAvailability() {
         } else {
             const ariaDisabled = control.dataset.offlineOriginalAriaDisabled;
             const tabindex = control.dataset.offlineOriginalTabindex;
-            if (ariaDisabled === "__unset__") control.removeAttribute("aria-disabled");
-            else control.setAttribute("aria-disabled", ariaDisabled);
-            if (tabindex === "__unset__") control.removeAttribute("tabindex");
-            else control.setAttribute("tabindex", tabindex);
+
+            if (ariaDisabled === "__unset__") {
+                control.removeAttribute("aria-disabled");
+            } else {
+                control.setAttribute("aria-disabled", ariaDisabled);
+            }
+
+            if (tabindex === "__unset__") {
+                control.removeAttribute("tabindex");
+            } else {
+                control.setAttribute("tabindex", tabindex);
+            }
         }
     });
 }
+
 
 function scheduleOfflineFeatureRefresh() {
     if (offlineFeatureRefreshQueued) return;
@@ -1971,7 +2164,7 @@ async function getWorkspaceWorker() {
         throw new Error("Offline Workspace needs service worker support and HTTPS or localhost.");
     }
 
-    const registration = await navigator.serviceWorker.register("../service-worker.js");
+    const registration = await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
     await registration.update();
 
     const installing = registration.installing;
@@ -2001,7 +2194,7 @@ async function getWorkspaceWorker() {
 
 async function prepareOfflineWorkspace() {
 
-    const response = await fetch("../offline-manifest.json", { cache: "no-store" });
+    const response = await fetch("./offline-manifest.json", { cache: "no-store" });
     if (!response.ok) throw new Error("Could not load the offline file list.");
 
     const urls = await response.json();
@@ -2198,14 +2391,1541 @@ window.getWorkspaceStatus = function () {
 
 };
 
-/* END OFFLINE WORKSPACE */
-function initializeOfflineSystem() {
-  if (!("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("../service-worker.js")
-    .then(registration => registration.update())
-    .catch(error => console.error("[Offline] Registration failed:", error));
+
+/* =========================================================
+   OFFLINE WORKSPACE — NAVIGATION EDITOR v2
+   Drag / Drop / Dropdowns / Restore / Save / Animations
+========================================================= */
+
+const OFFLINE_NAV_KEY = "arduino-offline-navigation";
+const OFFLINE_NAV_VERSION = 2;
+
+let offlineNavEditing = false;
+let offlineNavBaseHTML = null;
+let offlineNavCurrent = null;
+let offlineNavDragged = null;
+let offlineNavDragSource = null;
+let offlineNavEventsReady = false;
+
+
+/* =========================================================
+   BASIC HELPERS
+========================================================= */
+
+function getOfflineNav() {
+    return document.querySelector("header nav");
 }
+
+function getOfflineNavTray() {
+    return document.getElementById("offlineNavTrayItems");
+}
+
+function getOfflineNavSavedData() {
+    try {
+        const data = JSON.parse(
+            localStorage.getItem(OFFLINE_NAV_KEY) || "null"
+        );
+
+        return data?.version === OFFLINE_NAV_VERSION ? data : null;
+
+    } catch (error) {
+        console.warn("[Navigation] Could not read saved navigation:", error);
+        return null;
+    }
+}
+
+function createOfflineNavId() {
+    return "nav-" + Math.random().toString(36).slice(2, 11);
+}
+
+function getOfflineNavItem(link) {
+    return link?.closest(".offline-nav-item") || null;
+}
+
+
+/* =========================================================
+   CONTAINER IDENTIFIERS
+========================================================= */
+
+function prepareOfflineNavContainers(nav) {
+
+    nav.dataset.navContainerId = "main-navigation";
+
+    nav.querySelectorAll(".dropdown-menu").forEach(menu => {
+
+        if (!menu.dataset.navContainerId) {
+            menu.dataset.navContainerId = createOfflineNavId();
+        }
+
+    });
+
+}
+
+function rememberOfflineNavOrigin(item) {
+
+    const link = item.querySelector("a");
+    const parent = item.parentElement;
+
+    if (!link || !parent || parent.id === "offlineNavTrayItems") return;
+
+    if (!parent.dataset.navContainerId) {
+        parent.dataset.navContainerId = createOfflineNavId();
+    }
+
+    const children = Array.from(parent.children);
+    const index = children.indexOf(item);
+
+    const previous = children[index - 1];
+    const next = children[index + 1];
+
+    link.dataset.navOriginContainer = parent.dataset.navContainerId;
+    link.dataset.navOriginIndex = String(index);
+
+    link.dataset.navOriginPrevious =
+        previous?.querySelector("a")?.dataset.navItemId ||
+        previous?.dataset.navItemId || "";
+
+    link.dataset.navOriginNext =
+        next?.querySelector("a")?.dataset.navItemId ||
+        next?.dataset.navItemId || "";
+
+}
+
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+
+function animateOfflineNavChange(action) {
+
+    const nav = getOfflineNav();
+    const tray = getOfflineNavTray();
+
+    const elements = [
+        ...(nav?.querySelectorAll(".offline-nav-item, .dropdown") || []),
+        ...(tray?.querySelectorAll(".offline-nav-item") || [])
+    ];
+
+    const positions = new Map();
+
+    elements.forEach(element => {
+        positions.set(element, element.getBoundingClientRect());
+    });
+
+    action();
+
+    requestAnimationFrame(() => {
+
+        positions.forEach((before, element) => {
+
+            if (!element.isConnected) return;
+
+            const after = element.getBoundingClientRect();
+
+            const x = before.left - after.left;
+            const y = before.top - after.top;
+
+            if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+
+            element.animate([
+                {
+                    transform: `translate(${x}px, ${y}px)`
+                },
+                {
+                    transform: "translate(0, 0)"
+                }
+            ], {
+                duration: 220,
+                easing: "cubic-bezier(.2,.8,.2,1)"
+            });
+
+        });
+
+    });
+
+}
+
+function animateOfflineNavEntry(element) {
+
+    element.animate([
+        {
+            opacity: 0,
+            transform: "scale(.94)"
+        },
+        {
+            opacity: 1,
+            transform: "scale(1)"
+        }
+    ], {
+        duration: 200,
+        easing: "ease-out"
+    });
+
+}
+
+
+/* =========================================================
+   EDITOR STYLES
+========================================================= */
+
+function addOfflineNavEditorStyles() {
+
+    if (document.getElementById("offlineNavEditorStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "offlineNavEditorStyles";
+
+    style.textContent = `
+
+        #saveOfflineNavigation,
+        #resetOfflineNavigation {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 13px;
+            color: white;
+            cursor: pointer;
+            margin: 4px;
+            transition: transform .18s ease, filter .18s ease;
+        }
+
+        #saveOfflineNavigation {
+            background: var(--accent, #00979d);
+        }
+
+        #resetOfflineNavigation {
+            background: #c33;
+        }
+
+        #saveOfflineNavigation:hover,
+        #resetOfflineNavigation:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        #saveOfflineNavigation:active,
+        #resetOfflineNavigation:active {
+            transform: scale(.96);
+        }
+
+        /* Editing state */
+
+        nav.offline-nav-editing {
+            position: relative;
+        }
+
+        nav.offline-nav-editing .offline-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            position: relative;
+            transition: opacity .15s ease;
+        }
+
+        nav.offline-nav-editing .offline-nav-item > a {
+            cursor: grab;
+            outline: 1px dashed var(--accent);
+            outline-offset: 3px;
+        }
+
+        nav.offline-nav-editing .offline-nav-item > a:active {
+            cursor: grabbing;
+        }
+
+        nav.offline-nav-editing .dropdown {
+            position: relative;
+            outline: 1px dashed var(--accent2, #00c853);
+            outline-offset: 3px;
+            border-radius: 5px;
+        }
+
+        nav.offline-nav-editing .dropdown-btn {
+            cursor: grab;
+        }
+
+        nav.offline-nav-editing .dropdown-btn:active {
+            cursor: grabbing;
+        }
+
+        nav.offline-nav-editing .dropdown-menu {
+            min-width: 130px;
+            min-height: 40px;
+            border: 1px dashed var(--accent);
+            border-radius: 6px;
+            padding: 7px;
+            transition: background .15s ease;
+        }
+
+        nav.offline-nav-editing .dropdown-menu.nav-drop-hover {
+            background: color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+
+        /* Keep the original spacer elements and layout */
+
+        nav.offline-nav-editing .nav-spacer {
+            pointer-events: auto;
+        }
+
+        /* Remove buttons */
+
+        .offline-nav-remove,
+        .offline-nav-remove-group {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 21px;
+            height: 21px;
+            padding: 0;
+            border: none;
+            border-radius: 5px;
+            background: #c33;
+            color: white;
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+            transition: transform .15s ease, background .15s ease;
+        }
+
+        .offline-nav-remove:hover,
+        .offline-nav-remove-group:hover {
+            background: #e44;
+            transform: scale(1.13);
+        }
+
+        .offline-nav-remove-group {
+            position: absolute;
+            top: -11px;
+            right: -11px;
+            z-index: 20;
+        }
+
+        .dropdown-menu .offline-nav-item {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Drag feedback */
+
+        .nav-being-dragged {
+            opacity: .35 !important;
+        }
+
+        .nav-drop-target {
+            outline: 2px solid var(--accent2, #00c853) !important;
+            outline-offset: 4px;
+        }
+
+        /* Removed items tray */
+
+        #offlineNavTray {
+            position: fixed;
+            z-index: 99999;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            max-height: 190px;
+            overflow-y: auto;
+            padding: 14px;
+            border: 2px dashed var(--accent);
+            border-radius: 12px;
+            background: var(--panel, #e9f4ff);
+            color: var(--text, #0b1c2d);
+            box-shadow: 0 8px 28px #0003;
+            animation: offlineNavTrayIn .24s ease-out;
+        }
+
+        #offlineNavTray strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        #offlineNavTray p {
+            margin: 0 0 10px;
+            font-size: 12px;
+            opacity: .75;
+        }
+
+        #offlineNavTrayItems {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            min-height: 55px;
+            padding: 7px;
+            border-radius: 7px;
+        }
+
+        #offlineNavTrayItems.nav-drop-hover {
+            background: color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+
+        #offlineNavTrayItems .offline-nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            cursor: grab;
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+        }
+
+        #offlineNavTrayItems a {
+            cursor: grab;
+        }
+
+        @keyframes offlineNavTrayIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes offlineNavTrayOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #offlineNavTray,
+            .offline-nav-remove,
+            .offline-nav-remove-group,
+            #saveOfflineNavigation,
+            #resetOfflineNavigation {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+    `;
+
+    document.head.appendChild(style);
+}
+
+
+/* =========================================================
+   REMOVED ITEMS TRAY
+========================================================= */
+
+function createOfflineNavTray() {
+
+    let tray = document.getElementById("offlineNavTray");
+
+    if (tray) return tray;
+
+    tray = document.createElement("section");
+    tray.id = "offlineNavTray";
+
+    tray.innerHTML = `
+        <strong>Removed Navigation Items</strong>
+        <p>
+            Drag items back into the navigation.
+            Press − on an item to restore its previous position.
+        </p>
+        <div id="offlineNavTrayItems"></div>
+    `;
+
+    document.body.appendChild(tray);
+
+    return tray;
+}
+
+
+/* =========================================================
+   PREPARE LINKS AND DROPDOWNS
+========================================================= */
+
+function makeOfflineNavItems(container) {
+
+    container.querySelectorAll("a").forEach(link => {
+
+        if (link.closest(".offline-nav-item")) return;
+
+        const wrapper = document.createElement("span");
+        wrapper.className = "offline-nav-item";
+        wrapper.dataset.navItemId =
+            link.dataset.navItemId || createOfflineNavId();
+
+        link.dataset.navItemId = wrapper.dataset.navItemId;
+
+        link.parentNode.insertBefore(wrapper, link);
+        wrapper.appendChild(link);
+
+        link.draggable = true;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "offline-nav-remove";
+        remove.textContent = "−";
+        remove.title = "Remove or restore this link";
+        remove.draggable = false;
+
+        wrapper.appendChild(remove);
+
+    });
+
+    container.querySelectorAll(".dropdown").forEach(dropdown => {
+
+        const button = dropdown.querySelector(":scope > .dropdown-btn");
+
+        if (button) {
+            button.draggable = true;
+        }
+
+        if (dropdown.querySelector(":scope > .offline-nav-remove-group")) {
+            return;
+        }
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "offline-nav-remove-group";
+        remove.textContent = "−";
+        remove.title = "Split this dropdown into individual links";
+
+        dropdown.appendChild(remove);
+
+    });
+
+}
+
+
+/* =========================================================
+   CREATE A NEW DROPDOWN
+========================================================= */
+
+function createOfflineNavDropdown(firstItem, secondItem) {
+
+    const firstLink = firstItem.querySelector("a");
+
+    const titleText =
+        firstLink?.textContent.trim() || "New Dropdown";
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "dropdown";
+
+    const button = document.createElement("button");
+    button.className = "dropdown-btn";
+    button.type = "button";
+    button.draggable = true;
+
+    const title = document.createElement("span");
+    title.className = "dropdown-title";
+    title.textContent = titleText;
+
+    const arrow = document.createElement("span");
+    arrow.className = "dropdown-arrow";
+    arrow.textContent = "▾";
+
+    button.append(title, arrow);
+
+    button.onclick = event => {
+        toggleDropdown(button, event);
+    };
+
+    const menu = document.createElement("div");
+    menu.className = "dropdown-menu";
+    menu.dataset.navContainerId = createOfflineNavId();
+
+    menu.append(firstItem, secondItem);
+
+    dropdown.append(button, menu);
+
+    animateOfflineNavEntry(dropdown);
+
+    return dropdown;
+}
+
+
+/* =========================================================
+   RESTORE REMOVED ITEM TO ITS ORIGINAL POSITION
+========================================================= */
+
+function restoreOfflineNavItem(item) {
+
+    const link = item.querySelector("a");
+    const nav = getOfflineNav();
+
+    if (!link || !nav) return false;
+
+    const containerId = link.dataset.navOriginContainer;
+
+    let container = null;
+
+    if (containerId === "main-navigation") {
+        container = nav;
+    } else {
+
+        container = Array.from(
+            nav.querySelectorAll("[data-nav-container-id]")
+        ).find(element =>
+            element.dataset.navContainerId === containerId
+        );
+
+    }
+
+    // Original dropdown may have been deleted.
+    // In that case restore it to the main navigation.
+    if (!container) {
+        container = nav;
+    }
+
+    const previousId = link.dataset.navOriginPrevious;
+    const nextId = link.dataset.navOriginNext;
+
+    const findItem = id => {
+
+        if (!id) return null;
+
+        return Array.from(
+            nav.querySelectorAll(".offline-nav-item")
+        ).find(wrapper => wrapper.dataset.navItemId === id);
+
+    };
+
+    const previous = findItem(previousId);
+    const next = findItem(nextId);
+
+    animateOfflineNavChange(() => {
+
+        if (next && next.parentElement === container) {
+            container.insertBefore(item, next);
+        }
+
+        else if (previous && previous.parentElement === container) {
+            container.insertBefore(item, previous.nextSibling);
+        }
+
+        else {
+            const index = Number(link.dataset.navOriginIndex);
+
+            const children = Array.from(container.children);
+            const target = children[index];
+
+            if (target) {
+                container.insertBefore(item, target);
+            } else {
+                container.appendChild(item);
+            }
+        }
+
+    });
+
+    delete link.dataset.navOriginContainer;
+    delete link.dataset.navOriginIndex;
+    delete link.dataset.navOriginPrevious;
+    delete link.dataset.navOriginNext;
+
+    return true;
+}
+
+
+/* =========================================================
+   DRAG AND DROP HELPERS
+========================================================= */
+
+function getOfflineNavDragItem(target) {
+
+    if (!(target instanceof Element)) return null;
+
+    if (target.closest(".offline-nav-remove, .offline-nav-remove-group")) {
+        return null;
+    }
+
+    // Dragging a dropdown handle moves the whole dropdown.
+    const dropdownButton = target.closest(".dropdown-btn");
+
+    if (dropdownButton && offlineNavEditing) {
+        return dropdownButton.closest(".dropdown");
+    }
+
+    // Dragging a link moves only that link.
+    const link = target.closest(".offline-nav-item a");
+
+    if (link) {
+        return link.closest(".offline-nav-item");
+    }
+
+    return null;
+}
+
+function getOfflineNavDropTarget(target) {
+
+    if (!(target instanceof Element)) return null;
+
+    const item = target.closest(".offline-nav-item");
+
+    if (item) return item;
+
+    const dropdown = target.closest(".dropdown");
+
+    if (dropdown) return dropdown;
+
+    const spacer = target.closest(".nav-spacer");
+
+    if (spacer) return spacer;
+
+    return null;
+}
+
+function getOfflineNavDropSide(event, target) {
+
+    const rect = target.getBoundingClientRect();
+
+    const horizontal =
+        target.parentElement === getOfflineNav() ||
+        target.classList.contains("nav-spacer");
+
+    const position = horizontal
+        ? (event.clientX - rect.left) / Math.max(rect.width, 1)
+        : (event.clientY - rect.top) / Math.max(rect.height, 1);
+
+    return position < 0.5 ? "before" : "after";
+}
+
+function isOfflineNavTopLevel(item) {
+
+    const nav = getOfflineNav();
+
+    return item?.parentElement === nav;
+}
+
+function finishOfflineNavDrag() {
+
+    document.querySelectorAll(
+        ".nav-being-dragged, .nav-drop-target, .nav-drop-hover"
+    ).forEach(element => {
+        element.classList.remove(
+            "nav-being-dragged",
+            "nav-drop-target",
+            "nav-drop-hover"
+        );
+    });
+
+    offlineNavDragged = null;
+    offlineNavDragSource = null;
+
+}
+
+
+/* =========================================================
+   MAIN DRAG AND DROP ENGINE
+========================================================= */
+
+function bindOfflineNavDragEvents(container) {
+
+    if (container.dataset.navDragBound === "true") return;
+
+    container.dataset.navDragBound = "true";
+
+    container.addEventListener("dragstart", event => {
+
+        if (!offlineNavEditing) return;
+
+        const item = getOfflineNavDragItem(event.target);
+
+        if (!item) {
+            event.preventDefault();
+            return;
+        }
+
+        offlineNavDragged = item;
+        offlineNavDragSource = item.parentElement;
+
+        if (item.classList.contains("offline-nav-item")) {
+            rememberOfflineNavOrigin(item);
+        }
+
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", "offline-navigation");
+
+        requestAnimationFrame(() => {
+            item.classList.add("nav-being-dragged");
+        });
+
+    });
+
+    container.addEventListener("dragover", event => {
+
+        if (!offlineNavEditing || !offlineNavDragged) return;
+
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+
+        const menu = event.target.closest(".dropdown-menu");
+
+        if (menu) {
+            menu.classList.add("nav-drop-hover");
+        }
+
+        if (container.id === "offlineNavTrayItems") {
+            container.classList.add("nav-drop-hover");
+        }
+
+    });
+
+    container.addEventListener("dragleave", event => {
+
+        if (!container.contains(event.relatedTarget)) {
+            container.classList.remove("nav-drop-hover");
+        }
+
+    });
+
+    container.addEventListener("drop", event => {
+
+        if (!offlineNavEditing || !offlineNavDragged) return;
+
+        event.preventDefault();
+
+        const dragged = offlineNavDragged;
+        const nav = getOfflineNav();
+        const tray = getOfflineNavTray();
+
+        /* -----------------------------------------
+           DROP INTO REMOVED ITEMS
+        ----------------------------------------- */
+
+        if (container === tray) {
+
+            if (dragged.classList.contains("offline-nav-item")) {
+
+                animateOfflineNavChange(() => {
+                    tray.appendChild(dragged);
+                });
+
+            }
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP INTO A DROPDOWN MENU
+        ----------------------------------------- */
+
+        const targetMenu = event.target.closest(".dropdown-menu");
+
+        if (targetMenu) {
+
+            // Don't put whole dropdowns inside other dropdowns.
+            if (dragged.classList.contains("dropdown")) {
+                finishOfflineNavDrag();
+                return;
+            }
+
+            if (targetMenu.contains(dragged)) {
+                finishOfflineNavDrag();
+                return;
+            }
+
+            const targetItem = event.target.closest(".offline-nav-item");
+
+            animateOfflineNavChange(() => {
+
+                if (targetItem && targetItem !== dragged) {
+
+                    const side = getOfflineNavDropSide(event, targetItem);
+
+                    targetMenu.insertBefore(
+                        dragged,
+                        side === "before"
+                            ? targetItem
+                            : targetItem.nextSibling
+                    );
+
+                } else {
+                    targetMenu.appendChild(dragged);
+                }
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON ANOTHER ITEM
+        ----------------------------------------- */
+
+        const target = getOfflineNavDropTarget(event.target);
+
+        if (target && target !== dragged) {
+
+            const draggedIsLink =
+                dragged.classList.contains("offline-nav-item");
+
+            const targetIsLink =
+                target.classList.contains("offline-nav-item");
+
+            const bothTopLevel =
+                draggedIsLink &&
+                targetIsLink &&
+                isOfflineNavTopLevel(dragged) &&
+                isOfflineNavTopLevel(target);
+
+            const side = getOfflineNavDropSide(event, target);
+
+            /* Create dropdown from two top-level links.
+               Center = create dropdown.
+               Edges = reorder links. */
+
+            if (bothTopLevel && side === "after") {
+
+                const rect = target.getBoundingClientRect();
+                const ratio =
+                    (event.clientX - rect.left) / Math.max(rect.width, 1);
+
+                if (ratio >= 0.28 && ratio <= 0.72) {
+
+                    animateOfflineNavChange(() => {
+
+                        const dropdown = createOfflineNavDropdown(
+                            target,
+                            dragged
+                        );
+
+                        target.replaceWith(dropdown);
+
+                    });
+
+                    finishOfflineNavDrag();
+                    return;
+                }
+
+            }
+
+            /* Add link to an existing dropdown by dropping
+               directly onto its dropdown button. */
+
+            if (target.classList.contains("dropdown") && draggedIsLink) {
+
+                const menu = target.querySelector(":scope > .dropdown-menu");
+
+                if (menu) {
+
+                    animateOfflineNavChange(() => {
+                        menu.appendChild(dragged);
+                    });
+
+                    finishOfflineNavDrag();
+                    return;
+                }
+
+            }
+
+            /* Normal before/after movement */
+
+            animateOfflineNavChange(() => {
+
+                const destination = target.parentElement;
+
+                destination.insertBefore(
+                    dragged,
+                    side === "before"
+                        ? target
+                        : target.nextSibling
+                );
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON A SPACER
+        ----------------------------------------- */
+
+        const spacer = event.target.closest(".nav-spacer");
+
+        if (spacer && container === nav) {
+
+            const side = getOfflineNavDropSide(event, spacer);
+
+            animateOfflineNavChange(() => {
+
+                nav.insertBefore(
+                    dragged,
+                    side === "before"
+                        ? spacer
+                        : spacer.nextSibling
+                );
+
+            });
+
+            finishOfflineNavDrag();
+            return;
+        }
+
+        /* -----------------------------------------
+           DROP ON EMPTY NAVIGATION SPACE
+        ----------------------------------------- */
+
+        if (container === nav && event.target === nav) {
+
+            animateOfflineNavChange(() => {
+                nav.appendChild(dragged);
+            });
+
+        }
+
+        finishOfflineNavDrag();
+
+    });
+
+}
+
+
+/* =========================================================
+   REMOVE / RESTORE BUTTONS
+========================================================= */
+
+function handleOfflineNavEditorClick(event) {
+
+    if (!offlineNavEditing) return;
+
+    const removeLink = event.target.closest(".offline-nav-remove");
+
+    if (removeLink) {
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const item = removeLink.closest(".offline-nav-item");
+        const tray = getOfflineNavTray();
+
+        if (!item || !tray) return;
+
+        if (item.parentElement === tray) {
+
+            restoreOfflineNavItem(item);
+
+        } else {
+
+            rememberOfflineNavOrigin(item);
+
+            animateOfflineNavChange(() => {
+                tray.appendChild(item);
+            });
+
+        }
+
+        return;
+    }
+
+    const removeGroup = event.target.closest(".offline-nav-remove-group");
+
+    if (removeGroup) {
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const dropdown = removeGroup.closest(".dropdown");
+        const menu = dropdown?.querySelector(":scope > .dropdown-menu");
+        const nav = getOfflineNav();
+
+        if (!dropdown || !menu || !nav) return;
+
+        const items = Array.from(menu.children)
+            .filter(item => item.classList.contains("offline-nav-item"));
+
+        animateOfflineNavChange(() => {
+
+            items.forEach(item => {
+                nav.insertBefore(item, dropdown);
+            });
+
+            dropdown.remove();
+
+        });
+
+    }
+
+}
+
+
+/* =========================================================
+   EDITOR START
+========================================================= */
+
+function openOfflineNavCustomizer() {
+
+    if (!isOfflineFeatureRestricted()) {
+        alert("Navigation editing is available in Offline Workspace.");
+        return;
+    }
+
+    const nav = getOfflineNav();
+
+    if (!nav || offlineNavEditing) return;
+
+    addOfflineNavEditorStyles();
+
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    prepareOfflineNavContainers(nav);
+
+    offlineNavEditing = true;
+    offlineNavCurrent = nav;
+
+    nav.classList.add("offline-nav-editing");
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    const resetButton = document.getElementById("resetOfflineNavigation");
+
+    if (saveButton) saveButton.hidden = false;
+    if (resetButton) resetButton.hidden = false;
+
+    const tray = createOfflineNavTray();
+    const trayItems = getOfflineNavTray();
+
+    const saved = getOfflineNavSavedData();
+
+    trayItems.innerHTML = saved?.droppedHTML || "";
+
+    makeOfflineNavItems(nav);
+    makeOfflineNavItems(trayItems);
+
+    bindOfflineNavDragEvents(nav);
+    bindOfflineNavDragEvents(trayItems);
+
+    if (!offlineNavEventsReady) {
+
+        document.addEventListener(
+            "click",
+            handleOfflineNavEditorClick,
+            true
+        );
+
+        offlineNavEventsReady = true;
+
+    }
+
+    document.querySelectorAll(".menu-dropdown").forEach(menu => {
+        menu.classList.remove("open");
+    });
+
+    document.querySelectorAll(".menu-toggle").forEach(button => {
+        button.setAttribute("aria-expanded", "false");
+    });
+
+    tray.style.display = "block";
+
+    animateOfflineNavEntry(tray);
+}
+
+
+/* =========================================================
+   CLEAN HTML BEFORE SAVING
+========================================================= */
+
+function cleanOfflineNavHTML(container) {
+
+    const clone = container.cloneNode(true);
+
+    clone.querySelectorAll(
+        ".offline-nav-remove, .offline-nav-remove-group"
+    ).forEach(button => button.remove());
+
+    clone.querySelectorAll(".offline-nav-item").forEach(wrapper => {
+        wrapper.replaceWith(...wrapper.childNodes);
+    });
+
+    clone.querySelectorAll("[draggable]").forEach(element => {
+        element.removeAttribute("draggable");
+    });
+
+    clone.querySelectorAll(".open").forEach(element => {
+        element.classList.remove("open");
+    });
+
+    clone.querySelectorAll(".nav-drop-hover").forEach(element => {
+        element.classList.remove("nav-drop-hover");
+    });
+
+    clone.classList.remove("offline-nav-editing");
+
+    return clone.innerHTML;
+}
+
+
+/* =========================================================
+   CLOSE EDITOR
+========================================================= */
+
+function closeOfflineNavEditor() {
+
+    const nav = getOfflineNav();
+
+    nav?.classList.remove("offline-nav-editing");
+
+    document.getElementById("offlineNavTray")?.remove();
+
+    const saveButton = document.getElementById("saveOfflineNavigation");
+    const resetButton = document.getElementById("resetOfflineNavigation");
+
+    if (saveButton) saveButton.hidden = true;
+    if (resetButton) resetButton.hidden = true;
+
+    finishOfflineNavDrag();
+
+    offlineNavEditing = false;
+
+}
+
+
+/* =========================================================
+   SAVE NAVIGATION
+========================================================= */
+
+function saveOfflineNavigation() {
+
+    if (!offlineNavEditing) return;
+
+    const nav = getOfflineNav();
+    const tray = getOfflineNavTray();
+
+    if (!nav || !tray) return;
+
+    const savedData = {
+        version: OFFLINE_NAV_VERSION,
+        navHTML: cleanOfflineNavHTML(nav),
+        droppedHTML: cleanOfflineNavHTML(tray)
+    };
+
+    try {
+
+        localStorage.setItem(
+            OFFLINE_NAV_KEY,
+            JSON.stringify(savedData)
+        );
+
+    } catch (error) {
+
+        console.error("[Navigation] Save failed:", error);
+        showPopup("Could not save navigation");
+        return;
+
+    }
+
+    nav.innerHTML = savedData.navHTML;
+
+    closeOfflineNavEditor();
+
+    showPopup("Navigation saved");
+
+}
+
+
+/* =========================================================
+   RESET NAVIGATION
+========================================================= */
+
+function resetOfflineNavigation() {
+
+    if (!offlineNavEditing) return;
+
+    const nav = getOfflineNav();
+
+    if (!nav || offlineNavBaseHTML === null) return;
+
+    const confirmed = confirm(
+        "Restore the original navigation?\n\n" +
+        "Your custom navigation and removed items will be discarded."
+    );
+
+    if (!confirmed) return;
+
+    localStorage.removeItem(OFFLINE_NAV_KEY);
+
+    nav.innerHTML = offlineNavBaseHTML;
+
+    closeOfflineNavEditor();
+
+    showPopup("Original navigation restored");
+
+}
+
+
+/* =========================================================
+   APPLY SAVED NAVIGATION
+========================================================= */
+
+function applyOfflineNavigation() {
+
+    const nav = getOfflineNav();
+
+    if (!nav) return;
+
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    if (offlineNavEditing) return;
+
+    if (isOfflineFeatureRestricted()) {
+
+        const saved = getOfflineNavSavedData();
+
+        if (saved?.navHTML) {
+            nav.innerHTML = saved.navHTML;
+        }
+
+    } else {
+
+        nav.innerHTML = offlineNavBaseHTML;
+
+    }
+
+}
+
+window.addEventListener("arduinoAccountLoaded", () => {
+    applyOfflineNavigation();
+});
+
+
+/* =========================================================
+   WORKSPACE STATE CHANGES
+========================================================= */
+
+window.addEventListener("workspace-state-changed", () => {
+
+    if (!isOfflineFeatureRestricted() && offlineNavEditing) {
+
+        // Discard unsaved changes when leaving Workspace.
+        closeOfflineNavEditor();
+
+    }
+
+    requestAnimationFrame(() => {
+        applyOfflineNavigation();
+    });
+
+});
+
+
+/* =========================================================
+   DYNAMIC HEADER INITIALIZATION
+========================================================= */
+
+function initializeOfflineNavigation() {
+
+    const nav = getOfflineNav();
+
+    if (!nav || nav === offlineNavCurrent) return;
+
+    offlineNavCurrent = nav;
+
+    // Capture the real, original header only once.
+    if (offlineNavBaseHTML === null) {
+        offlineNavBaseHTML = nav.innerHTML;
+    }
+
+    applyOfflineNavigation();
+
+}
+
+const offlineNavObserver = new MutationObserver(() => {
+    initializeOfflineNavigation();
+});
+
+offlineNavObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+});
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeOfflineNavigation,
+        { once: true }
+    );
+
+} else {
+
+    initializeOfflineNavigation();
+
+}
+
+window.addEventListener("load", initializeOfflineNavigation);
+
+/* ================================================================
+   ARDUINO GUIDE LABS
+   Automatic unlock / Permanent local storage
+================================================================ */
+
+const AG_LABS_KEY = "ag_experimentalUnlocked";
+
+
+/* Check whether AG Labs has been unlocked */
+
+function isAGLabsUnlocked() {
+
+    return localStorage.getItem(AG_LABS_KEY) === "true";
+
+}
+
+
+/* Unlock AG Labs permanently */
+
+function unlockAGLabs() {
+
+    if (isAGLabsUnlocked()) return;
+
+    localStorage.setItem(AG_LABS_KEY, "true");
+
+    console.log("[AG Labs] Experimental features unlocked!");
+
+    updateAGLabs();
+
+}
+
+
+/* Update AG Labs availability */
+
+function updateAGLabs() {
+
+    const workspace =
+        localStorage.getItem("workspace") === "on";
+
+    const unlocked = isAGLabsUnlocked();
+
+    // Permanent unlock indicator
+    document.body.classList.toggle(
+        "ag-labs-unlocked",
+        unlocked
+    );
+
+    // Experimental features are usable in Workspace
+    document.body.classList.toggle(
+        "ag-labs-active",
+        workspace && unlocked
+    );
+
+}
+
+
+/* Check an individual experimental feature */
+
+function isAGExperimentEnabled(feature) {
+
+    if (!isAGLabsUnlocked()) return false;
+
+    if (localStorage.getItem("workspace") !== "on") {
+        return false;
+    }
+
+    const features = JSON.parse(
+        localStorage.getItem("ag_experimentalFeatures") || "{}"
+    );
+
+    return features[feature] === true;
+
+}
+
+
+/* Enable or disable an individual experiment */
+
+function setAGExperiment(feature, enabled) {
+
+    const features = JSON.parse(
+        localStorage.getItem("ag_experimentalFeatures") || "{}"
+    );
+
+    features[feature] = enabled;
+
+    localStorage.setItem(
+        "ag_experimentalFeatures",
+        JSON.stringify(features)
+    );
+
+    updateAGLabs();
+
+}
+
+
+/* Automatically unlock when Workspace activates */
+
+window.addEventListener("workspace-state-changed", () => {
+
+    if (localStorage.getItem("workspace") === "on") {
+        unlockAGLabs();
+    }
+
+    updateAGLabs();
+
+});
+
+
+/* Initialize on page load */
+
+function initializeAGLabs() {
+
+    if (localStorage.getItem("workspace") === "on") {
+        unlockAGLabs();
+    }
+
+    updateAGLabs();
+
+}
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeAGLabs,
+        { once: true }
+    );
+
+} else {
+
+    initializeAGLabs();
+
+}
+
+/* ================================================================
+   ARDUINO GUIDE OFFLINE SYSTEM
+================================================================ */
+
+function initializeOfflineSystem() {
+
+    if (!("serviceWorker" in navigator)) {
+        console.warn("[Offline] Service Workers unsupported.");
+        return;
+    }
+
+    navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
+        .then(registration => {
+
+            console.log("[Offline] Service Worker registered.");
+
+            registration.update();
+
+        })
+        .catch(error => {
+
+            console.error("[Offline] Registration failed:", error);
+
+        });
+
+}
+
 window.addEventListener("load", initializeOfflineSystem);
 
 
-/* END FILE: ESP32 guide behavior */
+
+

@@ -1882,6 +1882,11 @@ function updateOfflineFeatureAvailability() {
 
 document.querySelectorAll("[data-offline-only]").forEach(link => {
     link.hidden = !restricted;
+
+document.documentElement.classList.toggle(
+    "offline-features-restricted",
+    isOfflineFeatureRestricted()
+);
 });
 
     // Disable online-only controls when Workspace is active or offline.
@@ -3690,6 +3695,7 @@ function applyOfflineNavigation() {
 window.addEventListener("arduinoAccountLoaded", () => {
     applyOfflineNavigation();
 });
+
 
 /* =========================================================
    WORKSPACE STATE CHANGES

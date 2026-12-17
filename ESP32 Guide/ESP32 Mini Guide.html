@@ -13,7 +13,242 @@
 
 <body>
 
-<div id="header"></div>
+<header>
+<div class="topbar">
+
+  <img src="Images/logo-left.png" class="logo left" alt="Arduino Guide book and circuit logo">
+<div class="menu-buttons" data-offline-only hidden>
+<div class="menu-dropdown">
+
+    <button class="menu-toggle"
+            onclick="toggleMenuDropdown(this, event)"
+            aria-label="Open menu"
+            aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <div class="menu-dropdown-content">
+    <button type="button" onclick="openOfflineNavCustomizer()">
+        ⚙ Customize Navigation
+    </button>
+
+    </div>
+
+</div>
+<button
+    id="saveOfflineNavigation"
+    type="button"
+    onclick="saveOfflineNavigation()"
+    hidden>
+    ✓ Save Navigation
+</button>
+<button
+    id="resetOfflineNavigation"
+    type="button"
+    onclick="resetOfflineNavigation()"
+    hidden>
+    ↺ Reset Navigation
+</button>
+</div>
+  <div class="title">
+    Arduino Guide
+  </div>
+
+  <div class="account-buttons">
+
+<button
+  class="account-btn Files"
+  onclick="
+    window.location.href='../Legal.html#search'"
+  title="Terms of use"
+  aria-label="Terms of use">
+  📎
+</button>
+
+<button
+  class="account-btn workspace"
+  onclick="toggleWorkspace()"
+  title="Workspace"
+  aria-label="Toggle Offline Workspace">
+  💼
+</button>
+
+    <button
+      class="account-btn create"
+      onclick="createGuideAccount()"
+      title="Save Account"
+      aria-label="Create Account File">
+      💾
+    </button>
+
+    <button
+      class="account-btn load"
+      onclick="openGuideAccount()"
+      title="Load Account File"
+      aria-label="Load Account">
+      📂
+    </button>
+
+  </div>
+
+</div>
+
+  <nav>
+
+    <a href="Arduino%20Guide.html#home">
+      Home
+    </a>
+
+    <div class="dropdown">
+
+      <button class="dropdown-btn" onclick="toggleDropdown(this, event)">
+
+        <span class="dropdown-title">
+          Board
+        </span>
+
+        <span class="dropdown-arrow">
+          ▾
+        </span>
+
+      </button>
+
+
+      <div class="dropdown-menu">
+
+        <a href="../Arduino%20Guide.html#board" onclick="selectLink(this)">
+          Board
+        </a>
+
+        <a href=../"Arduino%20Guide.html#uno" onclick="selectLink(this)">
+          Arduino Uno 3D
+        </a>
+
+        <a href="../Arduino%20Guide.html#hardware" onclick="selectLink(this)">
+          Hardware
+        </a>
+
+        <a href=../"Arduino%20Guide.html#hardwarevi" onclick="selectLink(this)">
+          Hardware Visual
+        </a>
+
+      </div>
+
+    </div>
+
+
+    <a href="../Arduino%20Guide.html#more">
+      Arduino Explained
+    </a>
+
+
+    <a href="../Examples.html#examples"
+
+
+>
+      Examples
+    </a>
+
+
+    <span class="nav-spacer"></span>
+
+
+    <a href="https://darkshadow-dev.github.io/community/Community.html" data-online-only>
+      Community
+    </a>
+
+
+    <a href="../Arduino%20Code.html">
+      Editor v1
+    </a>
+
+        <a href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">
+          ESP32 Mini Guide
+        </a>
+
+
+
+    <span class="nav-spacer"></span>
+
+
+    <a href="../Arduino%20Tutorial.html#home">
+      Tutorials
+    </a>
+
+
+    <a href="../Arduino%20Quiz.html">
+      Quizzes
+    </a>
+
+
+    <a href="../Feedback.html#about">
+      Feedback
+    </a>
+
+
+
+    <div class="dropdown">
+
+      <button class="dropdown-btn" onclick="toggleDropdown(this, event)">
+
+        <span>
+          Extended
+        </span>
+
+        <span class="dropdown-arrow">
+          ▾
+        </span>
+
+      </button>
+
+
+      <div class="dropdown-menu">
+
+        <a href="../Arduino%20Guide%20Extra.html#more">
+          Components Explained
+        </a>
+
+        <a href=../"Arduino%20Download.html#download">
+          Cli Download
+        </a>
+  
+        <a href=../"Important.html#important">
+	  Error fixing
+	</a>
+
+        <a href="../Extended%20Guide.html#Talk">
+          Talking about Guide
+        </a>
+
+        <a href=../"Extended%20Guide.html#home">
+          More from us
+        </a>
+
+        <a href=../"Extended%20Guide.html#Start">
+          Guide Over-View
+        </a>
+
+      </div>
+
+    </div>
+
+
+  </nav>
+
+</header>
+
+
+
+
+
+
+
+
+
+
+
 <div id="rotateWarning" role="status" aria-live="polite"><div class="rotate-box"><h2>🔄 Rotate your device</h2><p>This guide is easiest to use in landscape. Turn your device sideways to continue.</p></div></div>
 <main><!-- Main ESP32 guide content. -->
 <section id="esp32" class="page active">
@@ -333,6 +568,7 @@ arduino-cli lib list</code></pre>
 
 </body>
 </html>
+
 
 
 

@@ -1,87 +1,4 @@
-/* FILE MAP: initializeImageZoom handles image overlays; renderWorkspaceCounter and startLivePresence manage the local status and online count. */
-/* ================= IMAGE ZOOM ================= */
-
-function initializeImageZoom() {
-
-        const overlay =
-            document.getElementById(
-                "zoomOverlay"
-            );
-
-        const overlayImg =
-            document.getElementById(
-                "zoomImg"
-            );
-
-        /*
-         * Some pages may not contain
-         * the image zoom elements.
-         *
-         * Do not let that break Live.js.
-         */
-
-        if (
-            !overlay ||
-            !overlayImg
-        ) {
-            console.log(
-                "Image zoom elements not found. Skipping image zoom."
-            );
-
-            return;
-        }
-
-        /* OPEN */
-
-        document.body.addEventListener(
-            "click",
-            (e) => {
-
-                const box =
-                    e.target.closest(
-                        "[data-tut]"
-                    );
-
-                const img =
-                    e.target.closest(
-                        "img"
-                    );
-
-                if (
-                    box &&
-                    img
-                ) {
-
-                    overlayImg.src =
-                        img.src;
-
-                    overlay.classList.add(
-                        "active"
-                    );
-                }
-
-            }
-        );
-
-        /* CLOSE */
-
-        overlay.addEventListener(
-            "click",
-            () => {
-
-                overlay.classList.remove(
-                    "active"
-                );
-
-            }
-        );
-
-}
-
-
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeImageZoom, { once: true });
-else initializeImageZoom();
-
+/* FILE MAP: renderWorkspaceCounter and updateCounter paint presence; startLivePresence initializes Firebase; syncLivePresence tracks online/workspace state. */
 let liveStartPromise = null;
 let liveStarted = false;
 let liveDatabase = null;
@@ -118,11 +35,11 @@ async function startLivePresence() {
         const [sdk0, sdk1, sdk2] = await Promise.all([
         import("https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js"),
-        import("https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js")
         ]);
     const { initializeApp } = sdk0;
-    const { getDatabase, ref, onValue, set, onDisconnect, goOffline, goOnline } = sdk1;
-    const { getAuth, onAuthStateChanged } = sdk2;
+    const { getDatabase, ref, onValue, set, remove, onDisconnect, goOffline, goOnline } = sdk1;
+    const { getAuth, onAuthStateChanged, signInAnonymously } = sdk2;
 /* ================= FIREBASE CONFIG ================= */
 
 const firebaseConfig = {
@@ -136,95 +53,195 @@ const firebaseConfig = {
     measurementId: "G-V3ZB157P0R"
 };
 
-/* ================= INIT ================= */
+
+
+/* ================= INITIALIZATION ================= */
 
 const app = initializeApp(firebaseConfig);
 
 const db = getDatabase(app);
         liveDatabase = db; liveGoOffline = goOffline; liveGoOnline = goOnline;
 const auth = getAuth(app);
+window.firebaseDebug = function () {
+    return {
+        workspace: localStorage.getItem("workspace"),
+        mode: localStorage.getItem("workspaceMode"),
+        user: auth.currentUser?.uid || "NOT SIGNED IN",
+        connected: firebaseConnected,
+        presence: currentPresence
+    };
+};
 
-/* ================= LIVE COUNTER ================= */
+/* ================= DATABASE REFERENCES ================= */
 
-const usersRef =
-    ref(db, "onlineUsers");
+const onlineUsersRef = ref(db, "onlineUsers");
+const workspaceUsersRef = ref(db, "workspaceUsers");
+const connectionRef = ref(db, ".info/connected");
 
-onAuthStateChanged(auth, (user) => {
+let currentUser = null;
+let firebaseConnected = false;
+let currentPresence = null;
 
-    if (!user) {
-        console.log(
-            "Live counter: no Firebase user signed in."
-        );
-        return;
+
+/* ================= COUNTER DISPLAY ================= */
+
+function updateCounter(elementId, value) {
+
+    const element = document.getElementById(elementId);
+
+    if (element) {
+        element.textContent = value;
     }
 
-    const userId = user.uid;
+}
 
-    const userRef =
-        ref(db, "onlineUsers/" + userId);
 
-    /* mark online */
+/* ================= ONLINE COUNT ================= */
 
-    set(userRef, true)
-        .then(() => {
+onValue(onlineUsersRef, (snapshot) => {
 
-            console.log(
-                "Live counter: user online:",
-                userId
-            );
+    const data = snapshot.val();
 
-        })
-        .catch((error) => {
-
-            console.error(
-                "Live counter: could not mark user online:",
-                error
-            );
-
-        });
-
-    /* remove automatically when connection closes */
-
-    onDisconnect(userRef)
-        .remove()
-        .then(() => {
-
-            console.log(
-                "Live counter: disconnect handler registered."
-            );
-
-        })
-        .catch((error) => {
-
-            console.error(
-                "Live counter: could not register disconnect:",
-                error
-            );
-
-        });
-});
-
-/* ================= UPDATE COUNT ================= */
-
-onValue(usersRef, (snapshot) => {
-
-    const data =
-        snapshot.val();
-
-    const count =
-        data
+    const count = data
         ? Object.keys(data).length
         : 0;
 
-    const counter =
-        document.getElementById("onlineCount");
+    updateCounter("onlineCount", count);
 
-    if (counter) {
-        counter.textContent =
-            count;
+});
+
+
+/* ================= WORKSPACE COUNT ================= */
+
+onValue(workspaceUsersRef, (snapshot) => {
+
+    const data = snapshot.val();
+
+    const count = data
+        ? Object.keys(data).length
+        : 0;
+
+    updateCounter("workspaceCount", count);
+
+});
+
+
+/* ================= PRESENCE MANAGEMENT ================= */
+
+function syncLivePresence() {
+
+    if (!currentUser || !firebaseConnected) return;
+
+    const userId = currentUser.uid;
+
+    const onlineRef = ref(db, "onlineUsers/" + userId);
+    const workspaceRef = ref(db, "workspaceUsers/" + userId);
+
+    const workspaceEnabled =
+        localStorage.getItem("workspace") === "on";
+
+    const desiredPresence = workspaceEnabled
+        ? "workspace"
+        : "online";
+
+    if (currentPresence === desiredPresence) return;
+
+    currentPresence = desiredPresence;
+
+    const targetRef = desiredPresence === "workspace"
+        ? workspaceRef
+        : onlineRef;
+
+    const oldRef = desiredPresence === "workspace"
+        ? onlineRef
+        : workspaceRef;
+
+    remove(oldRef)
+        .then(() => set(targetRef, true))
+        .catch(error => {
+
+            currentPresence = null;
+
+            console.error("Presence sync error:", error);
+
+        });
+
+}
+
+
+
+/* ================= CONNECTION DETECTION ================= */
+
+onValue(connectionRef, async (snapshot) => {
+
+    firebaseConnected = snapshot.val() === true;
+
+    currentPresence = null;
+
+    if (!firebaseConnected || !currentUser) return;
+
+    const userId = currentUser.uid;
+
+    const onlineRef = ref(db, "onlineUsers/" + userId);
+    const workspaceRef = ref(db, "workspaceUsers/" + userId);
+
+    try {
+
+        // Register disconnect cleanup BEFORE writing presence
+        await onDisconnect(onlineRef).remove();
+        await onDisconnect(workspaceRef).remove();
+
+        syncLivePresence();
+
+    } catch (error) {
+
+        console.error("Presence setup error:", error);
+
     }
 
 });
+
+
+/* ================= AUTHENTICATION ================= */
+
+onAuthStateChanged(auth, async (user) => {
+
+    if (!user) {
+
+        try {
+
+            await signInAnonymously(auth);
+
+            console.log("Anonymous Firebase login successful");
+
+        } catch (error) {
+
+            console.error("Anonymous login failed:", error);
+
+        }
+
+        return;
+    }
+
+    currentUser = user;
+    currentPresence = null;
+
+    console.log("Live counter user:", user.uid);
+
+    syncLivePresence();
+
+});
+
+
+/* ================= WORKSPACE STATE CHANGES ================= */
+
+// Called whenever Workspace changes state
+window.addEventListener("workspace-state-changed", () => {
+    currentPresence = null;
+    if (localStorage.getItem("workspace") !== "on") syncLivePresence();
+});
+
+
 
         liveStarted = true;
     })().catch(error => {
@@ -241,4 +258,4 @@ window.addEventListener("workspace-state-changed", () => {
 });
 startLivePresence();
 
-/* END FILE: ESP32 live presence module */
+/* END FILE: root live presence module */

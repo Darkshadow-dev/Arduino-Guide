@@ -2,7 +2,41 @@
 <div class="topbar">
 
   <img src="Images/logo-left.png" class="logo left" alt="Arduino Guide book and circuit logo">
+<div class="menu-buttons" data-offline-only hidden>
+<div class="menu-dropdown">
 
+    <button class="menu-toggle"
+            onclick="toggleMenuDropdown(this, event)"
+            aria-label="Open menu"
+            aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <div class="menu-dropdown-content">
+    <button type="button" onclick="openOfflineNavCustomizer()">
+        ⚙ Customize Navigation
+    </button>
+
+    </div>
+
+</div>
+<button
+    id="saveOfflineNavigation"
+    type="button"
+    onclick="saveOfflineNavigation()"
+    hidden>
+    ✓ Save Navigation
+</button>
+<button
+    id="resetOfflineNavigation"
+    type="button"
+    onclick="resetOfflineNavigation()"
+    hidden>
+    ↺ Reset Navigation
+</button>
+</div>
   <div class="title">
     Arduino Guide
   </div>
@@ -48,10 +82,9 @@
 
   <nav>
 
-    <a href="../Arduino%20Guide.html#home">
+    <a href="Arduino%20Guide.html#home">
       Home
     </a>
-
 
     <div class="dropdown">
 
@@ -74,7 +107,7 @@
           Board
         </a>
 
-        <a href="../Arduino%20Guide.html#uno" onclick="selectLink(this)">
+        <a href=../"Arduino%20Guide.html#uno" onclick="selectLink(this)">
           Arduino Uno 3D
         </a>
 
@@ -82,7 +115,7 @@
           Hardware
         </a>
 
-        <a href="../Arduino%20Guide.html#hardwarevi" onclick="selectLink(this)">
+        <a href=../"Arduino%20Guide.html#hardwarevi" onclick="selectLink(this)">
           Hardware Visual
         </a>
 
@@ -96,7 +129,10 @@
     </a>
 
 
-    <a href="../Examples.html#examples">
+    <a href="../Examples.html#examples"
+
+
+>
       Examples
     </a>
 
@@ -113,7 +149,7 @@
       Editor v1
     </a>
 
-        <a href="ESP32%20Basics.html#esp32-basics">
+        <a href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">
           ESP32 Mini Guide
         </a>
 
@@ -159,11 +195,11 @@
           Components Explained
         </a>
 
-        <a href="../Arduino%20Download.html#download">
-          Cli download
+        <a href=../"Arduino%20Download.html#download">
+          Cli Download
         </a>
   
-        <a href="../Important.html#important">
+        <a href=../"Important.html#important">
 	  Error fixing
 	</a>
 
@@ -171,13 +207,14 @@
           Talking about Guide
         </a>
 
-        <a href="../Extended%20Guide.html#home">
+        <a href=../"Extended%20Guide.html#home">
           More from us
         </a>
 
-        <a href="../Extended%20Guide.html#Start">
+        <a href=../"Extended%20Guide.html#Start">
           Guide Over-View
         </a>
+
       </div>
 
     </div>
@@ -186,6 +223,8 @@
   </nav>
 
 </header>
+
+
 
 
 

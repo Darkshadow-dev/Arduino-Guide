@@ -1,6 +1,6 @@
 /*-------------------___ Main css for PC's ___----------------------------*/
 
-/* FILE MAP: ESP32 guide layout, navigation, hardware visuals, examples, feedback and responsive/touch rules. */
+/* FILE MAP: shared Arduino Guide layout, navigation, cards, forms and page content; responsive breakpoints and touch adjustments follow the component styles. */
 
 /*-------------Root-----------------------*/
 
@@ -52,6 +52,17 @@ nav{
 
 .nav-spacer{
   flex:0.5;
+}
+
+[data-offline-only][hidden] {
+    display: none !important;
+}
+
+.offline-features-restricted a[data-online-only] {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+    filter: grayscale(100%);
 }
 
 nav::-webkit-scrollbar{display:none}
@@ -408,7 +419,7 @@ nav a:active{
 
   gap:22px;
 
-  margin-top:10vh;
+  margin-top:2vh;
   margin-bottom:2vh;
 
   position:relative;
@@ -489,6 +500,169 @@ main{
   align-items:center;
   gap:5px;
 }
+.menu-buttons{
+  position:absolute;
+  left:86px;
+
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+
+/* HAMBURGER MENU WRAPPER */
+.menu-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font);
+    z-index: 1000;
+}
+
+/* HAMBURGER BUTTON */
+.menu-toggle {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+
+    background: rgba(255,255,255,.72);
+    border: none;
+    border-radius: 12px;
+
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+
+    box-shadow: 0 4px 12px rgba(0,0,0,.06);
+
+    transition:
+        background .2s ease,
+        transform .18s ease,
+        box-shadow .22s ease;
+}
+
+/* THREE LINES */
+.menu-toggle span {
+    width: 21px;
+    height: 2.5px;
+
+    border-radius: 10px;
+
+    background: var(--accent);
+
+    transition:
+        transform .25s ease,
+        opacity .2s ease,
+        width .2s ease;
+}
+
+/* HOVER */
+.menu-toggle:hover {
+    background: rgba(0,151,157,.10);
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 10px 22px rgba(0,151,157,.16);
+}
+
+/* OPEN BUTTON */
+.menu-dropdown.open .menu-toggle {
+    background: rgba(0,151,157,.12);
+}
+
+/* ANIMATE INTO X */
+.menu-dropdown.open .menu-toggle span:first-child {
+    transform: translateY(7.5px) rotate(45deg);
+}
+
+.menu-dropdown.open .menu-toggle span:nth-child(2) {
+    opacity: 0;
+    width: 0;
+}
+
+.menu-dropdown.open .menu-toggle span:last-child {
+    transform: translateY(-7.5px) rotate(-45deg);
+}
+
+/* DROPDOWN PANEL */
+.menu-dropdown-content {
+    position: absolute;
+
+    top: calc(100% + 9px);
+    left:-79px;
+
+    width: 190px;
+
+    background: rgba(255,255,255,.96);
+    backdrop-filter: blur(12px);
+
+    border-radius: 14px;
+    overflow: hidden;
+
+    box-shadow:
+        0 10px 24px rgba(0,0,0,.12),
+        0 0 18px rgba(0,151,157,.08);
+
+    opacity: 0;
+    transform: translateY(-8px) scale(.97);
+
+    pointer-events: none;
+
+    transition:
+        opacity .22s ease,
+        transform .22s ease;
+}
+
+/* OPEN */
+.menu-dropdown.open .menu-dropdown-content {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+/* LINKS */
+.menu-dropdown-content a {
+    display: block;
+
+    padding: 12px 15px;
+
+    color: var(--accent);
+    text-decoration: none;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    transition:
+        background .18s ease,
+        padding-left .18s ease,
+        color .18s ease;
+}
+
+.menu-dropdown-content a:hover {
+    background: rgba(0,151,157,.10);
+    padding-left: 21px;
+    color: var(--accent2);
+}
+
+/* KEYBOARD FOCUS */
+.menu-dropdown-content a:focus-visible,
+.menu-toggle:focus-visible {
+    outline: 2px solid var(--accent2);
+    outline-offset: 3px;
+}
+
+/* SMALL SCREENS */
+@media (max-width: 600px) {
+    .menu-dropdown-content {
+        width: 175px;
+    }
+}
+
+
 
 /* Small icon buttons */
 
@@ -2752,12 +2926,132 @@ textarea {
   opacity:1;
   pointer-events:auto;
 }
-
+.navbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+}
 .zoom-overlay img{
   width:60vw;
   height:60vh;
   object-fit:contain;
 }
+
+/* Arduino Guide — Download page */
+#download-pdf { color: #0b1c2d; }
+#download-pdf .ag-download-shell {
+  width: min(1120px, calc(100% - 28px));
+  margin: 24px auto;
+  padding: clamp(18px, 3vw, 34px);
+  box-sizing: border-box;
+  background: #f5faff;
+  border: 1px solid #d7e7f2;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(28, 76, 110, .08);
+}
+#download-pdf .ag-download-header { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 24px; }
+#download-pdf .ag-download-mark {
+  flex: 0 0 54px; height: 54px; display: grid; place-items: center;
+  border-radius: 15px; color: #fff; background: #00979d; font-weight: 800; letter-spacing: -.06em;
+}
+#download-pdf .ag-download-eyebrow { margin: 0 0 6px; color: #00878d; font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+#download-pdf h2 { margin: 0 0 8px; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; }
+#download-pdf .ag-download-intro { max-width: 760px; margin: 0; color: #526779; line-height: 1.6; }
+#download-pdf .ag-download-summary {
+  display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 13px 16px;
+  background: #e8f4fb; border: 1px solid #d2e6f2; border-radius: 12px; color: #526779;
+}
+#download-pdf .ag-download-summary strong { color: #0b1c2d; font-size: 1.05rem; }
+#download-pdf .ag-download-toolbar, #download-pdf .ag-download-options {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 26px 0 14px;
+}
+#download-pdf h3 { margin: 0 0 4px; font-size: 1.08rem; }
+#download-pdf .ag-download-toolbar p, #download-pdf .ag-download-options p { margin: 0; color: #63798a; font-size: .88rem; }
+#download-pdf .ag-download-toolbar-actions, #download-pdf .ag-download-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+#download-pdf .ag-download-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#download-pdf .ag-download-group {
+  min-width: 0; padding: 15px; border: 1px solid #d7e7f2; border-radius: 13px; background: #fff;
+}
+#download-pdf .ag-download-group h4 { margin: 0 0 11px; color: #38556b; font-size: .9rem; }
+#download-pdf .ag-download-item {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 9px;
+  border-radius: 9px; cursor: pointer; transition: background .15s ease;
+}
+#download-pdf .ag-download-item:hover { background: #f0f8fc; }
+#download-pdf .ag-download-item input { position: absolute; opacity: 0; pointer-events: none; }
+#download-pdf .ag-checkmark {
+  flex: 0 0 18px; width: 18px; height: 18px; border: 1.5px solid #9bb7c9; border-radius: 5px; background: #fff;
+}
+#download-pdf .ag-download-item input:checked + .ag-checkmark { background: #00979d; border-color: #00979d; }
+#download-pdf .ag-download-item input:checked + .ag-checkmark::after {
+  content: ""; display: block; width: 8px; height: 4px; margin: 4px 0 0 3px;
+  border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg);
+}
+#download-pdf .ag-download-item input:focus-visible + .ag-checkmark { outline: 3px solid #70c9cc; outline-offset: 2px; }
+#download-pdf .ag-item-copy { display: grid; gap: 2px; min-width: 0; }
+#download-pdf .ag-item-copy strong { font-size: .88rem; font-weight: 650; }
+#download-pdf .ag-item-copy small { color: #718596; font-size: .76rem; }
+#download-pdf .ag-download-item-locked { opacity: .62; cursor: not-allowed; }
+#download-pdf .ag-lock { margin-left: auto; font-size: .85rem; }
+#download-pdf .ag-download-options { align-items: flex-end; flex-wrap: wrap; padding: 16px; border: 1px solid #d7e7f2; border-radius: 13px; background: #fff; }
+#download-pdf .ag-download-options > div { margin-right: auto; }
+#download-pdf .ag-option { display: grid; gap: 5px; color: #526779; font-size: .78rem; }
+#download-pdf .ag-option select {
+  min-width: 130px; padding: 9px 10px; color: #0b1c2d; background: #f8fcff;
+  border: 1px solid #cbdde9; border-radius: 8px; font: inherit;
+}
+#download-pdf .ag-download-run { margin-top: 18px; padding: clamp(16px, 2.5vw, 24px); background: #eaf5fb; border: 1px solid #d5e6f1; border-radius: 15px; }
+#download-pdf .ag-download-progress-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; font-size: .88rem; }
+#download-pdf #ag-progress-label { color: #526779; font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#download-pdf #downloadProgress { display: block; width: 100%; height: 11px; border: 0; border-radius: 20px; overflow: hidden; accent-color: #00979d; }
+#download-pdf #downloadProgress::-webkit-progress-bar { background: #d4e5ee; border-radius: 20px; }
+#download-pdf #downloadProgress::-webkit-progress-value { background: #00979d; border-radius: 20px; }
+#download-pdf .ag-download-format-heading { margin-top: 22px; }
+#download-pdf .ag-download-format-heading h3 { margin: 0 0 4px; }
+#download-pdf .ag-download-format-heading p { margin: 0; color: #63798a; font-size: .86rem; }
+#download-pdf .ag-download-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 14px; }
+#download-pdf .ag-button { width: 100%; min-width: 0; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 13px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.25; text-align: center; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease; }
+#download-pdf .ag-button:focus-visible { outline: 3px solid #75baff; outline-offset: 3px; }
+#download-pdf .ag-button:disabled { opacity: .48; cursor: not-allowed; }
+#download-pdf .ag-button-primary { color: #fff; background: #00979d; }
+#download-pdf .ag-button-primary:hover:not(:disabled) { background: #007e83; }
+#download-pdf .ag-button-format { color: #14626a; background: #fff; border-color: #bcd7e2; }
+#download-pdf .ag-button-format:hover:not(:disabled) { color: #07575e; background: #f4fbfc; border-color: #00979d; transform: translateY(-1px); }
+#download-pdf .ag-button-quiet { color: #24536a; background: #f3f9fd; border-color: #cbdde9; }
+#download-pdf .ag-button-cancel { color: #8b4343; background: #fff; border-color: #e6caca; }
+#download-pdf .ag-download-cancel-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+#download-pdf .ag-download-cancel-row .ag-button { width: auto; min-height: 38px; padding: 7px 12px; font-size: .8rem; }
+#download-pdf .ag-download-errors { margin: 8px 0 0; padding-left: 20px; color: #a12626; font-size: .84rem; }
+#download-pdf .ag-download-footnote { margin: 13px 0 0; color: #63798a; font-size: .78rem; line-height: 1.5; }
+#download-pdf .ag-download-footnote a { color: #007d83; font-weight: 700; text-underline-offset: 2px; }
+#download-pdf .ag-download-footnote a:focus-visible { outline: 3px solid #75baff; outline-offset: 3px; border-radius: 2px; }
+#download-pdf .ag-extra-export { margin-top: 8px; }
+#download-pdf .ag-extra-progress { margin-top: 12px; }
+#download-pdf .ag-extra-progress-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #30475c; font-size: .88rem; }
+#download-pdf .ag-extra-track { height: 9px; overflow: hidden; border-radius: 99px; background: #dce9f5; }
+#download-pdf .ag-extra-fill { width: 0; height: 100%; border-radius: inherit; background: #00979d; transition: width .2s ease; }
+@media (max-width: 760px) {
+  #download-pdf .ag-download-groups { grid-template-columns: 1fr; }
+  #download-pdf .ag-download-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #download-pdf .ag-download-actions .ag-button-primary { grid-column: 1 / -1; }
+  #download-pdf .ag-download-toolbar, #download-pdf .ag-download-options { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+  #download-pdf .ag-download-header { gap: 12px; }
+  #download-pdf .ag-download-mark { flex-basis: 44px; height: 44px; }
+  #download-pdf .ag-download-toolbar { flex-direction: column; }
+  #download-pdf .ag-option { width: 100%; }
+  #download-pdf .ag-option select { width: 100%; }
+  #download-pdf .ag-download-progress-head { align-items: flex-start; flex-direction: column; gap: 2px; }
+  #download-pdf .ag-download-actions { grid-template-columns: 1fr; }
+  #download-pdf .ag-download-actions .ag-button-primary { grid-column: auto; }
+  #download-pdf .ag-download-cancel-row .ag-button { width: 100%; }
+}
+
+/* Word and plain-text progress lives in the shared export panel. */
+
+
 
 /*-----------------------___ Footer CSS __-----------------------*/
 footer{
@@ -2885,6 +3179,53 @@ canvas {
     align-items: center;
     gap: 22px;
     margin-top: 25px;
+}
+
+
+/* ================================================================
+   AG LABS VISIBILITY
+================================================================ */
+
+/* Hidden until Workspace unlocks AG Labs */
+
+.ag-labs-only {
+    display: none;
+}
+
+/* Experimental features become available */
+
+body.ag-labs-active .ag-labs-only {
+    display: block;
+}
+
+/* Optional experimental navigation item */
+
+.ag-labs-nav {
+    display: none;
+}
+
+body.ag-labs-active .ag-labs-nav {
+    display: flex;
+}
+
+/* Workspace-only elements */
+
+.workspace-only {
+    display: none;
+}
+
+body.workspace-active .workspace-only {
+    display: initial;
+}
+
+/* Internet-dependent elements */
+
+.online-only {
+    display: initial;
+}
+
+body.workspace-active .online-only {
+    display: none !important;
 }
 
 
@@ -3643,6 +3984,14 @@ canvas {
 
 
 
+
+
+
+
+
+/* Friendly notice for online-only 3D models while Workspace is offline. */
+.offline-3d-note { margin: 12px 0; padding: 12px 14px; border: 1px solid #9fb7c8; border-radius: 8px; background: #f2f7fa; color: #29445a; line-height: 1.5; }
+
 /* Disabled online-only navigation and actions while Offline Workspace is active. */
 a.offline-disabled,
 button.offline-disabled {
@@ -3651,4 +4000,85 @@ button.offline-disabled {
   cursor: not-allowed !important;
 }
 
-/* END FILE: ESP32 guide stylesheet */
+/* Legal notes, review marks and source panels. */
+.legal-review-panel {
+  margin: 20px 0;
+  padding: clamp(16px, 2.6vw, 24px);
+  border: 1px solid #cfe2f0;
+  border-radius: 16px;
+  background: #eaf5fb;
+  color: #0b1c2d;
+}
+.legal-review-copy h2 { margin: 0 0 5px; font-size: 1.2rem; }
+.legal-review-copy p,
+.legal-offline-note { margin: 0; color: #526779; line-height: 1.55; }
+.legal-review-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 15px; }
+.legal-review-master { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+.legal-review-master input,
+.legal-review-item input { width: 18px; height: 18px; accent-color: #00979d; flex: 0 0 auto; }
+#legalReviewCount { margin: 0; color: #496378; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.legal-copy-note { margin: 12px 0 0; color: #6d7f8c; font-size: .78rem; line-height: 1.5; }
+.legal-document-list { display: grid; gap: 12px; }
+.legal-document {
+  overflow: hidden;
+  border: 1px solid #d2e2ed;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(28, 76, 110, .05);
+}
+.legal-document > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  color: #1a3c55;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+.legal-document > summary::-webkit-details-marker { display: none; }
+.legal-document > summary::after { content: "Open"; flex: 0 0 auto; color: #00878d; font-size: .78rem; font-weight: 700; }
+.legal-document[open] > summary::after { content: "Close"; }
+.legal-document > summary:hover { background: #f5fafc; }
+.legal-document > summary:focus-visible { outline: 3px solid #75baff; outline-offset: -3px; }
+.legal-document-content { padding: 0 16px; }
+.legal-document-content > p { margin: 0 0 14px; color: #687d8d; font-size: .88rem; }
+.legal-document-text {
+  max-height: 58vh;
+  overflow: auto;
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid #d8e5ed;
+  border-radius: 10px;
+  background: #f7fafc;
+  color: #20394d;
+  font: .88rem/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.legal-document-text a { color: #00777d; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.legal-document-text a:focus-visible { outline: 3px solid #75baff; outline-offset: 2px; }
+.legal-review-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-top: 1px solid #e2ebf1;
+  color: #41596d;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.legal-offline-note { margin: 15px 0 0; font-size: .86rem; }
+@media (max-width: 620px) {
+  .legal-review-controls { align-items: flex-start; flex-direction: column; }
+  .legal-document > summary { align-items: flex-start; padding: 14px; }
+  .legal-document-content { padding: 0 10px; }
+  .legal-document-text { max-height: 65vh; padding: 12px; font-size: .81rem; }
+  .legal-review-item { padding: 12px 14px; }
+}
+
+/* END FILE: shared root guide stylesheet */
+
