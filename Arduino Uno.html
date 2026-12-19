@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
-<link rel="stylesheet" href="css/uno.css?v=1.5.24">
+<link rel="stylesheet" href="css/uno.css?v=1.5.25">
 <style>
 #oled16Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#061313}
 </style>
@@ -584,6 +584,7 @@ function toggleConsoleSidebar(){
     workspace.classList.toggle("console-expanded",expanded);
     document.getElementById("backButton").hidden=expanded;
     toggle.querySelector(".consoleToggleLabel").textContent=expanded?"Close console":"Console";
+    notifyWorkbenchPanel("console",expanded);
 }
 
 function toggleSimulatorControls(){
@@ -591,7 +592,26 @@ function toggleSimulatorControls(){
     const toggle=document.getElementById("controlsToggle");
     toggle.setAttribute("aria-expanded",String(open));
     toggle.textContent=open?"Hide components":"Components";
+    notifyWorkbenchPanel("inputs",open);
 }
+
+function notifyWorkbenchPanel(panel,open){
+    if(window.parent!==window&&["1","2"].includes(simulatorNode))
+        window.parent.postMessage({type:"GSE_WORKBENCH_PANEL",node:simulatorNode,panel,open},location.origin);
+}
+window.addEventListener("message",event=>{
+    if(window.parent===window||event.source!==window.parent||event.origin!==location.origin)return;
+    const data=event.data;
+    if(data?.type==="GSE_WORKBENCH_PANEL"){
+        if(data.panel==="console")toggleConsoleSidebar();
+        if(data.panel==="inputs")toggleSimulatorControls();
+    }else if(data?.type==="GSE_WORKBENCH_JOYSTICK"){
+        joystickState.x=Math.max(-25,Math.min(25,Number(data.x)||0));
+        joystickState.y=Math.max(-25,Math.min(25,Number(data.y)||0));
+        joystickState.pressed=Number(!!(joystickState.x||joystickState.y));
+        updateJoystick();
+    }
+});
 
 window.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&document.body.classList.contains("simulator-controls-open"))toggleSimulatorControls();
@@ -3380,7 +3400,7 @@ async function executeInstruction(
         case "DECLARE":{
 
             let value=await resolveGSEValue(instruction.value);
-            const libraryType=instruction.declaredType||gse?.library_objects?.[instruction.name];
+            const libraryType=gse?.library_objects?.[instruction.name];
             if((!value||typeof value!=="object")&&libraryType&&libraryType!=="OLED")value=createLibraryInstance(libraryType);
             if(instruction.declaredType && gse && gse.structs && gse.structs[instruction.declaredType]){
                 if(!value || typeof value!=="object")value=makeGSEStruct(instruction.declaredType);
@@ -3713,7 +3733,9 @@ case "EEPROM_READ":{
         case "SOFTWARE_SERIAL_PRINT":{
             const value=await resolveGSEValue(instruction.value);
             const format=instruction.format==null?undefined:await resolveGSEValue(instruction.format);
-            const text=executeSerialPrint(value,!!instruction.newline,format,!!instruction.write);
+            const text=instruction.write
+                ?formatSerialValue(value,format,true)
+                :executeSerialPrint(value,!!instruction.newline,format,false);
             deliverVirtualSerial(text+(instruction.newline?"\n":""));
             break;
         }

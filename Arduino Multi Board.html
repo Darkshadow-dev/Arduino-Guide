@@ -13,20 +13,40 @@
 </header>
 <main class="workbenchLayout">
   <section class="boardStack" aria-label="Board simulators">
-    <article class="boardCard"><h2 id="boardOneTitle">Arduino Uno · A</h2><iframe id="boardOne" title="First board simulator"></iframe></article>
-    <article class="boardCard"><h2 id="boardTwoTitle">Board 2 · B</h2><iframe id="boardTwo" title="Second board simulator"></iframe></article>
+    <article class="boardCard">
+      <div class="boardHeading"><h2 id="boardOneTitle">Arduino Uno · A</h2>
+        <div class="boardActions"><button type="button" data-board="1" data-panel="inputs" aria-pressed="false">Inputs</button><button type="button" data-board="1" data-panel="console" aria-pressed="false">Console</button></div>
+      </div><iframe id="boardOne" title="First board simulator"></iframe>
+    </article>
+    <article class="boardCard">
+      <div class="boardHeading"><h2 id="boardTwoTitle">Board 2 · B</h2>
+        <div class="boardActions"><button type="button" data-board="2" data-panel="inputs" aria-pressed="false">Inputs</button><button type="button" data-board="2" data-panel="console" aria-pressed="false">Console</button></div>
+      </div><iframe id="boardTwo" title="Second board simulator"></iframe>
+    </article>
   </section>
   <section class="projectArea" aria-label="Project workspace">
-    <div class="projectHeader"><div><small>PROJECT STAGE</small><h2>Build a project</h2></div>
-      <label>Project <select id="modelChoice"><option value="car">Robot car</option><option value="rover">Rover</option><option value="arm">Robot arm</option></select></label>
+    <div class="projectHeader"><div><small>PROJECT STAGE</small><h2>Project world</h2></div></div>
+    <div class="examplePicker"><label for="exampleChoice">Two-board example</label>
+      <select id="exampleChoice"></select><button type="button" id="loadExampleButton">Load example</button>
+      <p id="exampleStatus" role="status"></p>
     </div>
+    <select id="modelChoice" hidden aria-hidden="true"><option value="car">Car</option><option value="rover">Rover</option><option value="arm">Arm</option></select>
     <div class="stage"><canvas id="projectCanvas" aria-label="Animated project preview"></canvas></div>
-    <div class="stageActions"><button id="pauseStage" type="button">Pause motion</button><button id="resetStage" type="button">Reset position</button><label><input id="testMode" type="checkbox"> Manual test</label></div>
-    <div class="mapping"><h3>Output connections</h3><p>Choose the board and output pin for each motor or joint. PWM controls motor speed. Servo angles control joints.</p><div id="outputMappings"></div></div>
+    <div class="stageActions"><button id="pauseStage" type="button">Pause world</button><button id="resetStage" type="button">Reset position</button><label><input id="testMode" type="checkbox"> Manual test</label><label><input id="followCamera" type="checkbox" checked> Follow camera</label></div>
+    <div id="joystickControl" class="joystickControl" hidden>
+      <h3>Board A joystick</h3><p>Drag the pad or use the arrow keys. Release to center.</p>
+      <div id="joystickPad" role="slider" tabindex="0" aria-label="Virtual joystick, use arrow keys" aria-valuemin="-25" aria-valuemax="25" aria-valuenow="0"><span></span></div>
+    </div>
+    <details class="mapping"><summary>Output connections</summary><p>Choose the board and output pin for each motor or joint. PWM controls motor speed. Servo angles control joints.</p><div id="outputMappings"></div></details>
+    <details class="mapping"><summary>Using the examples</summary>
+      <p>Joystick examples read A1 and A2 on board A. Drag the joystick pad above to change those readings. The distance example uses the distance slider in board A’s Inputs panel.</p>
+      <p>Examples that share input between boards use the virtual SoftwareSerial bridge. For physical hardware, use a compatible serial library and crossed TX/RX connections. ESP32 arm examples also require ESP32Servo. Motors need a suitable driver and power supply.</p>
+    </details>
     <div class="bridge"><label><input id="serialBridgeToggle" type="checkbox" checked> Virtual SoftwareSerial bridge</label><p id="bridgeStatus" role="status">Bridge ready. Physical wiring and baud rates are not checked.</p></div>
     <p class="note">This visual model follows simulated outputs. It does not simulate electrical wiring, collisions or motor physics. Use Components and Console on each board to adjust inputs and inspect output.</p>
   </section>
 </main>
+<script src="js/workbench-templates.js"></script>
 <script src="js/workbench-projects.js"></script>
 </body>
 </html>

@@ -592,3 +592,16 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
   .workbench-embed #arduinoUno{transform:translateX(-50%) scale(.52)}
   .workbench-embed #breadboard{top:310px;transform:translateX(-50%) scale(.48)}
 }
+
+/* Board controls live in the parent workbench header. */
+.workbench-embed #consoleSidebar[aria-expanded="false"],.workbench-embed #controlsToggle{display:none!important}
+.workbench-embed #consoleSidebar[aria-expanded="true"]{z-index:500;max-height:calc(100% - 12px);overflow:auto}
+.workbench-embed #consolePanel{height:auto;min-height:0}
+.workbench-embed #simulatorSidebar{visibility:hidden}
+.workbench-embed body.simulator-controls-open #simulatorSidebar{visibility:visible}
+.workbench-embed #simulatorStatus{top:12px;left:12px}
+.workbench-embed #arduinoUno{top:55px}
+.workbench-embed #breadboard{top:310px}
+@media(max-width:370px){.workbench-embed #breadboard{top:275px}}
+
+.workbench-embed #simulator{height:590px}

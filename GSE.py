@@ -10,6 +10,7 @@ TYPES = {'void','bool','boolean','byte','char','unsigned','signed','short','int'
 SUPPORTED_HEADERS = {
     'Arduino.h': 'Arduino core basics',
     'Servo.h': 'Servo attach/write/detach/read',
+    'ESP32Servo.h': 'ESP32 servo attach/write/detach/read',
     'SoftwareSerial.h': 'software serial TX in the Serial Monitor; RX reads as empty',
     'Wire.h': 'I2C initialization and SSD1306 transport',
     'SPI.h': 'SPI initialization',

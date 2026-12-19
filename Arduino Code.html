@@ -631,9 +631,17 @@ header::-webkit-scrollbar{
     <option value="serial">Serial</option>
     <option value="timer">GSE Full Test</option>
     <option value="two-board">Two-Board Serial Pair</option>
-    <option value="project-car">Two-board robot car</option>
-    <option value="project-rover">Two-board rover</option>
-    <option value="project-arm">Two-board robot arm</option>
+    <optgroup label="Two-board projects">
+      <option value="project-arm">Arm · automatic</option>
+      <option value="project-arm-sequence">Arm · pick and place</option>
+      <option value="project-arm-joystick">Arm · joystick</option>
+      <option value="project-car">Car · square route</option>
+      <option value="project-car-parking">Car · reverse and park</option>
+      <option value="project-car-joystick">Car · joystick drive</option>
+      <option value="project-rover">Rover · patrol</option>
+      <option value="project-rover-distance">Rover · distance avoidance</option>
+      <option value="project-rover-joystick">Rover · joystick drive</option>
+    </optgroup>
     <option value="esp32-oled">ESP32 LED + Sensor + OLED</option>
     <option value="oled-multiple">Two OLED Displays</option>
   </select>
@@ -746,6 +754,7 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
+<script src="js/workbench-templates.js"></script>
 <script>
 
 const API =
@@ -778,6 +787,7 @@ let errorTooltip;
 let projectLevel = "beginner";
 let activeBoard = 1;
 let selectedWorkbenchProject = localStorage.getItem("arduino_workbench_project") || "car";
+let selectedWorkbenchExample = localStorage.getItem("arduino_workbench_example") || selectedWorkbenchProject;
 let boardPair = localStorage.getItem("arduino_board_pair") === "uno-uno" ? "uno-uno" : "uno-esp32";
 function boardType(node){
   return (projectLevel === "advanced" || (projectLevel === "intermediate" && node === 2 && boardPair === "uno-esp32"))
@@ -803,7 +813,22 @@ function updateBoardHint(){
     :"5 V logic · 10-bit analog readings (0–1023). Analog inputs start at A0.");
 }
 function setBoardPair(value){
-  boardPair=value==="uno-uno"?"uno-uno":"uno-esp32";
+  const next=value==="uno-uno"?"uno-uno":"uno-esp32";
+  const oldTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,boardPair==="uno-esp32");
+  if(projectLevel==="intermediate" && next!==boardPair && editor){
+    boardSketches[activeBoard]=getExpandedEditorCode();
+    if(boardSketches[1]===oldTemplate.sketches[0] && boardSketches[2]===oldTemplate.sketches[1]){
+      const newTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,next==="uno-esp32");
+      boardSketches[1]=newTemplate.sketches[0];
+      boardSketches[2]=newTemplate.sketches[1];
+      editor.value=boardSketches[activeBoard];
+      localStorage.setItem("arduino_code",boardSketches[1]);
+      localStorage.setItem("arduino_code_board2",boardSketches[2]);
+      foldedCode.clear();
+      updateAll();
+    }
+  }
+  boardPair=next;
   localStorage.setItem("arduino_board_pair",boardPair);
   updateBoardControls();
   updateBoardHint();
@@ -3757,7 +3782,8 @@ async function runSimulator(){
       multiURL.searchParams.set("gse2",tokenTwo);
       multiURL.searchParams.set("board2",boardType(2));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
-      multiURL.searchParams.set("simVersion","1.5.18");
+      multiURL.searchParams.set("example",selectedWorkbenchExample);
+      multiURL.searchParams.set("simVersion","1.5.25");
       window.location.href=multiURL.href;
       return;
     }
@@ -3811,73 +3837,27 @@ async function runSimulator(){
 ========================= */
 
 // Two-board examples use the workbench's default output connections.
-function loadWorkbenchProject(model){
+function loadWorkbenchProject(id){
+  const template=WorkbenchTemplates.get(id,boardPair==="uno-esp32");
   setProjectLevel("beginner");
   setProjectLevel("intermediate");
   activeBoard=1;
-  selectedWorkbenchProject=model;
-  localStorage.setItem("arduino_workbench_project",model);
-  if(model==="arm"){
-    boardSketches[1]=`#include <Servo.h>
-
-Servo base;
-
-void setup(){
-  base.attach(9);
-}
-
-void loop(){
-  base.write(45);
-  delay(1000);
-  base.write(135);
-  delay(1000);
-}`;
-    boardSketches[2]=`#include <Servo.h>
-
-Servo shoulder;
-Servo elbow;
-Servo gripper;
-
-void setup(){
-  shoulder.attach(10);
-  elbow.attach(11);
-  gripper.attach(12);
-}
-
-void loop(){
-  shoulder.write(60);
-  elbow.write(120);
-  gripper.write(40);
-  delay(1000);
-  shoulder.write(110);
-  elbow.write(70);
-  gripper.write(120);
-  delay(1000);
-}`;
-  } else {
-    const makeMotorSketch=(pin,alternate)=>`const int motorPin = ${pin};
-
-void setup(){
-  pinMode(motorPin, OUTPUT);
-}
-
-void loop(){
-  analogWrite(motorPin, ${alternate?150:200});
-  delay(1500);
-  analogWrite(motorPin, 0);
-  delay(500);
-}`;
-    boardSketches[1]=makeMotorSketch(5,false);
-    boardSketches[2]=makeMotorSketch(6,model==="rover");
-  }
+  selectedWorkbenchProject=template.model;
+  selectedWorkbenchExample=template.id;
+  localStorage.setItem("arduino_workbench_project",template.model);
+  localStorage.setItem("arduino_workbench_example",template.id);
+  boardSketches[1]=template.sketches[0];
+  boardSketches[2]=template.sketches[1];
   editor.value=boardSketches[1];
+  foldedCode.clear();
   localStorage.setItem("arduino_code_board2",boardSketches[2]);
-  filename.value="robot-"+model;
+  filename.value="robot-"+template.id;
   updateBoardControls();
+  updateBoardHint();
   clearErrorPanel();
   updateAll();
   saveLocal();
-  consoleBox.textContent="Loaded two-board "+model+" project. Run Simulator to open the workbench.";
+  consoleBox.textContent="Loaded "+template.name+". "+template.description+" Run Simulator to open the workbench.";
   setStatus("idle");
 }
 
@@ -3906,7 +3886,7 @@ void loop(){
     consoleBox.textContent="Loaded a sensor indicator for "+boardLabel(activeBoard)+".";
     return;
   }
-  if(["project-car","project-rover","project-arm"].includes(name)){
+  if(name.startsWith("project-") && WorkbenchTemplates.catalog.some(item=>item.id===name.slice(8))){
     loadWorkbenchProject(name.slice(8));
     return;
   }
@@ -4731,7 +4711,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.24";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.25";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 
