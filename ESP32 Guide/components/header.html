@@ -3,25 +3,146 @@
 
   <img src="Images/logo-left.png" class="logo left" alt="Arduino Guide book and circuit logo">
 <div class="menu-buttons" data-offline-only hidden>
-<div class="menu-dropdown">
+    <div class="menu-dropdown">
 
-    <button class="menu-toggle"
-            onclick="toggleMenuDropdown(this, event)"
-            aria-label="Open menu"
-            aria-expanded="false">
-        <span></span>
-        <span></span>
-        <span></span>
-    </button>
+        <button class="menu-toggle"
+                onclick="toggleMenuDropdown(this, event)"
+                aria-label="Open menu"
+                aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
 
-    <div class="menu-dropdown-content">
-    <button type="button" onclick="openOfflineNavCustomizer()">
-        ⚙ Customize Navigation
-    </button>
+        <div class="menu-dropdown-content">
 
+            <!-- Expandable settings control -->
+            <button type="button"
+                    id="offlineSettingsToggle"
+                    class="offline-settings-toggle"
+                    onclick="toggleOfflineSettings()"
+                    aria-controls="offlineSettingsPanel"
+                    aria-expanded="false">
+
+                <span>⚙ Workspace Settings</span>
+                <span id="offlineSettingsArrow">⌄</span>
+
+            </button>
+
+            <!-- Navigation customizer -->
+            <button type="button"
+                    onclick="openOfflineNavCustomizer()"
+                    id="nav-btn">
+                ⚙ Customize Navigation
+            </button>
+
+            <!-- Settings panel -->
+            <div id="offlineSettingsPanel" hidden>
+
+                <div class="offline-settings-heading">
+                    WORKSPACE PREFERENCES
+                </div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Auto Workspace</strong>
+                        <small>Activate when internet is lost.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_auto_workspace"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Auto Workspace">
+                    </button>
+                </div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Auto Restore</strong>
+                        <small>Return online when internet returns.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_auto_restore"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Auto Restore">
+                    </button>
+                </div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Prepare Offline Files</strong>
+                        <small>Update cached files when online.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_auto_cache"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Prepare Offline Files">
+                    </button>
+                </div>
+
+                <div class="offline-settings-divider"></div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Online Community</strong>
+                        <small>Enable Community when connected.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_community_online"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Online Community">
+                    </button>
+                </div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Disable Online Links</strong>
+                        <small>Disable online-only links offline.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_disable_online_links"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Disable Online Links">
+                    </button>
+                </div>
+
+                <div class="offline-settings-divider"></div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Remember Workspace</strong>
+                        <small>Remember your manual preference.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_remember_workspace"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Remember Workspace">
+                    </button>
+                </div>
+
+                <div class="offline-setting">
+                    <div>
+                        <strong>Notifications</strong>
+                        <small>Show connection change messages.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_notifications"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Notifications">
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
     </div>
 
-</div>
 <button
     id="saveOfflineNavigation"
     type="button"
@@ -80,146 +201,42 @@
 
 </div>
 
-  <nav>
-
-    <a href="Arduino%20Guide.html#home">
-      Home
-    </a>
-
+  <nav aria-label="Guide navigation">
+    <a href="../Arduino%20Guide.html#home">Home</a>
     <div class="dropdown">
-
-      <button class="dropdown-btn" onclick="toggleDropdown(this, event)">
-
-        <span class="dropdown-title">
-          Board
-        </span>
-
-        <span class="dropdown-arrow">
-          ▾
-        </span>
-
+      <button type="button" class="dropdown-btn" aria-expanded="false" onclick="toggleDropdown(this, event)">
+        <span class="dropdown-title">Board</span><span class="dropdown-arrow" aria-hidden="true">▾</span>
       </button>
-
-
       <div class="dropdown-menu">
-
-        <a href="../Arduino%20Guide.html#board" onclick="selectLink(this)">
-          Board
-        </a>
-
-        <a href=../"Arduino%20Guide.html#uno" onclick="selectLink(this)">
-          Arduino Uno 3D
-        </a>
-
-        <a href="../Arduino%20Guide.html#hardware" onclick="selectLink(this)">
-          Hardware
-        </a>
-
-        <a href=../"Arduino%20Guide.html#hardwarevi" onclick="selectLink(this)">
-          Hardware Visual
-        </a>
-
+      <a href="../Arduino%20Guide.html#board" onclick="selectLink(this)">Board</a>
+      <a href="../Arduino%20Guide.html#uno" onclick="selectLink(this)">Arduino Uno 3D</a>
+      <a href="../Arduino%20Guide.html#hardware" onclick="selectLink(this)">Hardware</a>
+      <a href="../Arduino%20Guide.html#hardwarevi" onclick="selectLink(this)">Hardware Visual</a>
       </div>
-
     </div>
-
-
-    <a href="../Arduino%20Guide.html#more">
-      Arduino Explained
-    </a>
-
-
-    <a href="../Examples.html#examples"
-
-
->
-      Examples
-    </a>
-
-
-    <span class="nav-spacer"></span>
-
-
-    <a href="https://darkshadow-dev.github.io/community/Community.html" data-online-only>
-      Community
-    </a>
-
-
-    <a href="../Arduino%20Code.html">
-      Editor v1
-    </a>
-
-        <a href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">
-          ESP32 Mini Guide
-        </a>
-
-
-
-    <span class="nav-spacer"></span>
-
-
-    <a href="../Arduino%20Tutorial.html#home">
-      Tutorials
-    </a>
-
-
-    <a href="../Arduino%20Quiz.html">
-      Quizzes
-    </a>
-
-
-    <a href="../Feedback.html#about">
-      Feedback
-    </a>
-
-
-
+    <a href="../Arduino%20Guide.html#more">Arduino Explained</a>
+    <a href="../Examples.html#examples">Examples</a>
+    <span class="nav-spacer" aria-hidden="true"></span>
+    <a href="https://darkshadow-dev.github.io/community/Community.html" data-online-only>Community</a>
+    <a href="../Arduino%20Code.html">Editor v1</a>
+    <a href="ESP32%20Basics.html#esp32-basics">ESP32 Mini Guide</a>
+    <span class="nav-spacer" aria-hidden="true"></span>
+    <a href="../Arduino%20Tutorial.html#home">Tutorials</a>
+    <a href="../Arduino%20Quiz.html">Quizzes</a>
+    <a href="../Feedback.html#about">Feedback</a>
     <div class="dropdown">
-
-      <button class="dropdown-btn" onclick="toggleDropdown(this, event)">
-
-        <span>
-          Extended
-        </span>
-
-        <span class="dropdown-arrow">
-          ▾
-        </span>
-
+      <button type="button" class="dropdown-btn" aria-expanded="false" onclick="toggleDropdown(this, event)">
+        <span class="dropdown-title">Extended</span><span class="dropdown-arrow" aria-hidden="true">▾</span>
       </button>
-
-
       <div class="dropdown-menu">
-
-        <a href="../Arduino%20Guide%20Extra.html#more">
-          Components Explained
-        </a>
-
-        <a href=../"Arduino%20Download.html#download">
-          Cli Download
-        </a>
-  
-        <a href=../"Important.html#important">
-	  Error fixing
-	</a>
-
-        <a href="../Extended%20Guide.html#Talk">
-          Talking about Guide
-        </a>
-
-        <a href=../"Extended%20Guide.html#home">
-          More from us
-        </a>
-
-        <a href=../"Extended%20Guide.html#Start">
-          Guide Over-View
-        </a>
-
+      <a href="../Arduino%20Guide%20Extra.html#more" onclick="selectLink(this)">Components Explained</a>
+      <a href="../Arduino%20Download.html#download" onclick="selectLink(this)">CLI Download</a>
+      <a href="../Important.html#important" onclick="selectLink(this)">Error fixing</a>
+      <a href="../Extended%20Guide.html#Talk" onclick="selectLink(this)">Talking about Guide</a>
+      <a href="../Extended%20Guide.html#home" onclick="selectLink(this)">More from us</a>
+      <a href="../Extended%20Guide.html#Start" onclick="selectLink(this)">Guide Overview</a>
       </div>
-
     </div>
-
-
   </nav>
 
 </header>

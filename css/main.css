@@ -58,12 +58,30 @@ nav{
     display: none !important;
 }
 
-.offline-features-restricted a[data-online-only] {
+.offline-features-restricted a.offline-disabled[data-online-only] {
     opacity: 0.4;
     pointer-events: none;
     cursor: not-allowed;
     filter: grayscale(100%);
 }
+
+#nav-btn{
+        position: relative;
+        overflow: hidden;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        padding: 10px 16px;
+        margin: 4px;
+        color: black;
+        font-weight: 700;
+        letter-spacing: .2px;
+        cursor: pointer;
+        transition:
+            transform .25s var(--nav-studio-ease),
+            box-shadow .25s ease,
+            filter .25s ease;
+}
+
 
 nav::-webkit-scrollbar{display:none}
 ::-webkit-scrollbar{display:none}
@@ -2509,6 +2527,170 @@ button:disabled{
   }
 
 }
+
+/* =====================================================
+   OFFLINE WORKSPACE SETTINGS
+===================================================== */
+
+.offline-settings-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .25s ease;
+}
+
+.offline-settings-toggle:hover {
+    background: color-mix(
+        in srgb,
+        var(--accent) 12%,
+        transparent
+    );
+}
+
+#offlineSettingsArrow {
+    display: inline-block;
+    transition: transform .35s cubic-bezier(.68,-.55,.27,1.55);
+}
+
+#offlineSettingsToggle[aria-expanded="true"] #offlineSettingsArrow {
+    transform: rotate(180deg);
+}
+
+/* Settings panel */
+
+#offlineSettingsPanel {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border-radius: 12px;
+    background: color-mix(
+        in srgb,
+        var(--panel) 92%,
+        var(--accent)
+    );
+    border: 1px solid color-mix(
+        in srgb,
+        var(--accent) 25%,
+        transparent
+    );
+    box-shadow: 0 8px 22px rgba(0,0,0,.12);
+}
+
+#offlineSettingsPanel[hidden] {
+    display: none !important;
+}
+
+#offlineSettingsPanel.open {
+    animation: offlineSettingsEnter .3s cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes offlineSettingsEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-9px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.offline-settings-heading {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    padding: 5px 3px 10px;
+}
+
+.offline-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 3px;
+}
+
+.offline-setting > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.offline-setting strong {
+    font-size: 12px;
+    color: var(--text);
+}
+
+.offline-setting small {
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--text);
+    opacity: .65;
+}
+
+.offline-settings-divider {
+    height: 1px;
+    margin: 5px 0;
+    background: color-mix(
+        in srgb,
+        var(--accent) 25%,
+        transparent
+    );
+}
+
+/* Compact switch */
+
+.offline-setting .example-switch {
+    flex-shrink: 0;
+    width: 58px;
+    height: 25px;
+    margin: 0;
+}
+
+.offline-setting .example-switch::before {
+    width: 17px;
+    height: 17px;
+    top: 2px;
+    left: 3px;
+}
+
+.offline-setting .example-switch.active::before {
+    transform: translateX(33px);
+}
+
+.offline-setting .example-switch.active:active::before {
+    transform: translateX(33px) scale(.82);
+}
+
+.offline-setting .example-switch::after {
+    content: attr(data-label);
+    font-size: 8px;
+    letter-spacing: 0;
+    padding-left: 18px;
+}
+
+.offline-setting .example-switch.active::after {
+    padding-left: 0;
+    padding-right: 18px;
+}
+
+/* Mobile */
+
+@media(max-width:700px) {
+    #offlineSettingsPanel {
+        max-height: 65vh;
+        overflow-y: auto;
+    }
+}
 /* ---------------- CODE BLOCK ---------------- */
 .code-block{
   position:relative;
@@ -4080,5 +4262,187 @@ button.offline-disabled {
   .legal-review-item { padding: 12px 14px; }
 }
 
+/* Navigation editing and removed items */
+body.offline-nav-mode nav.offline-nav-editing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow: visible !important;
+}
+body.offline-nav-mode nav.offline-nav-editing .dropdown {
+  position: relative;
+}
+body.offline-nav-mode nav.offline-nav-editing .dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: auto;
+  z-index: 100010;
+}
+body.offline-nav-mode nav.offline-nav-editing .offline-nav-item,
+body.offline-nav-mode #offlineNavTrayItems .offline-nav-item,
+body.offline-nav-mode nav.offline-nav-editing .offline-nav-item > a,
+body.offline-nav-mode nav.offline-nav-editing .dropdown-btn,
+body.offline-nav-mode #offlineNavTrayItems a,
+body.offline-nav-mode #offlineNavTrayItems .dropdown-btn {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.offline-nav-mode #offlineNavTray {
+  position: absolute; top: calc(100% + 8px); right: 12px; bottom: auto; left: auto;
+  width: min(230px, calc(100vw - 24px)); height: auto; max-height: min(55vh, 420px);
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: hidden;
+  border: 1px solid #a8cbd4; border-radius: 12px; background: #f1f8fa; color: #163445;
+  box-shadow: 0 8px 24px #102d4033; animation: navPanelEnter .18s ease both;
+}
+body.offline-nav-mode #offlineNavTray[data-open="false"] { display: none !important; }
+.offline-nav-panel-heading, .offline-nav-panel-heading > div,
+.offline-nav-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.offline-nav-panel-heading { justify-content: space-between; }
+body.offline-nav-mode #offlineNavTray strong { margin: 0; font-size: 1.08rem; }
+#offlineNavRemovedCount {
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #d6e9ec;
+  color: #185a64;
+  font-size: .78rem;
+  font-weight: 700;
+}
+body.offline-nav-mode #offlineNavTray p { margin: 0; font-size: .86rem; line-height: 1.45; opacity: 1; }
+body.offline-nav-mode #offlineNavTrayItems {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.offline-nav-mode #offlineNavTrayItems:empty::before {
+  content: "No removed items yet";
+  padding: 10px;
+  color: #506a78;
+  font-size: .85rem;
+}
+body.offline-nav-mode #offlineNavTrayItems > .offline-nav-item,
+body.offline-nav-mode #offlineNavTrayItems > .dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #bfd6dc;
+  border-radius: 9px;
+  background: #fff;
+  transform: none;
+}
+body.offline-nav-mode #offlineNavTrayItems .offline-nav-remove,
+body.offline-nav-mode #offlineNavTrayItems .offline-nav-remove-group,
+body.offline-nav-mode #offlineNavTrayClose {
+  position: static;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #a8cbd4;
+  border-radius: 8px;
+  background: #e0f1f2;
+  color: #075e69;
+  cursor: pointer;
+  font-size: 1.15rem;
+}
+#offlineNavNewGroup {
+  padding: 12px 8px;
+  border: 1px dashed #78aab4;
+  border-radius: 9px;
+  color: #325c69;
+  text-align: center;
+  font-size: .82rem;
+}
+.offline-nav-panel-actions { margin-top: auto; flex-wrap: wrap; }
+.offline-nav-panel-actions button, #offlineNavTrayToggle {
+  padding: 10px 13px;
+  border: 1px solid #83b6be;
+  border-radius: 9px;
+  background: #e0f1f2;
+  color: #125863;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+#offlineNavSave { background: #007b83 !important; color: white !important; }
+#offlineNavTrayToggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 100000;
+  box-shadow: 0 5px 18px #102d4033;
+}
+body.offline-nav-panel-open #offlineNavTrayToggle { display: none; }
+body.offline-nav-mode #saveOfflineNavigation,
+body.offline-nav-mode #resetOfflineNavigation { display: none !important; }
+.nav-studio-before { box-shadow: -4px 0 #008d92 !important; }
+.nav-studio-after { box-shadow: 4px 0 #008d92 !important; }
+.nav-studio-inside { outline: 2px dashed #008d92 !important; outline-offset: 2px; }
+.nav-studio-drag-ghost {
+  position: fixed;
+  z-index: 1000000;
+  pointer-events: none;
+  padding: 8px 12px;
+  border: 1px solid #57bbb8;
+  border-radius: 9px;
+  background: #006e76;
+  color: #fff;
+  box-shadow: 0 6px 18px #0003;
+  font: 700 .85rem system-ui, sans-serif;
+}
+body.offline-nav-mode nav.offline-nav-editing .nav-spacer {
+  min-width: 12px;
+  align-self: stretch;
+  border-inline: 1px dashed #76aab4;
+  background: #bce6e64d;
+}
+.menu-dropdown.open .menu-dropdown-content {
+  width: min(320px, calc(100vw - 24px));
+  left: 0;
+  max-height: min(75vh, 650px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid #b4d4dc;
+}
+.dropdown-menu:not(.open), .menu-dropdown:not(.open) .menu-dropdown-content { visibility: hidden; }
+.dropdown-menu.open, .menu-dropdown.open .menu-dropdown-content { visibility: visible; }
+#offlineSettingsPanel { border-radius: 12px; }
+.offline-settings-toggle:focus-visible, .offline-setting .example-switch:focus-visible,
+body.offline-nav-mode button:focus-visible, body.offline-nav-mode a:focus-visible {
+  outline: 3px solid #007c9d;
+  outline-offset: 2px;
+}
+#offlineSettingsPanel:not([hidden]) { animation: navPanelEnter .18s ease both; }
+@keyframes navPanelEnter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (min-width: 801px) {
+
+}
+@media (max-width: 800px) {
+  body.offline-nav-mode #offlineNavTray { right: 8px; width: min(230px, calc(100vw - 16px)); }
+  body.offline-nav-mode #offlineNavTrayItems .offline-nav-remove,
+  body.offline-nav-mode #offlineNavTrayItems .offline-nav-remove-group,
+  body.offline-nav-mode #offlineNavTrayClose { width: 40px; height: 40px; flex-basis: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.offline-nav-mode #offlineNavTray, #offlineSettingsPanel:not([hidden]) { animation: none; }
+}
 /* END FILE: shared root guide stylesheet */
+
 

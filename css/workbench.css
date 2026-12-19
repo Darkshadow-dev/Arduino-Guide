@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101922;color:#e8f5f5;font-family:Arial,Helvetica,sans-serif}
+button,select{font:inherit;color:#eaffff;background:#203549;border:1px solid #426674;border-radius:8px;padding:8px 11px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #5ae3d5;outline-offset:2px}
+.workbenchHeader,.projectHeader,.stageActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.workbenchHeader{padding:14px 20px;background:#172536;border-bottom:1px solid #365064}
+small{color:#78dcd1;font-size:10px;font-weight:700;letter-spacing:.13em}
+h1,h2,h3,p{margin:0}h1{font-size:22px;color:#8de8de}h2{font-size:18px}h3{font-size:16px}
+.workbenchLayout{display:grid;grid-template-columns:minmax(300px, .9fr) minmax(340px,1.3fr);align-items:start;gap:14px;padding:14px;max-width:1600px;margin:auto}
+.boardStack,.projectArea{display:grid;gap:12px;min-width:0}
+.boardCard,.projectArea{border:1px solid #344e5d;border-radius:13px;background:#18252e;overflow:hidden}
+.boardCard h2{padding:10px 12px;color:#b9fff2;font-size:14px;background:#1c3040}
+.boardCard iframe{display:block;width:100%;height:630px;border:0;background:#151e25}
+.projectArea{position:sticky;top:12px;padding:16px;gap:15px}
+.projectHeader label,.stageActions label,.bridge label{display:flex;align-items:center;gap:8px;font-size:13px}
+.stage{height:clamp(250px,36vw,450px);overflow:hidden;border:1px solid #365064;border-radius:12px;background:#13232d}
+#projectCanvas{display:block;width:100%;height:100%}
+.stageActions{justify-content:flex-start}
+.mapping,.bridge{padding:12px;border:1px solid #344e5d;border-radius:10px;background:#14212a}
+.mapping p,.bridge p,.note{font-size:12px;line-height:1.5;color:#a9bec8}
+.mapping p{margin:5px 0 10px}
+.outputRow{display:grid;grid-template-columns:minmax(70px,1fr) minmax(90px,1fr) minmax(64px,.7fr);align-items:center;gap:7px;padding:7px 0;border-top:1px solid #2a404d;font-size:13px}
+.outputRow select{min-width:0;width:100%;padding:6px}
+.outputRow input[type=range]{grid-column:2 / -1;width:100%}
+.outputRow output{color:#80ded3;text-align:right;font:12px monospace}
+.bridge p{margin-top:6px}
+input{accent-color:#32b9ad}
+@media(max-width:780px){.workbenchLayout{grid-template-columns:1fr;padding:8px}.projectArea{position:static;grid-row:1}.boardCard iframe{height:630px}.stage{height:260px}}
+
+@media(min-width:781px){.projectArea{max-height:calc(100dvh - 24px);overflow:auto}}
+.outputRow input[hidden]{display:none!important}
+.directionSelect{grid-column:2 / 4}
