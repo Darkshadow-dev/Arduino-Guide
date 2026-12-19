@@ -128,5 +128,8 @@
   "./js/components.js",
   "./js/main.js",
   "./offline-manifest.json",
-  "./service-worker.js"
+  "./service-worker.js",
+  "./Arduino%20Multi%20Board.html",
+  "./css/workbench.css",
+  "./js/workbench-projects.js"
 ]

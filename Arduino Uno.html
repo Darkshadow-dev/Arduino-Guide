@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
-<link rel="stylesheet" href="css/uno.css?v=1.5.18">
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
+<link rel="stylesheet" href="css/uno.css?v=1.5.24">
 <style>
 #oled16Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#061313}
 </style>
@@ -494,9 +495,41 @@ function setStatus(text,type=""){
     statusBox.className=type;
 }
 
+// Preserve structured values in the monitor instead of displaying [object Object].
+function formatConsoleValue(value){
+    if(value===undefined)return "undefined";
+    if(value===null)return "null";
+    if(typeof value==="string")return value;
+    if(typeof value!=="object")return String(value);
+    if(value instanceof Error)return value.stack||value.message;
+    const seen=new WeakSet();
+    try{
+        return JSON.stringify(value,(_key,item)=>{
+            if(typeof item==="bigint")return String(item);
+            if(item && typeof item==="object"){
+                if(seen.has(item))return "[Circular]";
+                seen.add(item);
+                if(ArrayBuffer.isView(item))return Array.from(item);
+            }
+            return item;
+        },2)??String(value);
+    }catch(_error){return String(value);}
+}
+function formatSerialValue(value,format,write=false){
+    if(write){
+        const bytes=Array.isArray(value)||ArrayBuffer.isView(value)?Array.from(value):[value];
+        return bytes.map(byte=>typeof byte==="number"?String.fromCharCode(byte&255):formatConsoleValue(byte)).join("");
+    }
+    if(typeof value==="number" && format!==undefined && format!==null){
+        const base=Number(format);
+        if(Number.isInteger(value) && [2,8,10,16].includes(base))return value.toString(base).toUpperCase();
+        if(!Number.isInteger(value) && base>=0 && base<=20)return value.toFixed(base);
+    }
+    return formatConsoleValue(value);
+}
 function simulatorLog(text){
     if(!consoleBox)return;
-    consoleBox.textContent+=text+"\n";
+    consoleBox.textContent+=formatConsoleValue(text)+"\n";
     consoleBox.scrollTop=consoleBox.scrollHeight;
 }
 
@@ -757,7 +790,8 @@ async function resolveGSEValue(value){
                 );
             }
 
-if(value.function==="F"||value.function==="String")return args.length?args[0]:"";
+if(value.function==="F")return args.length?args[0]:"";
+if(value.function==="String")return args.length?formatSerialValue(args[0],args[1]):"";
 if(value.function==="sizeof"){
     const typeName=String(args[0]??"");
     const fields=(gse&&gse.structs&&gse.structs[typeName])||[];
@@ -1095,7 +1129,7 @@ if(value.function==="digitalPinToInterrupt"){
 
             const rawLeft=await resolveGSEValue(value.left);
             const rawRight=await resolveGSEValue(value.right);
-            if(value.operator==="+"&&(typeof rawLeft==="string"||typeof rawRight==="string"))return String(rawLeft)+String(rawRight);
+            if(value.operator==="+"&&(typeof rawLeft==="string"||typeof rawRight==="string"))return formatConsoleValue(rawLeft)+formatConsoleValue(rawRight);
             const left=Number(rawLeft)||0;
             const right=Number(rawRight)||0;
 
@@ -1283,6 +1317,19 @@ function executePinMode(instruction){
    DIGITAL WRITE
    ============================================================ */
 
+// Batch output changes for the two-board project stage.
+const workbenchOutputs=new Map();
+let workbenchOutputFrame=0;
+function reportWorkbenchOutput(pin,value,kind){
+    if(window.parent===window||!["1","2"].includes(simulatorNode)||!Number.isFinite(Number(pin)))return;
+    workbenchOutputs.set(kind+":"+pin,{pin:Number(pin),value:Number(value)||0,kind});
+    if(workbenchOutputFrame)return;
+    workbenchOutputFrame=requestAnimationFrame(()=>{
+        workbenchOutputFrame=0;
+        for(const output of workbenchOutputs.values())window.parent.postMessage({type:"GSE_WORKBENCH_OUTPUT",node:simulatorNode,...output},location.origin);
+        workbenchOutputs.clear();
+    });
+}
 function executeDigitalWrite(instruction){
     const pinNumber=instruction.pin;
     const value=instruction.value;
@@ -1292,6 +1339,7 @@ function executeDigitalWrite(instruction){
     pin.value=value?1:0;
     pin.pwm=pin.value?255:0;
 
+    reportWorkbenchOutput(pinNumber,pin.pwm,"pwm");
     updateDigitalPin(pinNumber);
     updateExternalLED(pinNumber);
 }
@@ -1448,6 +1496,7 @@ function executeAnalogWrite(instruction){
     pin.pwm=value;
     pin.value=value>0?1:0;
 
+    reportWorkbenchOutput(pinNumber,pin.pwm,"pwm");
     updateDigitalPin(pinNumber);
     updateExternalLED(pinNumber);
 }
@@ -2332,6 +2381,7 @@ function executeServoWrite(objectName,angle){
             Number(angle)
         )
     );
+    reportWorkbenchOutput(servo.pin,servo.angle,"servo");
     updateServoVisual(objectName);
 
     simulatorLog(
@@ -2368,22 +2418,13 @@ function executeServoAttached(objectName){
     return servo.attached;
 }
 
-function executeSerialPrint(
-    value,
-    newLine=false
-){
-    const text=String(value);
-
-    if(newLine){
-        simulatorLog(text);
-        return;
+function executeSerialPrint(value,newLine=false,format,write=false){
+    const text=formatSerialValue(value,format,write);
+    if(consoleBox){
+        consoleBox.textContent+=text+(newLine?"\n":"");
+        consoleBox.scrollTop=consoleBox.scrollHeight;
     }
-
-    if(!consoleBox)return;
-
-    consoleBox.textContent+=text;
-    consoleBox.scrollTop=
-        consoleBox.scrollHeight;
+    return text;
 }
 
 /* ============================================================
@@ -3671,32 +3712,19 @@ case "EEPROM_READ":{
 
         case "SOFTWARE_SERIAL_PRINT":{
             const value=await resolveGSEValue(instruction.value);
-            executeSerialPrint(value,!!instruction.newline);
-            deliverVirtualSerial(String(value)+(instruction.newline?"\n":""));
+            const format=instruction.format==null?undefined:await resolveGSEValue(instruction.format);
+            const text=executeSerialPrint(value,!!instruction.newline,format,!!instruction.write);
+            deliverVirtualSerial(text+(instruction.newline?"\n":""));
             break;
         }
-
         case "SERIAL_PRINT":
-
-            executeSerialPrint(
-                await resolveGSEValue(
-                    instruction.value
-                ),
-                false
-            );
-
-            break;
-
         case "SERIAL_PRINTLN":
-
-            executeSerialPrint(
-                await resolveGSEValue(
-                    instruction.value
-                ),
-                true
-            );
-
+        case "SERIAL_WRITE":{
+            const value=await resolveGSEValue(instruction.value);
+            const format=instruction.format==null?undefined:await resolveGSEValue(instruction.format);
+            executeSerialPrint(value,instruction.op==="SERIAL_PRINTLN",format,instruction.op==="SERIAL_WRITE");
             break;
+        }
 
 case "ATTACH_INTERRUPT":{
     const interrupt=

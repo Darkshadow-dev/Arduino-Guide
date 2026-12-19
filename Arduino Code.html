@@ -107,9 +107,11 @@ header::-webkit-scrollbar{
 }
 
 .level-control{color:#9fb4cb;font:11px Arial,sans-serif;}
+#boardPair{padding:7px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff}
+#boardPair[hidden]{display:none!important}
 #projectLevel{max-width:205px;min-width:180px;padding:7px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff;}
 #boardTabButton{border-color:#158d89;color:#7ff4e7;}
-#projectLevel:focus-visible,#boardTabButton:focus-visible{outline:2px solid #24c7b7;outline-offset:2px;}
+#projectLevel:focus-visible,#boardPair:focus-visible,#boardTabButton:focus-visible{outline:2px solid #24c7b7;outline-offset:2px;}
 #levelHint{position:fixed;z-index:30;top:64px;left:50%;transform:translateX(-50%);max-width:min(620px,92vw);padding:7px 12px;border:1px solid #28516a;border-radius:0 0 9px 9px;background:#101c2b;color:#c7d7ea;font:12px/1.35 Arial,sans-serif;box-shadow:0 6px 18px #0004;}
 
 #filename{
@@ -575,6 +577,12 @@ header::-webkit-scrollbar{
 }
 
 .line-row{height:19.6px;display:flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap}.fold-toggle{width:13px;height:16px;padding:0;border:0;background:transparent;color:#6f879f;font-size:11px;line-height:14px}.fold-toggle:hover{background:#243657}.fold-toggle.is-folded{color:#43d3bd}.editor-offline .online-only{opacity:.42}
+/* Editor workspace surfaces */
+#editorWrap{background:#0b1220}
+#lineNums{color:#8190a7;border-right-color:#29374e}
+#editorBox:focus-within{box-shadow:inset 0 0 0 1px #238b91}
+#consoleHeader{background:#152237}
+#console{background:#0b1220}
 </style>
 </head>
 <body>
@@ -597,8 +605,12 @@ header::-webkit-scrollbar{
   <label class="level-control" for="projectLevel">Project level</label>
   <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
     <option value="beginner">Basic · Uno + working sensors</option>
-    <option value="intermediate">Intermediate · two Unos</option>
+    <option value="intermediate">Intermediate · two boards</option>
     <option value="advanced">Advanced · ESP32 basics</option>
+  </select>
+  <select id="boardPair" aria-label="Choose the two boards" hidden onchange="setBoardPair(this.value)">
+    <option value="uno-esp32">Uno + ESP32</option>
+    <option value="uno-uno">Uno + Uno</option>
   </select>
   <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Board 1 · switch to Board 2</button>
 
@@ -611,6 +623,7 @@ header::-webkit-scrollbar{
     <option value="multi-led">Multi LED</option>
     <option value="buzzer">Buzzer</option>
     <option value="analog">Analog</option>
+    <option value="board-sensor">Board sensor indicator</option>
     <option value="voltage-monitor">Solar / 9V Voltage Monitor</option>
     <option value="servo">Servo Sweep</option>
     <option value="software-serial">Software Serial</option>
@@ -618,6 +631,9 @@ header::-webkit-scrollbar{
     <option value="serial">Serial</option>
     <option value="timer">GSE Full Test</option>
     <option value="two-board">Two-Board Serial Pair</option>
+    <option value="project-car">Two-board robot car</option>
+    <option value="project-rover">Two-board rover</option>
+    <option value="project-arm">Two-board robot arm</option>
     <option value="esp32-oled">ESP32 LED + Sensor + OLED</option>
     <option value="oled-multiple">Two OLED Displays</option>
   </select>
@@ -761,6 +777,37 @@ let errorMarkers;
 let errorTooltip;
 let projectLevel = "beginner";
 let activeBoard = 1;
+let selectedWorkbenchProject = localStorage.getItem("arduino_workbench_project") || "car";
+let boardPair = localStorage.getItem("arduino_board_pair") === "uno-uno" ? "uno-uno" : "uno-esp32";
+function boardType(node){
+  return (projectLevel === "advanced" || (projectLevel === "intermediate" && node === 2 && boardPair === "uno-esp32"))
+    ? "esp32:esp32:esp32" : "arduino:avr:uno";
+}
+function boardLabel(node){return boardType(node) === "esp32:esp32:esp32" ? "ESP32" : "Arduino Uno";}
+function updateBoardControls(){
+  const pair=document.getElementById("boardPair");
+  if(pair){pair.hidden=projectLevel!=="intermediate";pair.value=boardPair;}
+  const tab=document.getElementById("boardTabButton");
+  if(tab){
+    tab.hidden=projectLevel!=="intermediate";
+    const next=activeBoard===1?2:1;
+    tab.textContent="Board "+activeBoard+" · "+boardLabel(activeBoard)+" · switch to "+next;
+  }
+}
+function updateBoardHint(){
+  const hint=document.getElementById("levelHint");
+  if(!hint)return;
+  const esp=boardType(activeBoard)==="esp32:esp32:esp32";
+  hint.textContent=boardLabel(activeBoard)+" · "+(esp
+    ?"3.3 V GPIO · 12-bit analog readings (0–4095). Check the board pinout before wiring."
+    :"5 V logic · 10-bit analog readings (0–1023). Analog inputs start at A0.");
+}
+function setBoardPair(value){
+  boardPair=value==="uno-uno"?"uno-uno":"uno-esp32";
+  localStorage.setItem("arduino_board_pair",boardPair);
+  updateBoardControls();
+  updateBoardHint();
+}
 const boardSketches = {1:"",2:""};
 let lastHexUrl = null;
 
@@ -2243,10 +2290,8 @@ function saveLocal(){
 
   const codeToSave=getExpandedEditorCode();
 
-  localStorage.setItem(
-    "arduino_code",
-    codeToSave
-  );
+  boardSketches[activeBoard]=codeToSave;
+  localStorage.setItem(activeBoard===2?"arduino_code_board2":"arduino_code",codeToSave);
 
 
   localStorage.setItem(
@@ -2433,6 +2478,14 @@ function openFile(e){
    COMPILE
 ========================= */
 
+function formatCompilerOutput(value){
+  if(value==null)return "";
+  if(typeof value==="string")return value;
+  if(Array.isArray(value))return value.map(formatCompilerOutput).join("\n");
+  if(value instanceof Error)return value.stack||value.message;
+  try{return JSON.stringify(value,null,2)??String(value);}catch(_error){return String(value);}
+}
+
 async function compileCode(){
 
   if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="Compiling requires an internet connection. Your sketch is saved locally.";setStatus("error");return;}
@@ -2501,8 +2554,7 @@ async function compileCode(){
           body:JSON.stringify({
             code:code,
             name:name,
-            board:
-              "arduino:avr:uno"
+            board:boardType(activeBoard)
           })
         }
       );
@@ -2512,10 +2564,7 @@ async function compileCode(){
       await res.json();
 
 
-    const rawOutput =
-      data.output ||
-      data.error ||
-      "";
+    const rawOutput = formatCompilerOutput(data.output || data.error || "");
 
 
     /* =========================
@@ -2595,7 +2644,7 @@ async function compileCode(){
     ========================= */
 
     consoleBox.textContent =
-      "=== COMPILE FAILED ===";
+      "=== COMPILE FAILED ===\n\n" + (rawOutput || "The build server returned no compiler output.");
 
 
     compileInfo.textContent =
@@ -2611,15 +2660,7 @@ async function compileCode(){
     );
 
 
-    /*
-      The real compiler output is NOT
-      shown in the console.
-
-      It is only used internally to
-      find the bad line and generate
-      the tooltip.
-    */
-
+    // Keep the full output visible while also marking source errors.
     analyzeCompilerOutput(
       rawOutput
     );
@@ -3632,16 +3673,8 @@ function setProjectLevel(level, persist=true){
   const selector=document.getElementById("projectLevel");
   if(selector && selector.value !== projectLevel) selector.value=projectLevel;
   const boardTab=document.getElementById("boardTabButton");
-  if(boardTab){
-    boardTab.hidden=projectLevel !== "intermediate";
-    boardTab.textContent=activeBoard===1?"Board 1 · switch to Board 2":"Board 2 · switch to Board 1";
-  }
-  const hint=document.getElementById("levelHint");
-  if(hint) hint.textContent=projectLevel==="beginner"
-    ?"Basic keeps one Arduino, simple code, and working sensors easy to find."
-    :projectLevel==="intermediate"
-      ?"Intermediate opens two independent Arduino sketches and a robot/car workbench preview."
-      :"Advanced uses an ESP32 profile with beginner-friendly LEDs, sensors, and OLED displays.";
+  updateBoardControls();
+  updateBoardHint();
   if(persist) localStorage.setItem("arduino_project_level",projectLevel);
 }
 
@@ -3652,8 +3685,10 @@ function toggleEditorBoard(){
   activeBoard=activeBoard===1?2:1;
   editor.value=boardSketches[activeBoard] || defaultSketch();
   updateAll();
-  document.getElementById("boardTabButton").textContent=activeBoard===1?"Board 1 · switch to Board 2":"Board 2 · switch to Board 1";
-  setStatus("Editing Arduino Board "+activeBoard);
+  updateBoardControls();
+  updateBoardHint();
+  setStatus("idle");
+  compileInfo.textContent="Editing board "+activeBoard+" · "+boardLabel(activeBoard);
   editor.focus();
 }
 
@@ -3714,13 +3749,14 @@ async function runSimulator(){
       const codeOne=boardSketches[1] || defaultSketch();
       const codeTwo=boardSketches[2] || defaultSketch();
       const [tokenOne,tokenTwo]=await Promise.all([
-        createGSEProgram(codeOne,"arduino:avr:uno",boardName+"-board-1"),
-        createGSEProgram(codeTwo,"arduino:avr:uno",boardName+"-board-2")
+        createGSEProgram(codeOne,boardType(1),boardName+"-board-1"),
+        createGSEProgram(codeTwo,boardType(2),boardName+"-board-2")
       ]);
       const multiURL=new URL("Arduino Multi Board.html",window.location.href);
       multiURL.searchParams.set("gse1",tokenOne);
       multiURL.searchParams.set("gse2",tokenTwo);
-      multiURL.searchParams.set("model","car");
+      multiURL.searchParams.set("board2",boardType(2));
+      multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("simVersion","1.5.18");
       window.location.href=multiURL.href;
       return;
@@ -3774,7 +3810,106 @@ async function runSimulator(){
    EXAMPLES
 ========================= */
 
+// Two-board examples use the workbench's default output connections.
+function loadWorkbenchProject(model){
+  setProjectLevel("beginner");
+  setProjectLevel("intermediate");
+  activeBoard=1;
+  selectedWorkbenchProject=model;
+  localStorage.setItem("arduino_workbench_project",model);
+  if(model==="arm"){
+    boardSketches[1]=`#include <Servo.h>
+
+Servo base;
+
+void setup(){
+  base.attach(9);
+}
+
+void loop(){
+  base.write(45);
+  delay(1000);
+  base.write(135);
+  delay(1000);
+}`;
+    boardSketches[2]=`#include <Servo.h>
+
+Servo shoulder;
+Servo elbow;
+Servo gripper;
+
+void setup(){
+  shoulder.attach(10);
+  elbow.attach(11);
+  gripper.attach(12);
+}
+
+void loop(){
+  shoulder.write(60);
+  elbow.write(120);
+  gripper.write(40);
+  delay(1000);
+  shoulder.write(110);
+  elbow.write(70);
+  gripper.write(120);
+  delay(1000);
+}`;
+  } else {
+    const makeMotorSketch=(pin,alternate)=>`const int motorPin = ${pin};
+
+void setup(){
+  pinMode(motorPin, OUTPUT);
+}
+
+void loop(){
+  analogWrite(motorPin, ${alternate?150:200});
+  delay(1500);
+  analogWrite(motorPin, 0);
+  delay(500);
+}`;
+    boardSketches[1]=makeMotorSketch(5,false);
+    boardSketches[2]=makeMotorSketch(6,model==="rover");
+  }
+  editor.value=boardSketches[1];
+  localStorage.setItem("arduino_code_board2",boardSketches[2]);
+  filename.value="robot-"+model;
+  updateBoardControls();
+  clearErrorPanel();
+  updateAll();
+  saveLocal();
+  consoleBox.textContent="Loaded two-board "+model+" project. Run Simulator to open the workbench.";
+  setStatus("idle");
+}
+
 function loadExample(name){
+  if(name==="board-sensor"){
+    const esp=boardType(activeBoard)==="esp32:esp32:esp32";
+    editor.value=`const int sensorPin = ${esp?"34":"A0"};
+
+void setup(){
+  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop(){
+  int reading = analogRead(sensorPin);
+  digitalWrite(LED_BUILTIN, reading > ${esp?2047:511} ? HIGH : LOW);
+  Serial.println(reading);
+  delay(250);
+}`;
+    filename.value="sensor-indicator";
+    foldedCode.clear();
+    updateAll();
+    saveLocal();
+    clearErrorPanel();
+    setStatus("idle");
+    consoleBox.textContent="Loaded a sensor indicator for "+boardLabel(activeBoard)+".";
+    return;
+  }
+  if(["project-car","project-rover","project-arm"].includes(name)){
+    loadWorkbenchProject(name.slice(8));
+    return;
+  }
 
   const ex = {
 
@@ -4244,7 +4379,7 @@ void loop(){
   if(name==="two-board"){
     boardSketches[2]=`#include <SoftwareSerial.h>\n\nSoftwareSerial link(10, 11);\nconst int ledPin = 8;\n\nvoid setup(){\n  pinMode(ledPin, OUTPUT);\n  link.begin(9600);\n}\n\nvoid loop(){\n  if(link.available()){\n    int command = link.read();\n    if(command == 49) digitalWrite(ledPin, HIGH);\n    if(command == 48) digitalWrite(ledPin, LOW);\n  }\n}`;
     localStorage.setItem("arduino_code_board2",boardSketches[2]);
-    document.getElementById("boardTabButton").textContent="Board 1 · switch to Board 2";
+    updateBoardControls();
   }
 
   filename.value =
@@ -4596,7 +4731,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.17";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.24";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 
