@@ -41,7 +41,7 @@ for(const node of [1,2]){
   frame.title=name+" simulator";
   frame.addEventListener("load",()=>{if(node===1)sendJoystick();});
   const url=new URL("Arduino Uno.html",location.href);
-  for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.25"}))url.searchParams.set(k,v);
+  for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.26"}))url.searchParams.set(k,v);
   frame.src=url.href;
 }
 const panelButtons=Array.from(document.querySelectorAll("[data-board][data-panel]"));
@@ -147,7 +147,45 @@ function readBinding(b){
   if(b.direction>=0&&(values["pwm:"+b.direction]??0)>0)speed=-speed;
   return speed;
 }
-test.addEventListener("change",()=>mapping.querySelectorAll('input[type="range"]').forEach(e=>e.hidden=!test.checked));
+const driveControls=document.getElementById("driveControls");
+const driveKeys=new Set();
+function updateDriveControls(){
+  driveControls.hidden=!test.checked||choice.value==="arm";
+  driveKeys.clear();
+  driveControls.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));
+}
+test.addEventListener("change",()=>{
+  mapping.querySelectorAll('input[type="range"]').forEach(e=>e.hidden=!test.checked);
+  updateDriveControls();
+});
+const driveKeyMap={ArrowUp:"forward",w:"forward",ArrowDown:"reverse",s:"reverse",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+function setDrive(key,active){
+  if(active)driveKeys.add(key);else driveKeys.delete(key);
+  driveControls.querySelectorAll("[data-drive]").forEach(b=>b.setAttribute("aria-pressed",String(driveKeys.has(b.dataset.drive))));
+}
+for(const button of driveControls.querySelectorAll("[data-drive]")){
+  const key=button.dataset.drive;
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault();driveControls.focus();button.setPointerCapture(e.pointerId);setDrive(key,true);
+  });
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,()=>setDrive(key,false));
+}
+driveControls.addEventListener("keydown",e=>{
+  const key=driveKeyMap[e.key]||driveKeyMap[e.key.toLowerCase()];
+  if(key){e.preventDefault();setDrive(key,true);}
+});
+driveControls.addEventListener("keyup",e=>{
+  const key=driveKeyMap[e.key]||driveKeyMap[e.key.toLowerCase()];
+  if(key){e.preventDefault();setDrive(key,false);}
+});
+driveControls.addEventListener("focusout",e=>{if(!driveControls.contains(e.relatedTarget))updateDriveControls();});
+window.addEventListener("blur",()=>{driveKeys.clear();});
+function manualDrive(){
+  const forward=Number(driveKeys.has("forward"))-Number(driveKeys.has("reverse"));
+  const turn=Number(driveKeys.has("right"))-Number(driveKeys.has("left"));
+  return [clamp((forward+turn)*190,-255,255),clamp((forward-turn)*190,-255,255)];
+}
+updateDriveControls();
 let paused=false,last=0,x=0,z=-5,heading=0,wheel=0,joints=[90,90,90,90],trail=[];
 const follow=document.getElementById("followCamera");
 document.getElementById("pauseStage").addEventListener("click",e=>{paused=!paused;e.target.textContent=paused?"Resume world":"Pause world";});
@@ -194,7 +232,7 @@ function armTransform(origin,base,angle){
 }
 // A flat world with projected scenery and a differential-drive vehicle.
 const scenery=[[-9,-8,"tree"],[8,-9,"tree"],[-10,4,"tree"],[10,6,"tree"],[-5,9,"tree"],[3,10,"tree"],[-6,-1,"block"],[6,1,"block"],[0,7,"block"]];
-let trailClock=0;
+let trailClock=0,hudClock=0;
 function ground(){
   const corners=[[-15,0,-15],[15,0,-15],[15,0,15],[-15,0,15]].map(project);
   ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
@@ -238,7 +276,8 @@ function draw(time){
   }
   const dt=last?Math.min((time-last)/1000,.05):0;last=time;
   if(width&&height){
-    const values=bindings.map(readBinding),arm=choice.value==="arm";
+    const arm=choice.value==="arm";
+    const values=test.checked&&!arm&&driveKeys.size?manualDrive():bindings.map(readBinding);
     bindings.forEach((b,i)=>{const text=Math.round(values[i])+(arm?"°":" PWM");if(b.readout.textContent!==text)b.readout.textContent=text;});
     if(!paused){
       if(arm)joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
@@ -256,6 +295,14 @@ function draw(time){
         }
       }
     }
+    hudClock+=dt;
+    if(hudClock>.2){
+      hudClock=0;
+      canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
+      document.getElementById("worldPosition").textContent=arm
+        ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"
+        :"Position X "+x.toFixed(1)+" · Z "+z.toFixed(1)+" · Heading "+Math.round(((heading*180/Math.PI)%360+360)%360)+"°";
+    }
     viewX=arm?0:follow.checked?x:0;viewZ=arm?0:follow.checked?z:0;
     viewScale=arm?Math.min(width/9,height/5.8):follow.checked?Math.min(width/10,height/7):Math.min(width/44,height/25);
     viewY=arm ? .68 : follow.checked ? .65 : .57;
@@ -270,7 +317,8 @@ function draw(time){
         const transform=armTransform(origin,base,angle+Math.PI/2);
         box([.85,0,0],[1.7,.25,.35],i?"#52c9b4":"#e0a650",transform);
         box([0,0,0],[.38,.38,.44],"#547786",transform);
-        origin=transform([1.7,0,0]);angle+=(joints[i+2]-90)*Math.PI/180;
+        origin=transform([1.7,0,0]);
+        if(i===0)angle+=(joints[2]-90)*Math.PI/180;
       }
       const grip=armTransform(origin,base,angle+Math.PI/2),gap=.13+(joints[3]||0)/180*.3;
       box([.22,0,0],[.45,.16,.4],"#67919c",grip);

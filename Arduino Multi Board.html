@@ -32,7 +32,17 @@
     </div>
     <select id="modelChoice" hidden aria-hidden="true"><option value="car">Car</option><option value="rover">Rover</option><option value="arm">Arm</option></select>
     <div class="stage"><canvas id="projectCanvas" aria-label="Animated project preview"></canvas></div>
+    <p id="worldPosition" class="worldPosition" aria-label="World position"></p>
     <div class="stageActions"><button id="pauseStage" type="button">Pause world</button><button id="resetStage" type="button">Reset position</button><label><input id="testMode" type="checkbox"> Manual test</label><label><input id="followCamera" type="checkbox" checked> Follow camera</label></div>
+    <div id="driveControls" class="driveControls" tabindex="0" aria-label="Manual driving controls. Use arrow keys or W A S D." hidden>
+      <h3>Drive test</h3><p>Hold a direction or use the arrow keys while this panel has focus.</p>
+      <div class="driveButtons">
+        <button type="button" data-drive="forward">↑ Forward</button>
+        <button type="button" data-drive="left">← Left</button>
+        <button type="button" data-drive="reverse">↓ Reverse</button>
+        <button type="button" data-drive="right">→ Right</button>
+      </div>
+    </div>
     <div id="joystickControl" class="joystickControl" hidden>
       <h3>Board A joystick</h3><p>Drag the pad or use the arrow keys. Release to center.</p>
       <div id="joystickPad" role="slider" tabindex="0" aria-label="Virtual joystick, use arrow keys" aria-valuemin="-25" aria-valuemax="25" aria-valuenow="0"><span></span></div>

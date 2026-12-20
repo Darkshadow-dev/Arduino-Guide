@@ -3,6 +3,8 @@
 "use strict";
 const catalog=[
   {id:"arm",model:"arm",name:"Robot arm · automatic",description:"Four joints alternate between two poses."},
+  {id:"arm-shoulder",model:"arm",name:"Arm · shoulder and elbow",description:"Sweep the shoulder while the elbow bends in the opposite direction. The base and gripper stay fixed."},
+  {id:"arm-joints",model:"arm",name:"Arm · individual joints",description:"Move the shoulder, elbow and gripper in sequence so each joint is easy to observe."},
   {id:"arm-sequence",model:"arm",name:"Robot arm · pick and place",description:"Move through pickup, lift and release poses."},
   {id:"arm-joystick",model:"arm",name:"Robot arm · joystick",description:"Move the joystick on board A to control the base and the other joints."},
   {id:"car",model:"car",name:"Robot car · square route",description:"Drive straight, turn, and repeat on the flat world."},
@@ -78,6 +80,14 @@ ${joystick?`  if(link.available()){
     if(entry.id==="arm-sequence"){
       a=a.replaceAll("delay(1000)","delay(2000)");
       b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(60);\n  elbow.write(120);\n  gripper.write(120);\n  delay(500);\n  gripper.write(40);\n  delay(1500);\n  shoulder.write(110);\n  elbow.write(70);\n  delay(1000);\n  gripper.write(120);\n  delay(1000);");
+    }
+    if(entry.id==="arm-shoulder"){
+      a=a.replace("base.write(45);\n  delay(1000);\n  base.write(135);\n  delay(1000);","base.write(90);\n  delay(100);");
+      b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(30);\n  elbow.write(130);\n  gripper.write(60);\n  delay(1500);\n  shoulder.write(150);\n  elbow.write(50);\n  delay(1500);");
+    }
+    if(entry.id==="arm-joints"){
+      a=a.replace("base.write(45);\n  delay(1000);\n  base.write(135);\n  delay(1000);","base.write(90);\n  delay(100);");
+      b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(120);\n  delay(800);\n  elbow.write(60);\n  delay(800);\n  gripper.write(120);\n  delay(800);\n  gripper.write(40);\n  elbow.write(120);\n  shoulder.write(60);\n  delay(800);");
     }
   } else {
     const joystick=entry.id.endsWith("joystick");
