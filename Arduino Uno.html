@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
-<link rel="stylesheet" href="css/uno.css?v=1.5.26">
+<link rel="stylesheet" href="css/uno.css?v=1.5.27">
 <style>
 #oled16Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#061313}
 </style>
@@ -493,6 +493,8 @@ function setStatus(text,type=""){
     if(!statusBox)return;
     statusBox.textContent=text;
     statusBox.className=type;
+    if(window.parent!==window&&["1","2"].includes(simulatorNode))
+        window.parent.postMessage({type:"GSE_WORKBENCH_STATUS",node:simulatorNode,text,level:type},location.origin);
 }
 
 // Preserve structured values in the monitor instead of displaying [object Object].
@@ -599,12 +601,34 @@ function notifyWorkbenchPanel(panel,open){
     if(window.parent!==window&&["1","2"].includes(simulatorNode))
         window.parent.postMessage({type:"GSE_WORKBENCH_PANEL",node:simulatorNode,panel,open},location.origin);
 }
+const workbenchInputs={analog:{},digital:{},distance:40};
+let workbenchLogBuffer="",workbenchLogTimer=0;
+function sendWorkbenchLog(text){
+    if(window.parent===window||!["1","2"].includes(simulatorNode))return;
+    workbenchLogBuffer=(workbenchLogBuffer+text).slice(-12000);
+    if(workbenchLogTimer)return;
+    workbenchLogTimer=setTimeout(()=>{
+        workbenchLogTimer=0;
+        window.parent.postMessage({type:"GSE_WORKBENCH_LOG",node:simulatorNode,text:workbenchLogBuffer},location.origin);
+        workbenchLogBuffer="";
+    },60);
+}
 window.addEventListener("message",event=>{
     if(window.parent===window||event.source!==window.parent||event.origin!==location.origin)return;
     const data=event.data;
     if(data?.type==="GSE_WORKBENCH_PANEL"){
         if(data.panel==="console")toggleConsoleSidebar();
         if(data.panel==="inputs")toggleSimulatorControls();
+    }else if(data?.type==="GSE_WORKBENCH_INPUTS"){
+        for(const key of ["analog","digital"]){
+            if(data[key]&&typeof data[key]==="object"){
+                for(const [pin,value] of Object.entries(data[key])){
+                    if(/^(A\d+|\d+)$/.test(pin)&&Number.isFinite(Number(value)))
+                        workbenchInputs[key][pin]=key==="analog"?Math.max(0,Math.min(getAnalogMaximum(),Number(value))):Number(!!Number(value));
+                }
+            }
+        }
+        if(Number.isFinite(Number(data.distance)))workbenchInputs.distance=Math.max(0,Math.min(400,Number(data.distance)));
     }else if(data?.type==="GSE_WORKBENCH_JOYSTICK"){
         joystickState.x=Math.max(-25,Math.min(25,Number(data.x)||0));
         joystickState.y=Math.max(-25,Math.min(25,Number(data.y)||0));
@@ -840,7 +864,7 @@ if(value.function==="micros"){
 if(value.function==="pulseIn"){
     const state=Number(args[1]);
     const timeout=Number(args[2])||1000000;
-    const cm=Number(document.getElementById("sensorDistance")?.value||40);
+    const cm=window.parent!==window&&["1","2"].includes(simulatorNode)?workbenchInputs.distance:Number(document.getElementById("sensorDistance")?.value||40);
     return state===1&&cm>=2&&cm<=400?Math.min(timeout,Math.round(cm*58.3)):0;
 }
 
@@ -1344,11 +1368,11 @@ function reportWorkbenchOutput(pin,value,kind){
     if(window.parent===window||!["1","2"].includes(simulatorNode)||!Number.isFinite(Number(pin)))return;
     workbenchOutputs.set(kind+":"+pin,{pin:Number(pin),value:Number(value)||0,kind});
     if(workbenchOutputFrame)return;
-    workbenchOutputFrame=requestAnimationFrame(()=>{
+    workbenchOutputFrame=setTimeout(()=>{
         workbenchOutputFrame=0;
         for(const output of workbenchOutputs.values())window.parent.postMessage({type:"GSE_WORKBENCH_OUTPUT",node:simulatorNode,...output},location.origin);
         workbenchOutputs.clear();
-    });
+    },16);
 }
 function executeDigitalWrite(instruction){
     const pinNumber=instruction.pin;
@@ -1370,6 +1394,8 @@ function executeDigitalWrite(instruction){
 
 function executeDigitalRead(instruction){
     const pinNumber=instruction.pin;
+    if(Object.prototype.hasOwnProperty.call(workbenchInputs.digital,String(pinNumber)))
+        return workbenchInputs.digital[String(pinNumber)];
     const pin=getPin(pinNumber);
     if(pin.mode==="INPUT_PULLUP")return pin.input?0:1;
     return pin.input?1:0;
@@ -1382,6 +1408,8 @@ function executeDigitalRead(instruction){
 function executeAnalogRead(instruction){
     const pin=instruction.pin;
     const pinName=String(pin);
+    if(Object.prototype.hasOwnProperty.call(workbenchInputs.analog,pinName))
+        return workbenchInputs.analog[pinName];
 
     if(pinName===analogRouteState.power){
         return readA0Value();
@@ -2440,6 +2468,7 @@ function executeServoAttached(objectName){
 
 function executeSerialPrint(value,newLine=false,format,write=false){
     const text=formatSerialValue(value,format,write);
+    sendWorkbenchLog(text+(newLine?"\n":""));
     if(consoleBox){
         consoleBox.textContent+=text+(newLine?"\n":"");
         consoleBox.scrollTop=consoleBox.scrollHeight;
@@ -3500,7 +3529,7 @@ async function executeInstruction(
         case "PULSE_IN":{
             const state=Number(await resolveGSEValue(instruction.state));
             const timeout=Number(await resolveGSEValue(instruction.timeout))||1000000;
-            const cm=Number(document.getElementById("sensorDistance")?.value||40);
+            const cm=window.parent!==window&&["1","2"].includes(simulatorNode)?workbenchInputs.distance:Number(document.getElementById("sensorDistance")?.value||40);
             return state===1&&cm>=2&&cm<=400?Math.min(timeout,Math.round(cm*58.3)):0;
         }
 

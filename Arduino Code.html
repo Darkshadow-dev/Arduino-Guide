@@ -631,19 +631,7 @@ header::-webkit-scrollbar{
     <option value="serial">Serial</option>
     <option value="timer">GSE Full Test</option>
     <option value="two-board">Two-Board Serial Pair</option>
-    <optgroup label="Two-board projects">
-      <option value="project-arm">Arm · automatic</option>
-      <option value="project-arm-shoulder">Arm · shoulder and elbow</option>
-      <option value="project-arm-joints">Arm · individual joints</option>
-      <option value="project-arm-sequence">Arm · pick and place</option>
-      <option value="project-arm-joystick">Arm · joystick</option>
-      <option value="project-car">Car · square route</option>
-      <option value="project-car-parking">Car · reverse and park</option>
-      <option value="project-car-joystick">Car · joystick drive</option>
-      <option value="project-rover">Rover · patrol</option>
-      <option value="project-rover-distance">Rover · distance avoidance</option>
-      <option value="project-rover-joystick">Rover · joystick drive</option>
-    </optgroup>
+    <optgroup label="Two-board projects" id="twoBoardExamples"></optgroup>
     <option value="esp32-oled">ESP32 LED + Sensor + OLED</option>
     <option value="oled-multiple">Two OLED Displays</option>
   </select>
@@ -756,7 +744,25 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js"></script>
+<script src="js/workbench-templates.js?v=1.5.27"></script>
+<script>
+// Populate the editor menu from the same catalog as the workbench.
+{
+  const anchor=document.getElementById("twoBoardExamples");
+  for(const group of new Set(WorkbenchTemplates.catalog.map(item=>item.group))){
+    const options=document.createElement("optgroup");
+    options.label="Two-board projects · "+group;
+    for(const item of WorkbenchTemplates.catalog.filter(item=>item.group===group)){
+      const option=document.createElement("option");
+      option.value="project-"+item.id;
+      option.textContent=item.name;
+      options.append(option);
+    }
+    anchor.before(options);
+  }
+  anchor.remove();
+}
+</script>
 <script>
 
 const API =
@@ -3785,7 +3791,7 @@ async function runSimulator(){
       multiURL.searchParams.set("board2",boardType(2));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
-      multiURL.searchParams.set("simVersion","1.5.26");
+      multiURL.searchParams.set("simVersion","1.5.27");
       window.location.href=multiURL.href;
       return;
     }
@@ -4713,7 +4719,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.26";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.27";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 
@@ -4931,6 +4937,7 @@ if (localStorage.getItem("workspace") === "on") {
 
 </body>
 </html>
+
 
 
 

@@ -5,198 +5,172 @@ const board2=params.get("board2")==="esp32:esp32:esp32"?"esp32:esp32:esp32":"ard
 const esp=board2.startsWith("esp32");
 const frames={1:document.getElementById("boardOne"),2:document.getElementById("boardTwo")};
 const outputs={1:{},2:{}};
-const example=WorkbenchTemplates.catalog.find(e=>e.id===params.get("example")) ||
-  WorkbenchTemplates.catalog.find(e=>e.model===params.get("model")) || WorkbenchTemplates.catalog[0];
-const choice=document.getElementById("modelChoice");
-choice.value=example.model;
-const joystick=document.getElementById("joystickControl");
-joystick.hidden=!example.id.endsWith("joystick");
+const example=WorkbenchTemplates.get(params.get("example")||params.get("model"),esp);
+const choice=document.getElementById("modelChoice");choice.value=example.model;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const inputs={1:{pot:512,buttons:{7:0,8:0}},2:{pot:512,buttons:esp?{32:0,33:0}:{7:0,8:0}}};
+let joyX=0,joyY=0,distance=40;
+function sendInputs(node){
+ const input=inputs[node],analog=node===2&&esp?{34:Math.round(input.pot*4095/1023)}:{A0:input.pot};
+ if(node===1){analog.A1=clamp(Math.round(512+joyX/25*511),0,1023);analog.A2=clamp(Math.round(512+joyY/25*511),0,1023);}
+ frames[node].contentWindow?.postMessage({type:"GSE_WORKBENCH_INPUTS",analog,digital:input.buttons,distance},location.origin);
+}
 const pad=document.getElementById("joystickPad");
-let joyX=0,joyY=0;
-function sendJoystick(){
-  pad.querySelector("span").style.transform="translate(calc(-50% + "+joyX+"px),calc(-50% + "+joyY+"px))";
-  pad.setAttribute("aria-valuenow",String(joyX));
-  frames[1].contentWindow?.postMessage({type:"GSE_WORKBENCH_JOYSTICK",x:joyX,y:joyY},location.origin);
-}
 function setJoystick(x,y){
-  const length=Math.hypot(x,y),factor=length>25?25/length:1;
-  joyX=Math.round(x*factor);joyY=Math.round(y*factor);sendJoystick();
+ const len=Math.hypot(x,y),f=len>25?25/len:1;
+ joyX=Math.round(x*f);joyY=Math.round(y*f);
+ pad.querySelector(".stick").style.transform="translate(calc(-50% + "+(joyX*1.8)+"px),calc(-50% + "+(joyY*1.8)+"px))";
+ sendInputs(1);
 }
-function pointJoystick(e){
-  const r=pad.getBoundingClientRect();
-  setJoystick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
-}
-pad.addEventListener("pointerdown",e=>{pad.setPointerCapture(e.pointerId);pointJoystick(e);});
-pad.addEventListener("pointermove",e=>{if(pad.hasPointerCapture(e.pointerId))pointJoystick(e);});
-for(const type of ["pointerup","pointercancel","lostpointercapture","blur"])pad.addEventListener(type,()=>setJoystick(0,0));
-pad.addEventListener("keydown",e=>{
-  const delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
-  if(delta){e.preventDefault();setJoystick(joyX+delta[0],joyY+delta[1]);}
-  if(e.key==="Home"||e.key==="Escape"){e.preventDefault();setJoystick(0,0);}
+function point(e){const r=pad.getBoundingClientRect();setJoystick((e.clientX-r.left-r.width/2)*50/r.width,(e.clientY-r.top-r.height/2)*50/r.height);}
+pad.addEventListener("pointerdown",e=>{pad.setPointerCapture(e.pointerId);point(e);});
+pad.addEventListener("pointermove",e=>{if(pad.hasPointerCapture(e.pointerId))point(e);});
+for(const event of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(event,()=>setJoystick(0,0));
+const keys=new Set(),keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+function keyboardStick(){setJoystick((Number(keys.has("right"))-Number(keys.has("left")))*25,(Number(keys.has("down"))-Number(keys.has("up")))*25);}
+window.addEventListener("keydown",e=>{
+ const key=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+ if(!key||e.ctrlKey||e.metaKey||e.altKey||(e.target instanceof Element&&!pad.contains(e.target)&&e.target.closest("input,select,textarea,summary")))return;
+ e.preventDefault();keys.add(key);keyboardStick();
 });
-pad.addEventListener("keyup",e=>{if(e.key.startsWith("Arrow"))setJoystick(0,0);});
+window.addEventListener("keyup",e=>{const key=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(key&&keys.delete(key))keyboardStick();});
+window.addEventListener("blur",()=>{keys.clear();setJoystick(0,0);document.querySelectorAll("[data-input]").forEach(b=>setButton(b,0));});
 for(const node of [1,2]){
-  const frame=frames[node],name=node===2&&esp?"ESP32":"Arduino Uno";
-  document.getElementById(node===1?"boardOneTitle":"boardTwoTitle").textContent=name+" · "+(node===1?"A":"B");
-  frame.title=name+" simulator";
-  frame.addEventListener("load",()=>{if(node===1)sendJoystick();});
-  const url=new URL("Arduino Uno.html",location.href);
-  for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.26"}))url.searchParams.set(k,v);
-  frame.src=url.href;
+ const name=node===2&&esp?"ESP32":"Arduino Uno";
+ document.getElementById(node===1?"boardOneTitle":"boardTwoTitle").textContent=name+" · "+(node===1?"A":"B");
+ const frame=frames[node];
+ frame.addEventListener("load",()=>sendInputs(node));
+ const url=new URL("Arduino Uno.html",location.href);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.27"}))url.searchParams.set(k,v);
+ frame.src=url.href;
+ const pot=document.getElementById("pot"+node);
+ pot.addEventListener("input",()=>{inputs[node].pot=Number(pot.value);document.getElementById("potValue"+node).textContent=pot.value;sendInputs(node);});
 }
-const panelButtons=Array.from(document.querySelectorAll("[data-board][data-panel]"));
-for(const button of panelButtons)button.addEventListener("click",()=>{
-  frames[button.dataset.board].contentWindow.postMessage({type:"GSE_WORKBENCH_PANEL",panel:button.dataset.panel},location.origin);
-});
-const bridge=document.getElementById("serialBridgeToggle");
-const bridgeStatus=document.getElementById("bridgeStatus");
+function setButton(b,active){
+ const [node,original]=b.dataset.input.split(":").map(Number);
+ const pin=node===2&&esp?(original===7?32:33):original;
+ inputs[node].buttons[pin]=active;b.setAttribute("aria-pressed",String(!!active));sendInputs(node);
+}
+for(const b of document.querySelectorAll("[data-input]")){
+ b.setAttribute("aria-pressed","false");
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setButton(b,1);});
+ for(const event of ["pointerup","pointercancel","lostpointercapture","blur"])b.addEventListener(event,()=>setButton(b,0));
+ b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setButton(b,1);}});
+ b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setButton(b,0);}});
+}
+if(example.id==="lights-fade"){
+ const led=document.querySelector('[data-led="1:13"]');
+ led.dataset.led="1:5";led.title="PWM D5";
+}
+if(esp)document.querySelectorAll('[data-led^="2:"]').forEach((led,i)=>{const pin=[2,22,23][i];led.dataset.led="2:"+pin;led.title="GPIO "+pin;});
+document.querySelectorAll("[data-led]").forEach((led,i)=>{led.style.setProperty("--led",["#63e6b7","#ffbd68","#72aaff"][i%3]);});
+const distanceInput=document.getElementById("distance");
+document.getElementById("distanceCard").hidden=example.id!=="rover-distance";
+for(const b of document.querySelectorAll("[data-input]")){
+ const [node,pin]=b.dataset.input.split(":");
+ const actual=node==="2"&&esp?(pin==="7"?32:33):pin;
+ b.textContent+=(node==="2"&&esp?" · GPIO ":" · D")+actual;
+}
+distanceInput.addEventListener("input",()=>{distance=Number(distanceInput.value);document.getElementById("distanceValue").textContent=distance+" cm";sendInputs(1);});
+const bridge=document.getElementById("serialBridgeToggle"),bridgeStatus=document.getElementById("bridgeStatus");
+bridge.addEventListener("change",()=>{bridgeStatus.textContent=bridge.checked?"Virtual serial bridge ready.":"Virtual serial bridge paused.";});
 window.addEventListener("message",event=>{
-  if(event.origin!==location.origin)return;
-  const data=event.data;
-  if(!data||!frames[data.node]||event.source!==frames[data.node].contentWindow)return;
-  if(data.type==="GSE_WORKBENCH_OUTPUT"&&Number.isFinite(data.pin)&&Number.isFinite(data.value)){
-    outputs[data.node][data.kind+":"+data.pin]=data.value;
-  }else if(data.type==="GSE_WORKBENCH_PANEL"){
-    panelButtons.filter(b=>b.dataset.board===String(data.node)).forEach(b=>{
-      b.setAttribute("aria-pressed",String(b.dataset.panel===data.panel&&data.open));
-    });
-  }else if(data.type==="GSE_SOFTSERIAL_TX"&&bridge.checked){
-    const other=data.node=="1"?2:1;
-    frames[other].contentWindow.postMessage({type:"GSE_SOFTSERIAL_RX",text:data.text},location.origin);
-    bridgeStatus.textContent="Virtual serial sent to board "+other+".";
-  }
+ if(event.origin!==location.origin)return;
+ const d=event.data;if(!d||!frames[d.node]||event.source!==frames[d.node].contentWindow)return;
+ if(d.type==="GSE_WORKBENCH_OUTPUT"&&Number.isFinite(d.pin)&&Number.isFinite(d.value)){
+  outputs[d.node][d.kind+":"+d.pin]=d.value;
+  if(d.kind==="pwm")document.querySelectorAll('[data-led="'+d.node+':'+d.pin+'"]').forEach(led=>led.classList.toggle("active",d.value>0));
+ }else if(d.type==="GSE_WORKBENCH_STATUS"){
+  const s=document.getElementById("status"+d.node);s.textContent=d.text;s.className="boardStatus "+(d.level||"");s.title=d.text;
+  if(d.level==="ready"&&/running/i.test(d.text))sendInputs(Number(d.node));
+ }else if(d.type==="GSE_WORKBENCH_LOG"){
+  const c=document.getElementById("console"+d.node);c.textContent=(c.textContent+d.text).slice(-12000);
+ }else if(d.type==="GSE_SOFTSERIAL_TX"&&bridge.checked){
+  const other=Number(d.node)===1?2:1;
+  frames[other].contentWindow.postMessage({type:"GSE_SOFTSERIAL_RX",text:d.text},location.origin);
+ }
 });
-bridge.addEventListener("change",()=>{
-  bridgeStatus.textContent=bridge.checked?"Bridge ready. Physical wiring and baud rates are not checked.":"Virtual serial bridge paused.";
-});
-const picker=document.getElementById("exampleChoice");
-const exampleStatus=document.getElementById("exampleStatus");
-for(const item of WorkbenchTemplates.catalog){
-  const option=document.createElement("option");option.value=item.id;option.textContent=item.name;picker.append(option);
+const picker=document.getElementById("exampleChoice"),exampleStatus=document.getElementById("exampleStatus");
+for(const group of [...new Set(WorkbenchTemplates.catalog.map(e=>e.group))]){
+ const opt=document.createElement("optgroup");opt.label=group;
+ for(const item of WorkbenchTemplates.catalog.filter(e=>e.group===group)){
+  const o=document.createElement("option");o.value=item.id;o.textContent=item.name;opt.append(o);
+ }
+ picker.append(opt);
 }
 picker.value=example.id;
-function describe(){exampleStatus.textContent=WorkbenchTemplates.catalog.find(e=>e.id===picker.value).description;}
+function describe(){exampleStatus.textContent=WorkbenchTemplates.get(picker.value,esp).description;}
 picker.addEventListener("change",describe);describe();
 document.getElementById("loadExampleButton").addEventListener("click",async e=>{
-  const button=e.currentTarget;
-  if(!navigator.onLine||localStorage.getItem("workspace")==="on"){
-    exampleStatus.textContent="Loading a new simulation needs an online workspace.";return;
-  }
-  const template=WorkbenchTemplates.get(picker.value,esp);
-  const api=(location.hostname==="localhost"||location.hostname==="127.0.0.1")?"http://127.0.0.1:5000":"https://arduino-guide-6.onrender.com";
-  button.disabled=true;exampleStatus.textContent="Preparing both sketches…";
-  try{
-    const tokens=await Promise.all(template.sketches.map(async(code,i)=>{
-      const response=await fetch(api+"/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name:template.id+"-board-"+(i+1),board:i===0?"arduino:avr:uno":board2})});
-      const data=await response.json();
-      if(!response.ok||!data.success||!data.token)throw new Error(data.error||data.output||"Could not create the simulation.");
-      return data.token;
-    }));
-    const url=new URL(location.href);
-    url.searchParams.set("gse1",tokens[0]);url.searchParams.set("gse2",tokens[1]);
-    url.searchParams.set("model",template.model);url.searchParams.set("example",template.id);
-    location.replace(url.href);
-  }catch(error){exampleStatus.textContent="Could not load example: "+error.message;button.disabled=false;}
+ const button=e.currentTarget;
+ if(!navigator.onLine||localStorage.getItem("workspace")==="on"){exampleStatus.textContent="Loading a new simulation requires an online workspace.";return;}
+ const template=WorkbenchTemplates.get(picker.value,esp);
+ const api=["localhost","127.0.0.1"].includes(location.hostname)?"http://127.0.0.1:5000":"https://arduino-guide-6.onrender.com";
+ button.disabled=true;exampleStatus.textContent="Preparing both sketches…";
+ try{
+  const tokens=await Promise.all(template.sketches.map(async(code,i)=>{
+   const response=await fetch(api+"/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name:template.id+"-board-"+(i+1),board:i===0?"arduino:avr:uno":board2})});
+   const data=await response.json();if(!response.ok||!data.success||!data.token)throw new Error(data.error||data.output||"Could not create simulation.");
+   return data.token;
+  }));
+  const url=new URL(location.href);
+  url.searchParams.set("gse1",tokens[0]);url.searchParams.set("gse2",tokens[1]);url.searchParams.set("model",template.model);url.searchParams.set("example",template.id);
+  location.replace(url.href);
+ }catch(error){exampleStatus.textContent="Could not load example: "+error.message;button.disabled=false;}
 });
-const test=document.getElementById("testMode"),mapping=document.getElementById("outputMappings");
 const configs={
-  car:[["Left motor",1,5,4],["Right motor",2,esp?25:6,esp?26:4]],
-  rover:[["Left motor",1,5,4],["Right motor",2,esp?25:6,esp?26:4]],
-  arm:[["Base joint",1,9,-1],["Shoulder",2,esp?18:10,-1],["Elbow",2,esp?19:11,-1],["Gripper",2,esp?21:12,-1]]
+ car:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],
+ rover:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],
+ arm:[["servo",1,9],["servo",2,esp?18:10],["servo",2,esp?19:11],["servo",2,esp?21:12]],
+ lights:[["pwm",1,example.id==="lights-fade"?5:13],["pwm",2,esp?22:12],["pwm",2,esp?23:11]]
 };
 let bindings=[];
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function selectOption(text,value){const o=document.createElement("option");o.textContent=text;o.value=value;return o;}
-function pins(node){return node===2&&esp?[0,2,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33]:Array.from({length:14},(_,i)=>i);}
-function buildMappings(){
-  bindings=configs[choice.value].map(([name,node,pin,direction])=>({name,node,pin,direction,manual:choice.value==="arm"?90:0}));
-  mapping.replaceChildren();
-  bindings.forEach(b=>{
-    const row=document.createElement("div");row.className="outputRow";
-    const label=document.createElement("strong");label.textContent=b.name;
-    const board=document.createElement("select");board.setAttribute("aria-label",b.name+" board");
-    board.append(selectOption("Board A",1),selectOption("Board B",2));board.value=b.node;
-    const pin=document.createElement("select");pin.setAttribute("aria-label",b.name+" output pin");
-    const dir=choice.value==="arm"?null:document.createElement("select");
-    function fill(){
-      pin.replaceChildren(...pins(b.node).map(i=>selectOption("Pin "+i,i)));
-      if(!pins(b.node).includes(b.pin))b.pin=pins(b.node)[0];
-      pin.value=b.pin;
-      if(dir){
-        dir.replaceChildren(selectOption("Forward only",-1),...pins(b.node).filter(i=>i!==b.pin).map(i=>selectOption("Direction "+i,i)));
-        if(!pins(b.node).includes(b.direction)||b.direction===b.pin)b.direction=-1;
-        dir.value=b.direction;
-      }
-    }
-    fill();
-    board.addEventListener("change",()=>{b.node=Number(board.value);fill();});
-    pin.addEventListener("change",()=>{b.pin=Number(pin.value);fill();});
-    row.append(label,board,pin);
-    if(dir){dir.className="directionSelect";dir.setAttribute("aria-label",b.name+" direction pin");dir.addEventListener("change",()=>{b.direction=Number(dir.value);});row.append(dir);}
-    const slider=document.createElement("input");slider.type="range";slider.min=choice.value==="arm"?0:-255;slider.max=choice.value==="arm"?180:255;
-    slider.value=b.manual;slider.hidden=!test.checked;slider.setAttribute("aria-label",b.name+" manual test");
-    slider.addEventListener("input",()=>{b.manual=Number(slider.value);});
-    const value=document.createElement("output");b.readout=value;row.append(slider,value);mapping.append(row);
-  });
+function resolveBindings(){return configs[choice.value];}
+function readBinding([kind,node,pin,dir]){
+ const v=outputs[node];
+ if(kind==="servo")return v[kind+":"+pin]??90;
+ const speed=v[kind+":"+pin]??0;
+ return dir!==undefined&&(v["pwm:"+dir]??0)>0?-speed:speed;
 }
-function readBinding(b){
-  if(test.checked)return b.manual;
-  const values=outputs[b.node];
-  if(choice.value==="arm")return values["servo:"+b.pin]??((values["pwm:"+b.pin]??0)*180/255);
-  let speed=values["pwm:"+b.pin]??0;
-  if(b.direction>=0&&(values["pwm:"+b.direction]??0)>0)speed=-speed;
-  return speed;
-}
-const driveControls=document.getElementById("driveControls");
-const driveKeys=new Set();
-function updateDriveControls(){
-  driveControls.hidden=!test.checked||choice.value==="arm";
-  driveKeys.clear();
-  driveControls.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));
-}
-test.addEventListener("change",()=>{
-  mapping.querySelectorAll('input[type="range"]').forEach(e=>e.hidden=!test.checked);
-  updateDriveControls();
-});
-const driveKeyMap={ArrowUp:"forward",w:"forward",ArrowDown:"reverse",s:"reverse",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
-function setDrive(key,active){
-  if(active)driveKeys.add(key);else driveKeys.delete(key);
-  driveControls.querySelectorAll("[data-drive]").forEach(b=>b.setAttribute("aria-pressed",String(driveKeys.has(b.dataset.drive))));
-}
-for(const button of driveControls.querySelectorAll("[data-drive]")){
-  const key=button.dataset.drive;
-  button.addEventListener("pointerdown",e=>{
-    e.preventDefault();driveControls.focus();button.setPointerCapture(e.pointerId);setDrive(key,true);
-  });
-  for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,()=>setDrive(key,false));
-}
-driveControls.addEventListener("keydown",e=>{
-  const key=driveKeyMap[e.key]||driveKeyMap[e.key.toLowerCase()];
-  if(key){e.preventDefault();setDrive(key,true);}
-});
-driveControls.addEventListener("keyup",e=>{
-  const key=driveKeyMap[e.key]||driveKeyMap[e.key.toLowerCase()];
-  if(key){e.preventDefault();setDrive(key,false);}
-});
-driveControls.addEventListener("focusout",e=>{if(!driveControls.contains(e.relatedTarget))updateDriveControls();});
-window.addEventListener("blur",()=>{driveKeys.clear();});
-function manualDrive(){
-  const forward=Number(driveKeys.has("forward"))-Number(driveKeys.has("reverse"));
-  const turn=Number(driveKeys.has("right"))-Number(driveKeys.has("left"));
-  return [clamp((forward+turn)*190,-255,255),clamp((forward-turn)*190,-255,255)];
-}
-updateDriveControls();
+let renderedAt=0;
 let paused=false,last=0,x=0,z=-5,heading=0,wheel=0,joints=[90,90,90,90],trail=[];
 const follow=document.getElementById("followCamera");
 document.getElementById("pauseStage").addEventListener("click",e=>{paused=!paused;e.target.textContent=paused?"Resume world":"Pause world";});
 function reset(){x=0;z=-5;heading=0;wheel=0;joints=[90,90,90,90];trail=[];}
 document.getElementById("resetStage").addEventListener("click",reset);
-const canvas=document.getElementById("projectCanvas"), ctx=canvas.getContext("2d");
+let canvas=document.getElementById("projectCanvas");
+let sceneRenderer=window.WorkbenchScene?.create(canvas)||null;
+// A failed WebGL initialization can still reserve the canvas context.
+if(!sceneRenderer){
+ const replacement=canvas.cloneNode(false);
+ canvas.replaceWith(replacement);canvas=replacement;
+}
+const ctx=sceneRenderer?null:canvas.getContext("2d");
+if(sceneRenderer){
+ const badge=document.querySelector(".stageBadge");
+ canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();badge.textContent="3D view paused";});
+ canvas.addEventListener("webglcontextrestored",()=>{
+  sceneRenderer=window.WorkbenchScene.create(canvas);
+  badge.innerHTML="<span></span> Live scene";
+ });
+}
 let width=0,height=0,faces=[];
+let cameraYaw=.72,zoom=1;
+
+// Orbit the scene with a drag. Use the buttons to change the camera distance.
+const zoomIn=document.getElementById("zoomIn"),zoomOut=document.getElementById("zoomOut");
+zoomIn.addEventListener("click",()=>{zoom=clamp(zoom*1.2,.6,2.5);});
+zoomOut.addEventListener("click",()=>{zoom=clamp(zoom/1.2,.6,2.5);});
+document.getElementById("resetCamera").addEventListener("click",()=>{cameraYaw=.72;zoom=1;});
+let orbitPointer=null,orbitX=0;
+canvas.addEventListener("pointerdown",e=>{orbitPointer=e.pointerId;orbitX=e.clientX;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{if(e.pointerId!==orbitPointer)return;cameraYaw+=(e.clientX-orbitX)*.009;orbitX=e.clientX;});
+for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,()=>{orbitPointer=null;});
+
 function rotateY(p,a){const c=Math.cos(a),s=Math.sin(a);return [p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c];}
 let viewX=0,viewZ=0,viewScale=1,viewY=.65;
 function camera(p){
-  const q=rotateY([p[0]-viewX,p[1],p[2]-viewZ],-.72);
+  const q=rotateY([p[0]-viewX,p[1],p[2]-viewZ], -cameraYaw);
   return [q[0],q[1]*.87-q[2]*.49,q[1]*.49+q[2]*.87];
 }
 function project(p){const q=camera(p);return [width/2+q[0]*viewScale,height*viewY-q[1]*viewScale,q[2]];}
@@ -243,7 +217,7 @@ function ground(){
       const [a,b]=ends.map(project);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
     }
   }
-  if(choice.value!=="arm"&&trail.length){
+  if(!["arm","lights"].includes(choice.value)&&trail.length){
     ctx.strokeStyle="#e0b56d";ctx.lineWidth=2;ctx.beginPath();
     trail.forEach((p,i)=>{const q=project([p[0],.02,p[1]]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.stroke();
   }
@@ -269,19 +243,25 @@ function miniMap(){
   ctx.save();ctx.translate(mx(x),mz(z));ctx.rotate(-heading);
   ctx.fillStyle="#6ce7d3";ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(-4,-4);ctx.lineTo(4,-4);ctx.closePath();ctx.fill();ctx.restore();
 }
+function shadow(cx,cz,rx,rz){
+  const points=Array.from({length:32},(_,i)=>project([cx+Math.cos(i*Math.PI/16)*rx,.025,cz+Math.sin(i*Math.PI/16)*rz]));
+  ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.closePath();ctx.fillStyle="#07151b77";ctx.fill();
+}
 function draw(time){
-  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
   if(rect.width&&rect.height&&(width!==rect.width||height!==rect.height)){
-    width=rect.width;height=rect.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    width=rect.width;height=rect.height;
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    ctx?.setTransform(dpr,0,0,dpr,0,0);
   }
-  const dt=last?Math.min((time-last)/1000,.05):0;last=time;
+  const dt=last?Math.min((time-last)/1000,.12):0;last=time;
   if(width&&height){
-    const arm=choice.value==="arm";
-    const values=test.checked&&!arm&&driveKeys.size?manualDrive():bindings.map(readBinding);
-    bindings.forEach((b,i)=>{const text=Math.round(values[i])+(arm?"°":" PWM");if(b.readout.textContent!==text)b.readout.textContent=text;});
+    const arm=choice.value==="arm",lights=choice.value==="lights";
+    const values=bindings.map(readBinding);
     if(!paused){
       if(arm)joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
-      else{
+      else if(!lights){
         const left=values[0]/255,right=values[1]/255;
         heading+=(left-right)*dt*1.8;
         const distance=(left+right)*.5*dt*2.5;
@@ -297,18 +277,36 @@ function draw(time){
     }
     hudClock+=dt;
     if(hudClock>.2){
-      hudClock=0;
-      canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
+      hudClock=0;canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
       document.getElementById("worldPosition").textContent=arm
         ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"
+        :lights?"LED levels · "+values.map(v=>Math.round(v)).join(" / ")
         :"Position X "+x.toFixed(1)+" · Z "+z.toFixed(1)+" · Heading "+Math.round(((heading*180/Math.PI)%360+360)%360)+"°";
     }
-    viewX=arm?0:follow.checked?x:0;viewZ=arm?0:follow.checked?z:0;
-    viewScale=arm?Math.min(width/9,height/5.8):follow.checked?Math.min(width/10,height/7):Math.min(width/44,height/25);
-    viewY=arm ? .68 : follow.checked ? .65 : .57;
-    const bg=ctx.createLinearGradient(0,0,0,height);bg.addColorStop(0,"#203746");bg.addColorStop(1,"#10212a");ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+    if(sceneRenderer){
+      if(time-renderedAt<33){requestAnimationFrame(draw);return;}
+      renderedAt=time;
+      sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,yaw:cameraYaw,zoom});
+      requestAnimationFrame(draw);return;
+    }
+    viewX=arm||lights?0:follow.checked?x:0;
+    viewZ=arm||lights?0:follow.checked?z:0;
+    viewScale=zoom*(arm?Math.min(width/7,height/5.3):lights?Math.min(width/8,height/5):follow.checked?Math.min(width/7.5,height/4.8):Math.min(width/44,height/25));
+    viewY=(arm||lights||follow.checked) ? .68 : .57;
+    const bg=ctx.createLinearGradient(0,0,0,height);
+    bg.addColorStop(0,"#294455");bg.addColorStop(.55,"#1b3440");bg.addColorStop(1,"#10212a");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
     ground();faces=[];
-    if(arm){
+    if(lights){
+      shadow(0,0,2.4,1.35);
+      box([0,.15,0],[3.8,.3,1.8],"#467383");
+      values.forEach((v,i)=>{
+        const color=["#ef6964","#50d6a1","#62a7f5"][i];
+        box([(i-1)*1.1,.42,0],[.75,.24,.75],"#526a73");
+        box([(i-1)*1.1,.85,0],[.58,.65,.58],v>20?color:"#35434b");
+      });
+    }else if(arm){
+      shadow(0,0,1.1,.95);
       box([0,.16,0],[1.5,.3,1.5],"#467383");
       const base=(joints[0]-90)*Math.PI/90;
       box([0,.43,0],[.85,.3,.85],"#2aa99f",p=>rotateY(p,base));
@@ -316,6 +314,7 @@ function draw(time){
       for(let i=0;i<2;i++){
         const transform=armTransform(origin,base,angle+Math.PI/2);
         box([.85,0,0],[1.7,.25,.35],i?"#52c9b4":"#e0a650",transform);
+        box([.85,.13,0],[1.25,.035,.18],i?"#8be0cc":"#ffd389",transform);
         box([0,0,0],[.38,.38,.44],"#547786",transform);
         origin=transform([1.7,0,0]);
         if(i===0)angle+=(joints[2]-90)*Math.PI/180;
@@ -324,20 +323,32 @@ function draw(time){
       box([.22,0,0],[.45,.16,.4],"#67919c",grip);
       for(const side of [-1,1])box([.55,0,side*gap],[.42,.12,.12],"#e4b568",grip);
     }else{
-      drawScenery();
+      drawScenery();shadow(x,z,1.3,1.4);
       const transform=p=>rotateY(p,heading).map((v,i)=>v+[x,0,z][i]);
       box([0,.48,0],[1.5,.28,2.1],"#2a9e9a",transform);
       box([0,.79,-.15],[1.02,.35,1.15],"#55c7b7",transform);
       box([0,1.02,.1],[.75,.16,.55],"#456c7c",transform);
+      box([0,.78,.88],[1.05,.16,.14],"#f1cd82",transform);
+      box([0,.79,-.97],[.95,.12,.12],"#c85e50",transform);
+      if(choice.value==="rover"){
+        box([0,1.2,-.3],[.35,.28,.35],"#dfae61",transform);
+        box([0,1.38,-.3],[.5,.12,.4],"#7099a8",transform);
+      }
       for(const side of [-1,1])for(const zz of choice.value==="rover"?[-.8,0,.8]:[-.72,.72])wheelModel(side*.82,zz,transform);
     }
     faces.sort((a,b)=>a.depth-b.depth);
-    for(const f of faces){ctx.beginPath();f.points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle="#14252d88";ctx.stroke();}
-    ctx.fillStyle="#c0e4dc";ctx.font="12px Arial";ctx.fillText(paused?"Motion paused":test.checked?"Manual test":"Live simulated outputs",12,20);
-    if(!arm)miniMap();
+    for(const f of faces){
+      ctx.beginPath();f.points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle="#14252d88";ctx.stroke();
+    }
+    ctx.fillStyle="#c0e4dc";ctx.font="12px system-ui";ctx.fillText(paused?"Motion paused":"Live simulated outputs",14,23);
+    if(!arm&&!lights&&!follow.checked)miniMap();
   }
   requestAnimationFrame(draw);
 }
-follow.closest("label").hidden=choice.value==="arm";
-buildMappings();requestAnimationFrame(draw);
+follow.closest("label").hidden=["arm","lights"].includes(choice.value);
+bindings=resolveBindings();
+requestAnimationFrame(draw);
 })();
+
+

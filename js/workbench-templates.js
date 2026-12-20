@@ -1,204 +1,108 @@
-/* Shared two-board examples for Editor v1 and the workbench. */
+/* Two-board projects shared with the editor. */
 (function(root){
 "use strict";
 const catalog=[
-  {id:"arm",model:"arm",name:"Robot arm · automatic",description:"Four joints alternate between two poses."},
-  {id:"arm-shoulder",model:"arm",name:"Arm · shoulder and elbow",description:"Sweep the shoulder while the elbow bends in the opposite direction. The base and gripper stay fixed."},
-  {id:"arm-joints",model:"arm",name:"Arm · individual joints",description:"Move the shoulder, elbow and gripper in sequence so each joint is easy to observe."},
-  {id:"arm-sequence",model:"arm",name:"Robot arm · pick and place",description:"Move through pickup, lift and release poses."},
-  {id:"arm-joystick",model:"arm",name:"Robot arm · joystick",description:"Move the joystick on board A to control the base and the other joints."},
-  {id:"car",model:"car",name:"Robot car · square route",description:"Drive straight, turn, and repeat on the flat world."},
-  {id:"car-parking",model:"car",name:"Robot car · reverse and park",description:"Drive forward, reverse and turn into a parking position."},
-  {id:"car-joystick",model:"car",name:"Robot car · joystick drive",description:"Use the joystick on board A to steer and change speed."},
-  {id:"rover",model:"rover",name:"Rover · patrol route",description:"A slower rover alternates wide turns and straight sections."},
-  {id:"rover-distance",model:"rover",name:"Rover · distance avoidance",description:"Use the distance sensor on board A to change direction."},
-  {id:"rover-joystick",model:"rover",name:"Rover · joystick drive",description:"Drive the rover with the joystick on board A at reduced speed."}
-];
-function get(id,esp32){
-  const entry=catalog.find(e=>e.id===id)||catalog[0];
-  const rightPin=esp32?25:6, rightDir=esp32?26:4;
-  const jointPins=esp32?[18,19,21]:[10,11,12];
-  const servoHeader=esp32?"#include <ESP32Servo.h>":"#include <Servo.h>";
-  const serialHeader="#include <SoftwareSerial.h>";
-  const serialA="SoftwareSerial link(2, 3);";
-  const serialB=esp32?"SoftwareSerial link(16, 17);":"SoftwareSerial link(2, 3);";
-  let a,b;
-  if(entry.model==="arm"){
-    const joystick=entry.id==="arm-joystick";
-    a= `#include <Servo.h>
-${joystick?serialHeader:""}
-
-Servo base;
-${joystick?serialA:""}
-
-void setup(){
-  base.attach(9);
-  ${joystick?"link.begin(9600);":""}
-}
-
-void loop(){
-${joystick?`  int x = analogRead(A1);
-  int y = analogRead(A2);
-  base.write(map(x, 0, 1023, 0, 180));
-  link.write(map(y, 0, 1023, 0, 180));
-  delay(50);`:`  base.write(45);
-  delay(1000);
-  base.write(135);
-  delay(1000);`}
-}`;
-    b= `${servoHeader}
-${joystick?serialHeader:""}
-
-Servo shoulder;
-Servo elbow;
-Servo gripper;
-${joystick?serialB:""}
-
-void setup(){
-  shoulder.attach(${jointPins[0]});
-  elbow.attach(${jointPins[1]});
-  gripper.attach(${jointPins[2]});
-  ${joystick?"link.begin(9600);":""}
-}
-
-void loop(){
-${joystick?`  if(link.available()){
-    int angle = link.read();
-    shoulder.write(angle);
-    elbow.write(180 - angle);
-    gripper.write(angle > 100 ? 120 : 40);
+ ["car-stick","car","Cars","Joystick drive","Steer and accelerate the car with the joystick or arrow keys."],
+ ["car-buttons","car","Cars","Button drive","Use the two buttons to move forward and reverse."],
+ ["car-speed","car","Cars","Speed and steering","Set the maximum speed with the potentiometer and steer with the joystick."],
+ ["car-route","car","Cars","Square route","Drive straight and turn repeatedly around a square."],
+ ["car-park","car","Cars","Reverse and park","Practice a forward, reverse and turn sequence."],
+ ["car-cruise","car","Cars","Cruise control","Adjust the cruising speed with the potentiometer."],
+ ["rover-stick","rover","Rovers","Precision joystick","Drive a slower six-wheel rover with the joystick."],
+ ["rover-distance","rover","Rovers","Obstacle avoidance","Change the distance control to make the rover turn."],
+ ["rover-speed","rover","Rovers","Terrain speed","Set rover speed with the potentiometer and turn with buttons."],
+ ["rover-patrol","rover","Rovers","Patrol route","Follow a slow, wide patrol route."],
+ ["arm-stick","arm","Arms","Joystick arm","Move the base and shoulder with the joystick."],
+ ["arm-shoulder","arm","Arms","Shoulder and elbow","Use the potentiometer to bend the shoulder and elbow together."],
+ ["arm-buttons","arm","Arms","Button joint control","Raise and lower the shoulder with two buttons."],
+ ["arm-gripper","arm","Arms","Gripper control","Open and close the gripper with the two buttons."],
+ ["arm-sequence","arm","Arms","Pick and place","Cycle through pickup, lift and release poses."],
+ ["arm-joints","arm","Arms","Joint demonstration","Watch the base, shoulder, elbow and gripper move in order."],
+ ["arm-base","arm","Arms","Base rotation","Rotate the base with the potentiometer."],
+ ["lights-buttons","lights","Lighting","Button lights","Switch two remote LEDs using the buttons."],
+ ["lights-fade","lights","Lighting","LED brightness","Adjust the remote LED brightness with the potentiometer."],
+ ["lights-sequence","lights","Lighting","Light sequence","Run a repeating three-light sequence."]
+].map(([id,model,group,name,description])=>({id,model,group,name,description}));
+const aliases={"car-joystick":"car-stick",car:"car-route","car-parking":"car-park",rover:"rover-patrol","rover-joystick":"rover-stick",arm:"arm-sequence","arm-joystick":"arm-stick"};
+function get(id,esp){
+ const entry=catalog.find(e=>e.id===(aliases[id]||id))||catalog[0];
+ const serialA="#include <SoftwareSerial.h>\nSoftwareSerial link(2, 3);\n";
+ const serialB="#include <SoftwareSerial.h>\nSoftwareSerial link("+(esp?"16, 17":"2, 3")+");\n";
+ const id2=entry.id;
+ const sketch=(header,setup,loop,helpers="")=>header+"\nvoid setup(){\n"+setup+"\n}\n"+helpers+"\nvoid loop(){\n"+loop+"\n}\n";
+ let a,b;
+ if(entry.model==="car"||entry.model==="rover"){
+  const limit=entry.model==="rover"?150:235;
+  const motor=(pin,dir)=>"\nvoid drive(int speed){\n  digitalWrite("+dir+", speed < 0 ? HIGH : LOW);\n  analogWrite("+pin+", abs(speed));\n}\n";
+  const setup=(pin,dir)=>"  pinMode("+pin+", OUTPUT);\n  pinMode("+dir+", OUTPUT);\n  link.begin(9600);";
+  let body;
+  if(id2.endsWith("stick")||id2==="car-speed"){
+   body="  int throttle = map(analogRead(A2), 0, 1023, "+limit+", -"+limit+");\n  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(throttle) < 30) throttle = 0;\n  if(abs(turn) < 12) turn = 0;\n";
+   if(id2==="car-speed")body+="  int limit = map(analogRead(A0), 0, 1023, 50, 255);\n  throttle = constrain(throttle, -limit, limit);\n";
+   body+="  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
+  }else if(id2==="car-buttons"){
+   body="  int speed = digitalRead(7) ? "+limit+" : digitalRead(8) ? -"+limit+" : 0;\n  int left = speed;\n  int right = speed;";
+  }else if(id2==="car-cruise"){
+   body="  int left = map(analogRead(A0), 0, 1023, 0, "+limit+");\n  int right = left;";
+  }else if(id2==="rover-speed"){
+   body="  int speed = map(analogRead(A0), 0, 1023, 0, "+limit+");\n  int left = speed;\n  int right = speed;\n  if(digitalRead(7)) left = -speed;\n  if(digitalRead(8)) right = -speed;";
+  }else if(id2==="rover-distance"){
+   body="  digitalWrite(7, LOW);\n  delayMicroseconds(2);\n  digitalWrite(7, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(7, LOW);\n  int distance = pulseIn(8, HIGH) / 58;\n  int left = "+limit+";\n  int right = "+limit+";\n  if(distance > 0 && distance < 30) right = -"+limit+";";
+  }else{
+   body="  int left = "+limit+";\n  int right = "+limit+";\n  drive(left);\n  link.write(0);\n  link.write(right);\n  delay("+(id2==="rover-patrol"?2400:1600)+");\n  drive("+(id2==="car-park"?-100:limit)+");\n  link.write("+(id2==="car-park"?0:1)+");\n  link.write("+(id2==="car-park"?100:limit)+");\n  delay(650);\n  drive(0);\n  link.write(0);\n  link.write(0);\n  delay(250);";
   }
-  delay(20);`:`  shoulder.write(60);
-  elbow.write(120);
-  gripper.write(40);
-  delay(1000);
-  shoulder.write(110);
-  elbow.write(70);
-  gripper.write(120);
-  delay(1000);`}
-}`;
-    if(entry.id==="arm-sequence"){
-      a=a.replaceAll("delay(1000)","delay(2000)");
-      b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(60);\n  elbow.write(120);\n  gripper.write(120);\n  delay(500);\n  gripper.write(40);\n  delay(1500);\n  shoulder.write(110);\n  elbow.write(70);\n  delay(1000);\n  gripper.write(120);\n  delay(1000);");
-    }
-    if(entry.id==="arm-shoulder"){
-      a=a.replace("base.write(45);\n  delay(1000);\n  base.write(135);\n  delay(1000);","base.write(90);\n  delay(100);");
-      b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(30);\n  elbow.write(130);\n  gripper.write(60);\n  delay(1500);\n  shoulder.write(150);\n  elbow.write(50);\n  delay(1500);");
-    }
-    if(entry.id==="arm-joints"){
-      a=a.replace("base.write(45);\n  delay(1000);\n  base.write(135);\n  delay(1000);","base.write(90);\n  delay(100);");
-      b=b.replace("shoulder.write(60);\n  elbow.write(120);\n  gripper.write(40);\n  delay(1000);\n  shoulder.write(110);\n  elbow.write(70);\n  gripper.write(120);\n  delay(1000);","shoulder.write(120);\n  delay(800);\n  elbow.write(60);\n  delay(800);\n  gripper.write(120);\n  delay(800);\n  gripper.write(40);\n  elbow.write(120);\n  shoulder.write(60);\n  delay(800);");
-    }
-  } else {
-    const joystick=entry.id.endsWith("joystick");
-    const rover=entry.model==="rover";
-    function motorSetup(pin,dir){return `const int motorPin = ${pin};
-const int directionPin = ${dir};
-
-void setup(){
-  pinMode(motorPin, OUTPUT);
-  pinMode(directionPin, OUTPUT);
-`;}
-    function motorFunction(){return `
-void drive(int speed){
-  digitalWrite(directionPin, speed < 0 ? HIGH : LOW);
-  analogWrite(motorPin, abs(speed));
-}
-`;}
-    if(joystick || entry.id==="rover-distance"){
-      const limit=rover?150:255;
-      a=`${serialHeader}
-
-${serialA}
-
-${motorSetup(5,4)}  link.begin(9600);
-}
-${motorFunction()}
-void loop(){
-  int throttle = map(analogRead(A2), 0, 1023, ${limit}, -${limit});
-  int turn = map(analogRead(A1), 0, 1023, -90, 90);
-  if(abs(throttle) < 30) throttle = 0;
-  if(abs(turn) < 12) turn = 0;
-  int left = constrain(throttle + turn, -${limit}, ${limit});
-  int right = constrain(throttle - turn, -${limit}, ${limit});
-  drive(left);
-  link.write(right < 0 ? 1 : 0);
-  link.write(abs(right));
-  delay(50);
-}`;
-      if(entry.id==="rover-distance"){
-        a=`${serialHeader}
-
-${serialA}
-
-${motorSetup(5,4)}  pinMode(7, OUTPUT);
-  pinMode(8, INPUT);
-  link.begin(9600);
-}
-${motorFunction()}
-void loop(){
-  digitalWrite(7, LOW);
-  delay(1);
-  digitalWrite(7, HIGH);
-  delay(1);
-  digitalWrite(7, LOW);
-  int distance = pulseIn(8, HIGH) / 58;
-  int left = distance > 0 && distance < 25 ? 130 : 150;
-  int right = distance > 0 && distance < 25 ? -130 : 150;
-  drive(left);
-  link.write(right < 0 ? 1 : 0);
-  link.write(abs(right));
-  delay(100);
-}`;
-      }
-      b=`${serialHeader}
-
-${serialB}
-
-${motorSetup(rightPin,rightDir)}  link.begin(9600);
-}
-${motorFunction()}
-void loop(){
-  if(link.available() >= 2){
-    int reverse = link.read();
-    int speed = link.read();
-    drive(reverse ? -speed : speed);
+  if(!["car-route","car-park","rover-patrol"].includes(id2))
+   body+="\n  drive(left);\n  link.write(right < 0 ? 1 : 0);\n  link.write(abs(right));\n  delay(40);";
+  a=sketch(serialA,setup(5,4),body,motor(5,4));
+  b=sketch(serialB,setup(esp?25:6,esp?26:4),"  if(link.available() >= 2){\n    int reverse = link.read();\n    int speed = link.read();\n    drive(reverse ? -speed : speed);\n  }\n  delay(10);",motor(esp?25:6,esp?26:4));
+ }else if(entry.model==="arm"){
+  const baseHeader="#include <Servo.h>\n"+serialA+"Servo base;\n";
+  const jointHeader=(esp?"#include <ESP32Servo.h>\n":"#include <Servo.h>\n")+serialB+"Servo shoulder;\nServo elbow;\nServo gripper;\n";
+  let control,receive;
+  if(id2==="arm-stick"){
+   control="  base.write(map(analogRead(A1), 0, 1023, 0, 180));\n  link.write(map(analogRead(A2), 0, 1023, 180, 0));";
+   receive="    shoulder.write(angle);\n    elbow.write(180 - angle);\n    gripper.write(60);";
+  }else if(id2==="arm-shoulder"){
+   control="  base.write(90);\n  link.write(map(analogRead(A0), 0, 1023, 30, 150));";
+   receive="    shoulder.write(angle);\n    elbow.write(180 - angle);\n    gripper.write(60);";
+  }else if(id2==="arm-buttons"){
+   control="  base.write(90);\n  if(digitalRead(7)) link.write(140);\n  else if(digitalRead(8)) link.write(40);";
+   receive="    shoulder.write(angle);\n    elbow.write(90);\n    gripper.write(60);";
+  }else if(id2==="arm-gripper"){
+   control="  base.write(90);\n  if(digitalRead(7)) link.write(120);\n  else if(digitalRead(8)) link.write(40);";
+   receive="    shoulder.write(90);\n    elbow.write(90);\n    gripper.write(angle);";
+  }else if(id2==="arm-base"){
+   control="  base.write(map(analogRead(A0), 0, 1023, 0, 180));\n  link.write(90);";
+   receive="    shoulder.write(90);\n    elbow.write(90);\n    gripper.write(60);";
+  }else{
+   control=id2==="arm-sequence"?"  base.write(45);\n  link.write(50);\n  delay(1200);\n  base.write(135);\n  link.write(120);\n  delay(1200);":"  base.write(45);\n  link.write(40);\n  delay(900);\n  base.write(90);\n  link.write(90);\n  delay(900);\n  base.write(135);\n  link.write(140);\n  delay(900);";
+   receive="    shoulder.write(angle);\n    elbow.write(180 - angle);\n    gripper.write(angle);";
   }
-  delay(10);
-}`;
-    } else {
-      const left=rover?150:200, right=rover?110:200;
-      const duration=rover?2200:1600;
-      const turn=rover?110:170;
-      a=`${motorSetup(5,4)}}
-
-${motorFunction()}
-void loop(){
-  drive(${left});
-  delay(${duration});
-  drive(${turn});
-  delay(700);
-  drive(0);
-  delay(300);
-}`;
-      b=`${motorSetup(rightPin,rightDir)}}
-
-${motorFunction()}
-void loop(){
-  drive(${right});
-  delay(${duration});
-  drive(-${turn});
-  delay(700);
-  drive(0);
-  delay(300);
-}`;
-      if(entry.id==="car-parking"){
-        a=a.replace("drive(200);","drive(180);").replace("drive(170);","drive(-100);");
-        b=b.replace("drive(200);","drive(180);").replace("drive(-170);","drive(100);");
-      }
-    }
+  if(!["arm-sequence","arm-joints"].includes(id2))control+="\n  delay(50);";
+  a=sketch(baseHeader,"  base.attach(9);\n  link.begin(9600);",control);
+  const pins=esp?[18,19,21]:[10,11,12];
+  b=sketch(jointHeader,"  shoulder.attach("+pins[0]+");\n  elbow.attach("+pins[1]+");\n  gripper.attach("+pins[2]+");\n  link.begin(9600);","  if(link.available()){\n    int angle = link.read();\n"+receive+"\n  }\n  delay(10);");
+  if(id2==="arm-joints"||id2==="arm-sequence"){
+   const steps=id2==="arm-joints"
+    ?[[45,181,120],[90,182,60],[135,183,120],[90,183,40]]
+    :[[45,181,55],[45,183,40],[45,183,120],[90,181,110],[135,181,70],[135,183,40]];
+   control=steps.map(([base,channel,angle])=>"  base.write("+base+");\n  link.write("+channel+");\n  link.write("+angle+");\n  delay(900);").join("\n");
+   const pins=esp?[18,19,21]:[10,11,12];
+   a=sketch(baseHeader,"  base.attach(9);\n  link.begin(9600);",control);
+   b=sketch(jointHeader,"  shoulder.attach("+pins[0]+");\n  elbow.attach("+pins[1]+");\n  gripper.attach("+pins[2]+");\n  link.begin(9600);",
+    "  if(link.available() >= 2){\n    int joint = link.read();\n    int angle = link.read();\n    if(joint == 181) shoulder.write(angle);\n    if(joint == 182) elbow.write(angle);\n    if(joint == 183) gripper.write(angle);\n  }\n  delay(10);");
   }
-  return {...entry,sketches:[a,b]};
+
+ }else{
+  const p=esp?[22,23]:[12,11];
+  let body;
+  if(id2==="lights-buttons")body="  int first = digitalRead(7);\n  int second = digitalRead(8);\n  digitalWrite(13, first ? HIGH : LOW);\n  link.write(first ? 255 : 0);\n  link.write(second ? 255 : 0);\n  delay(30);";
+  else if(id2==="lights-fade")body="  int level = map(analogRead(A0), 0, 1023, 0, 255);\n  analogWrite(5, level);\n  link.write(level);\n  link.write(255 - level);\n  delay(30);";
+  else body="  digitalWrite(13, HIGH);\n  link.write(0);\n  link.write(0);\n  delay(500);\n  digitalWrite(13, LOW);\n  link.write(255);\n  link.write(0);\n  delay(500);\n  link.write(0);\n  link.write(255);\n  delay(500);";
+  a=sketch(serialA,"  pinMode("+ (id2==="lights-fade"?5:13) +", OUTPUT);\n  link.begin(9600);",body);
+  b=sketch(serialB,"  pinMode("+p[0]+", OUTPUT);\n  pinMode("+p[1]+", OUTPUT);\n  link.begin(9600);","  if(link.available() >= 2){\n    analogWrite("+p[0]+", link.read());\n    analogWrite("+p[1]+", link.read());\n  }\n  delay(10);");
+ }
+ return {...entry,sketches:[a,b]};
 }
 root.WorkbenchTemplates={catalog,get};
 })(typeof window!=="undefined"?window:globalThis);

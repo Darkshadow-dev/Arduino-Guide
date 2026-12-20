@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Board Workbench</title>
-<link rel="stylesheet" href="css/workbench.css">
+<link rel="icon" type="image/png" href="Images/Website-Guide.png">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.27">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -12,51 +13,91 @@
   <button type="button" onclick="history.back()">Back to editor</button>
 </header>
 <main class="workbenchLayout">
-  <section class="boardStack" aria-label="Board simulators">
-    <article class="boardCard">
-      <div class="boardHeading"><h2 id="boardOneTitle">Arduino Uno · A</h2>
-        <div class="boardActions"><button type="button" data-board="1" data-panel="inputs" aria-pressed="false">Inputs</button><button type="button" data-board="1" data-panel="console" aria-pressed="false">Console</button></div>
-      </div><iframe id="boardOne" title="First board simulator"></iframe>
-    </article>
-    <article class="boardCard">
-      <div class="boardHeading"><h2 id="boardTwoTitle">Board 2 · B</h2>
-        <div class="boardActions"><button type="button" data-board="2" data-panel="inputs" aria-pressed="false">Inputs</button><button type="button" data-board="2" data-panel="console" aria-pressed="false">Console</button></div>
-      </div><iframe id="boardTwo" title="Second board simulator"></iframe>
-    </article>
-  </section>
-  <section class="projectArea" aria-label="Project workspace">
-    <div class="projectHeader"><div><small>PROJECT STAGE</small><h2>Project world</h2></div></div>
-    <div class="examplePicker"><label for="exampleChoice">Two-board example</label>
-      <select id="exampleChoice"></select><button type="button" id="loadExampleButton">Load example</button>
-      <p id="exampleStatus" role="status"></p>
-    </div>
-    <select id="modelChoice" hidden aria-hidden="true"><option value="car">Car</option><option value="rover">Rover</option><option value="arm">Arm</option></select>
-    <div class="stage"><canvas id="projectCanvas" aria-label="Animated project preview"></canvas></div>
-    <p id="worldPosition" class="worldPosition" aria-label="World position"></p>
-    <div class="stageActions"><button id="pauseStage" type="button">Pause world</button><button id="resetStage" type="button">Reset position</button><label><input id="testMode" type="checkbox"> Manual test</label><label><input id="followCamera" type="checkbox" checked> Follow camera</label></div>
-    <div id="driveControls" class="driveControls" tabindex="0" aria-label="Manual driving controls. Use arrow keys or W A S D." hidden>
-      <h3>Drive test</h3><p>Hold a direction or use the arrow keys while this panel has focus.</p>
-      <div class="driveButtons">
-        <button type="button" data-drive="forward">↑ Forward</button>
-        <button type="button" data-drive="left">← Left</button>
-        <button type="button" data-drive="reverse">↓ Reverse</button>
-        <button type="button" data-drive="right">→ Right</button>
+  <section class="projectArea" aria-label="Project world">
+    <div class="projectHeader">
+      <div><small>PROJECT WORLD</small><h2>3D scene</h2></div>
+      <div class="examplePicker">
+        <label for="exampleChoice">Project example</label>
+        <select id="exampleChoice"></select>
+        <button type="button" id="loadExampleButton">Load</button>
       </div>
     </div>
-    <div id="joystickControl" class="joystickControl" hidden>
-      <h3>Board A joystick</h3><p>Drag the pad or use the arrow keys. Release to center.</p>
-      <div id="joystickPad" role="slider" tabindex="0" aria-label="Virtual joystick, use arrow keys" aria-valuemin="-25" aria-valuemax="25" aria-valuenow="0"><span></span></div>
+    <p id="exampleStatus" class="exampleStatus" role="status"></p>
+    <select id="modelChoice" hidden aria-hidden="true">
+      <option value="car">Car</option><option value="rover">Rover</option>
+      <option value="arm">Arm</option><option value="lights">Lights</option>
+    </select>
+    <div class="stage"><canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
+      <div class="stageBadge"><span></span> Live scene</div>
     </div>
-    <details class="mapping"><summary>Output connections</summary><p>Choose the board and output pin for each motor or joint. PWM controls motor speed. Servo angles control joints.</p><div id="outputMappings"></div></details>
-    <details class="mapping"><summary>Using the examples</summary>
-      <p>Joystick examples read A1 and A2 on board A. Drag the joystick pad above to change those readings. The distance example uses the distance slider in board A’s Inputs panel.</p>
-      <p>Examples that share input between boards use the virtual SoftwareSerial bridge. For physical hardware, use a compatible serial library and crossed TX/RX connections. ESP32 arm examples also require ESP32Servo. Motors need a suitable driver and power supply.</p>
-    </details>
-    <div class="bridge"><label><input id="serialBridgeToggle" type="checkbox" checked> Virtual SoftwareSerial bridge</label><p id="bridgeStatus" role="status">Bridge ready. Physical wiring and baud rates are not checked.</p></div>
-    <p class="note">This visual model follows simulated outputs. It does not simulate electrical wiring, collisions or motor physics. Use Components and Console on each board to adjust inputs and inspect output.</p>
+    <div class="stageFooter">
+      <p id="worldPosition" class="worldPosition" aria-label="Project state"></p>
+      <div class="stageActions">
+        <div class="cameraTools" aria-label="Camera controls">
+          <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          <button id="resetCamera" type="button">Reset view</button>
+        </div>
+        <button id="pauseStage" type="button">Pause world</button>
+        <button id="resetStage" type="button">Reset position</button>
+        <label><input id="followCamera" type="checkbox" checked> Follow camera</label>
+      </div>
+    </div>
+    <p class="sceneHint">Drag across the scene to orbit the camera. Use + and − to zoom.</p>
   </section>
+  <section class="controlDeck" aria-labelledby="controlTitle">
+    <div class="deckHeader"><div><small>INPUTS &amp; OUTPUTS</small><h2 id="controlTitle">Control panel</h2></div>
+      <p>Controls feed the running sketches below the scene.</p></div>
+    <div class="controlGrid">
+      <article class="controlCard joystickCard">
+        <h3>Joystick</h3><p>Drag the stick or use arrow keys / WASD. Release to center.</p>
+        <div id="joystickPad" tabindex="0" role="group" aria-label="Joystick. Use arrow keys to move.">
+          <span class="stick"></span>
+        </div>
+        <p class="controlHint">Board A · A1 / A2</p>
+      </article>
+      <article class="controlCard boardCard" data-node="1">
+        <div class="boardHeading"><h3 id="boardOneTitle">Arduino Uno · A</h3><span id="status1" class="boardStatus">Loading</span></div>
+        <div class="boardDrawing" aria-hidden="true"><i class="usb"></i><i class="chip"></i><i class="pins"></i><span>BOARD A</span></div>
+        <label class="rangeLabel" for="pot1">Potentiometer <output id="potValue1">512</output></label>
+        <input id="pot1" type="range" min="0" max="1023" value="512">
+        <div class="buttonRow"><button type="button" data-input="1:7">Button 1</button><button type="button" data-input="1:8">Button 2</button></div>
+        <div class="ledRow"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
+        <details class="consolePanel"><summary>Board A console</summary><pre id="console1" aria-live="off"></pre></details>
+      </article>
+      <article class="controlCard boardCard" data-node="2">
+        <div class="boardHeading"><h3 id="boardTwoTitle">Board B</h3><span id="status2" class="boardStatus">Loading</span></div>
+        <div class="boardDrawing" aria-hidden="true"><i class="usb"></i><i class="chip"></i><i class="pins"></i><span>BOARD B</span></div>
+        <label class="rangeLabel" for="pot2">Potentiometer <output id="potValue2">512</output></label>
+        <input id="pot2" type="range" min="0" max="1023" value="512">
+        <div class="buttonRow"><button type="button" data-input="2:7">Button 1</button><button type="button" data-input="2:8">Button 2</button></div>
+        <div class="ledRow"><span>LEDs</span><i data-led="2:13" title="D13"></i><i data-led="2:12" title="D12"></i><i data-led="2:11" title="D11"></i></div>
+        <details class="consolePanel"><summary>Board B console</summary><pre id="console2" aria-live="off"></pre></details>
+      </article>
+    </div>
+    <article id="distanceCard" class="controlCard sensorCard" hidden>
+      <h3>Distance sensor</h3>
+      <label class="rangeLabel" for="distance">Obstacle distance <output id="distanceValue">40 cm</output></label>
+      <input id="distance" type="range" min="2" max="400" value="40">
+      <p>Move the slider closer to make the rover turn away.</p>
+    </article>
+    <details class="mapping"><summary>Connections and serial bridge</summary>
+      <p>Distance is available to board A through pulseIn. The joystick uses A1 and A2. Potentiometers use A0 and buttons use pins 7 and 8 on Uno boards. On ESP32, board B uses GPIO 34, 32 and 33 for these inputs.</p>
+      <p id="bridgeStatus" role="status">Virtual serial bridge ready.</p>
+      <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
+    </details>
+    <details class="mapping"><summary>How the scene works</summary>
+      <p>The scene follows motor PWM and servo outputs from the two running sketches. The world is a visual simulation with simple movement and obstacle boundaries. It does not model electrical wiring or real motor physics.</p>
+      <p>For physical hardware, cross the serial TX and RX connections, share ground, and use a suitable motor driver and power supply. ESP32 arm projects require ESP32Servo.</p>
+    </details>
+  </section>
+  <div class="runtimeFrames" aria-hidden="true">
+    <iframe id="boardOne" title="Board A simulator" tabindex="-1"></iframe>
+    <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
+  </div>
 </main>
-<script src="js/workbench-templates.js"></script>
-<script src="js/workbench-projects.js"></script>
+<script src="js/workbench-templates.js?v=1.5.27"></script>
+<script src="js/workbench-scene.js?v=1.5.27"></script>
+<script src="js/workbench-projects.js?v=1.5.27"></script>
 </body>
 </html>
