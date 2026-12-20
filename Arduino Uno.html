@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
-<link rel="stylesheet" href="css/uno.css?v=1.5.27">
+<link rel="stylesheet" href="css/uno.css?v=1.5.28">
 <style>
 #oled16Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#061313}
 </style>
@@ -601,7 +601,7 @@ function notifyWorkbenchPanel(panel,open){
     if(window.parent!==window&&["1","2"].includes(simulatorNode))
         window.parent.postMessage({type:"GSE_WORKBENCH_PANEL",node:simulatorNode,panel,open},location.origin);
 }
-const workbenchInputs={analog:{},digital:{},distance:40};
+const workbenchInputs={analog:{},digital:{},distance:40,temperature:24,humidity:48};
 let workbenchLogBuffer="",workbenchLogTimer=0;
 function sendWorkbenchLog(text){
     if(window.parent===window||!["1","2"].includes(simulatorNode))return;
@@ -629,6 +629,8 @@ window.addEventListener("message",event=>{
             }
         }
         if(Number.isFinite(Number(data.distance)))workbenchInputs.distance=Math.max(0,Math.min(400,Number(data.distance)));
+        if(Number.isFinite(data.temperature))workbenchInputs.temperature=Math.max(-10,Math.min(50,data.temperature));
+        if(Number.isFinite(data.humidity))workbenchInputs.humidity=Math.max(0,Math.min(100,data.humidity));
     }else if(data?.type==="GSE_WORKBENCH_JOYSTICK"){
         joystickState.x=Math.max(-25,Math.min(25,Number(data.x)||0));
         joystickState.y=Math.max(-25,Math.min(25,Number(data.y)||0));
@@ -3290,8 +3292,11 @@ async function executeLibraryCall(functionName,args=[],rawArgs=[]){
     }
     if(type==="DHT"){
         if(method==="begin")return true;
-        if(method==="readTemperature")return Number(document.getElementById("sensorTemp")?.value||24);
-        if(method==="readHumidity")return Number(document.getElementById("sensorHumidity")?.value||48);
+        if(method==="readTemperature"){
+            const c=window.parent!==window&&["1","2"].includes(simulatorNode)?workbenchInputs.temperature:Number(document.getElementById("sensorTemp")?.value||24);
+            return args[0]?c*1.8+32:c;
+        }
+        if(method==="readHumidity")return window.parent!==window&&["1","2"].includes(simulatorNode)?workbenchInputs.humidity:Number(document.getElementById("sensorHumidity")?.value||48);
     }
     if(type==="HX711"){
         if(method==="begin")return true;

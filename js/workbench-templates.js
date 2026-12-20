@@ -4,12 +4,17 @@
 const catalog=[
  ["car-stick","car","Cars","Joystick drive","Steer and accelerate the car with the joystick or arrow keys."],
  ["car-buttons","car","Cars","Button drive","Use the two buttons to move forward and reverse."],
+ ["car-boost","car","Cars","Joystick boost","Hold button 3 for extra speed while steering."],
  ["car-speed","car","Cars","Speed and steering","Set the maximum speed with the potentiometer and steer with the joystick."],
  ["car-route","car","Cars","Square route","Drive straight and turn repeatedly around a square."],
  ["car-park","car","Cars","Reverse and park","Practice a forward, reverse and turn sequence."],
  ["car-cruise","car","Cars","Cruise control","Adjust the cruising speed with the potentiometer."],
  ["rover-stick","rover","Rovers","Precision joystick","Drive a slower six-wheel rover with the joystick."],
  ["rover-distance","rover","Rovers","Obstacle avoidance","Change the distance control to make the rover turn."],
+ ["rover-light","rover","Rovers","Light following","Follow the glowing beacon using two front light sensors."],
+ ["rover-soil","rover","Rovers","Soil speed control","Adjust rover speed as the soil sensor crosses wet and dry areas."],
+ ["rover-climate","rover","Rovers","Climate response","Use the DHT sensor to slow down in humid areas and curve away from heat."],
+ ["rover-temperature","rover","Rovers","Temperature limit","Turn away from hot areas using the temperature sensor."],
  ["rover-speed","rover","Rovers","Terrain speed","Set rover speed with the potentiometer and turn with buttons."],
  ["rover-patrol","rover","Rovers","Patrol route","Follow a slow, wide patrol route."],
  ["arm-stick","arm","Arms","Joystick arm","Move the base and shoulder with the joystick."],
@@ -36,14 +41,23 @@ function get(id,esp){
   const motor=(pin,dir)=>"\nvoid drive(int speed){\n  digitalWrite("+dir+", speed < 0 ? HIGH : LOW);\n  analogWrite("+pin+", abs(speed));\n}\n";
   const setup=(pin,dir)=>"  pinMode("+pin+", OUTPUT);\n  pinMode("+dir+", OUTPUT);\n  link.begin(9600);";
   let body;
-  if(id2.endsWith("stick")||id2==="car-speed"){
+  if(id2.endsWith("stick")||id2==="car-speed"||id2==="car-boost"){
    body="  int throttle = map(analogRead(A2), 0, 1023, "+limit+", -"+limit+");\n  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(throttle) < 30) throttle = 0;\n  if(abs(turn) < 12) turn = 0;\n";
    if(id2==="car-speed")body+="  int limit = map(analogRead(A0), 0, 1023, 50, 255);\n  throttle = constrain(throttle, -limit, limit);\n";
+   if(id2==="car-boost")body+="  if(!digitalRead(12)) throttle = constrain(throttle, -130, 130);\n";
    body+="  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
   }else if(id2==="car-buttons"){
    body="  int speed = digitalRead(7) ? "+limit+" : digitalRead(8) ? -"+limit+" : 0;\n  int left = speed;\n  int right = speed;";
   }else if(id2==="car-cruise"){
    body="  int left = map(analogRead(A0), 0, 1023, 0, "+limit+");\n  int right = left;";
+  }else if(id2==="rover-light"){
+   body="  int leftLight = analogRead(A3);\n  int rightLight = analogRead(A4);\n  int correction = constrain((leftLight - rightLight) * 6, -100, 100);\n  int left = constrain(110 - correction, 0, 180);\n  int right = constrain(110 + correction, 0, 180);\n  if(leftLight > 850 && rightLight > 850){\n    left = 0;\n    right = 0;\n  }";
+  }else if(id2==="rover-soil"){
+   body="  int moisture = analogRead(A4);\n  int left = map(moisture, 0, 1023, 150, 55);\n  int right = left;";
+  }else if(id2==="rover-climate"){
+   body="  float temperature = climate.readTemperature();\n  float humidity = climate.readHumidity();\n  int left = humidity > 65 ? 75 : 125;\n  int right = left;\n  if(temperature > 32) right = 45;";
+  }else if(id2==="rover-temperature"){
+   body="  int temperature = analogRead(A5);\n  int left = 120;\n  int right = 120;\n  if(temperature > 716) right = 65;";
   }else if(id2==="rover-speed"){
    body="  int speed = map(analogRead(A0), 0, 1023, 0, "+limit+");\n  int left = speed;\n  int right = speed;\n  if(digitalRead(7)) left = -speed;\n  if(digitalRead(8)) right = -speed;";
   }else if(id2==="rover-distance"){
@@ -53,15 +67,17 @@ function get(id,esp){
   }
   if(!["car-route","car-park","rover-patrol"].includes(id2))
    body+="\n  drive(left);\n  link.write(right < 0 ? 1 : 0);\n  link.write(abs(right));\n  delay(40);";
-  a=sketch(serialA,setup(5,4),body,motor(5,4));
+  const header=id2==="rover-climate"?"#include <DHT.h>\nDHT climate(7, DHT22);\n"+serialA:serialA;
+  const setupA=setup(5,4)+(id2==="rover-climate"?"\n  climate.begin();":"");
+  a=sketch(header,setupA,body,motor(5,4));
   b=sketch(serialB,setup(esp?25:6,esp?26:4),"  if(link.available() >= 2){\n    int reverse = link.read();\n    int speed = link.read();\n    drive(reverse ? -speed : speed);\n  }\n  delay(10);",motor(esp?25:6,esp?26:4));
  }else if(entry.model==="arm"){
   const baseHeader="#include <Servo.h>\n"+serialA+"Servo base;\n";
   const jointHeader=(esp?"#include <ESP32Servo.h>\n":"#include <Servo.h>\n")+serialB+"Servo shoulder;\nServo elbow;\nServo gripper;\n";
   let control,receive;
   if(id2==="arm-stick"){
-   control="  base.write(map(analogRead(A1), 0, 1023, 0, 180));\n  link.write(map(analogRead(A2), 0, 1023, 180, 0));";
-   receive="    shoulder.write(angle);\n    elbow.write(180 - angle);\n    gripper.write(60);";
+   control="  int baseAngle = map(analogRead(A1), 0, 1023, 0, 180);\n  if(digitalRead(12)) baseAngle = 90;\n  base.write(baseAngle);\n  link.write(map(analogRead(A2), 0, 1023, 180, 0));\n  if(digitalRead(7)) link.write(181);\n  if(digitalRead(8)) link.write(182);";
+   receive="    if(angle == 181) gripper.write(40);\n    else if(angle == 182) gripper.write(120);\n    else if(angle <= 180){\n      shoulder.write(angle);\n      elbow.write(180 - angle);\n    }";
   }else if(id2==="arm-shoulder"){
    control="  base.write(90);\n  link.write(map(analogRead(A0), 0, 1023, 30, 150));";
    receive="    shoulder.write(angle);\n    elbow.write(180 - angle);\n    gripper.write(60);";
@@ -96,7 +112,7 @@ function get(id,esp){
  }else{
   const p=esp?[22,23]:[12,11];
   let body;
-  if(id2==="lights-buttons")body="  int first = digitalRead(7);\n  int second = digitalRead(8);\n  digitalWrite(13, first ? HIGH : LOW);\n  link.write(first ? 255 : 0);\n  link.write(second ? 255 : 0);\n  delay(30);";
+  if(id2==="lights-buttons")body="  int first = digitalRead(7);\n  int second = digitalRead(8);\n  digitalWrite(13, digitalRead(12) ? HIGH : LOW);\n  link.write(first ? 255 : 0);\n  link.write(second ? 255 : 0);\n  delay(30);";
   else if(id2==="lights-fade")body="  int level = map(analogRead(A0), 0, 1023, 0, 255);\n  analogWrite(5, level);\n  link.write(level);\n  link.write(255 - level);\n  delay(30);";
   else body="  digitalWrite(13, HIGH);\n  link.write(0);\n  link.write(0);\n  delay(500);\n  digitalWrite(13, LOW);\n  link.write(255);\n  link.write(0);\n  delay(500);\n  link.write(0);\n  link.write(255);\n  delay(500);";
   a=sketch(serialA,"  pinMode("+ (id2==="lights-fade"?5:13) +", OUTPUT);\n  link.begin(9600);",body);

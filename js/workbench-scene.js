@@ -82,10 +82,11 @@ function sphere(radius,rows=8,cols=12){
  return {positions,normals,indices};
 }
 const vertex="attribute vec3 aPos; attribute vec3 aNormal; uniform mat4 uModel,uVP,uLight; varying vec3 vWorld,vNormal; varying vec4 vShadow; void main(){vec4 p=uModel*vec4(aPos,1.0);vWorld=p.xyz;vNormal=mat3(uModel)*aNormal;vShadow=uLight*p;gl_Position=uVP*p;}";
-const fragment="precision highp float; varying vec3 vWorld,vNormal; varying vec4 vShadow; uniform vec3 uColor,uEye,uLightDir; uniform float uRough,uMetal,uEmit,uGrid; uniform sampler2D uShadow; uniform float uShadowOn;"+
+const fragment="precision highp float; varying vec3 vWorld,vNormal; varying vec4 vShadow; uniform vec3 uColor,uEye,uLightDir; uniform float uRough,uMetal,uEmit,uGrid,uField; uniform sampler2D uShadow; uniform float uShadowOn;"+
 "float depth(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}"+
 "float shadow(vec3 n){vec3 p=vShadow.xyz/vShadow.w*0.5+0.5;if(uShadowOn<0.5||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0)return 1.0;float s=0.0;float bias=max(0.0018*(1.0-dot(n,uLightDir)),0.0006);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float d=depth(texture2D(uShadow,p.xy+vec2(float(x),float(y))/1024.0));s+=p.z-bias<=d?1.0:0.0;}return mix(0.32,1.0,s/9.0);}"+
 "void main(){vec3 n=normalize(vNormal),v=normalize(uEye-vWorld),l=normalize(uLightDir),h=normalize(v+l);vec3 col=uColor;"+
+"if(uGrid>0.5&&uField>0.5){float value=0.0;if(uField<1.5){value=clamp((512.0+440.0*sin(0.38*vWorld.x+0.22*vWorld.z)*cos(0.27*vWorld.z))/1023.0,0.0,1.0);col=mix(vec3(0.31,0.16,0.055),vec3(0.035,0.19,0.23),value);}else{value=clamp((550.0+310.0*sin(0.24*vWorld.x-0.19*vWorld.z)+100.0*cos(0.31*vWorld.z))/1023.0,0.0,1.0);col=mix(vec3(0.05,0.20,0.39),vec3(0.68,0.13,0.055),value);}}"+
 "if(uGrid>0.5){vec2 g=abs(fract(vWorld.xz*0.5+0.5)-0.5);float line=1.0-smoothstep(0.012,0.027,min(g.x,g.y));vec2 fine=abs(fract(vWorld.xz*2.0+0.5)-0.5);float f=1.0-smoothstep(0.015,0.045,min(fine.x,fine.y));col=mix(col,col*1.38,(line*0.55+f*0.07)*(1.0-smoothstep(12.0,38.0,length(uEye-vWorld))));}"+
 "float ndl=max(dot(n,l),0.0),sh=shadow(n);float hemi=0.20+0.20*(n.y*0.5+0.5);float spec=pow(max(dot(n,h),0.0),mix(100.0,8.0,uRough));vec3 f0=mix(vec3(0.06),col,uMetal);"+
 "float fres=pow(1.0-max(dot(n,v),0.0),5.0);vec3 sky=mix(vec3(0.09,0.15,0.17),vec3(0.47,0.67,0.78),clamp(n.y*0.5+0.5,0.0,1.0));vec3 c=col*(hemi+ndl*sh*1.05)*(1.0-uMetal*0.35)+f0*spec*sh*(1.5-uRough)+sky*(f0+vec3(fres*0.22))*(1.0-uRough)*0.65+col*uEmit; c+=col*vec3(0.08,0.12,0.16)*max(dot(n,normalize(vec3(-0.7,0.3,-0.5))),0.0); c=c/(c+vec3(0.75));c=pow(c,vec3(1.0/2.2));gl_FragColor=vec4(c,1.0);}";
@@ -237,10 +238,28 @@ function create(canvas){
   });
  }
  const scenery=[[-9,-8,1],[8,-9,1],[-10,4,1],[10,6,1],[-5,9,1],[3,10,1],[-6,-1,0],[6,1,0],[0,7,0]];
+ function beaconModel(b){
+  cyl(I,[b.x,.06,b.z],.48,.12,dark);
+  cyl(I,[b.x,.56,b.z],.09,.95,metal);
+  cyl(I,[b.x,1.02,b.z],.27,.12,dark);
+  cyl(I,[b.x,1.27,b.z],.22,.4,"#ffd379",I,.22,.15,2);
+  cyl(I,[b.x,1.5,b.z],.26,.09,metal);
+ }
+ function sensorRay(hit){
+  if(!hit)return;
+  const [a,b]=[hit.from,hit.to],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  if(len>.02){
+   const line=chain(move((a[0]+b[0])/2,.24,(a[1]+b[1])/2),rotY(Math.atan2(dx,dz)));
+   box(line,[0,0,0],[.025,.025,len],"#65e4d4",.008,.4,0,1.3);
+  }
+  ball(I,[b[0],.24,b[1]],.07,"#65e4d4");
+ }
  function environment(s){
   const moving=s.model==="car"||s.model==="rover";
   box(I,[0,-.23,0],[100,.4,100],moving?"#365d49":"#364e5c",.1,.94,0,0,1);
   if(!moving)return;
+  const field=s.exampleId==="rover-soil"?"soil":["rover-temperature","rover-climate"].includes(s.exampleId)?"temperature":null;
+  if(!field){
   // A test track with painted edges and dashed center markings.
   box(I,[0,-.003,0],[4.6,.025,29.5],"#39434a",.01,.94);
   box(I,[0,-.002,0],[28,.026,4.6],"#39434a",.01,.94);
@@ -253,6 +272,8 @@ function create(canvas){
    box(I,[0,.018,i],[.075,.012,.85],"#dfbd73",.005,.9);
    box(I,[i,.018,0],[.85,.012,.075],"#dfbd73",.005,.9);
   }
+  }
+  beaconModel(s.beacon);
   for(const [x,z,tree] of scenery){
    if(tree){
     cyl(I,[x,.43,z],.14,.86,"#74543b",I,.9,0,0,10);
@@ -270,6 +291,7 @@ function create(canvas){
   const w=canvas.width,h=canvas.height;if(!w||!h||gl.isContextLost())return false;
   items=[];environment(s);
   if(s.model==="arm")arm(s);else if(s.model==="lights")lights(s);else vehicle(s);
+  if(s.exampleId==="rover-distance")sensorRay(s.sensor.hit);
   const moving=s.model==="car"||s.model==="rover";
   const target=moving&&s.follow?[s.x,.52,s.z]:[0,s.model==="arm"?1.9:.5,0];
   const distance=(moving&&s.follow?4.8:s.model==="arm"?6.2:s.model==="lights"?5.7:34)/s.zoom;
@@ -298,6 +320,8 @@ function create(canvas){
    gl.uniformMatrix4fv(loc(main,"uModel"),false,o.matrix);gl.uniform3fv(loc(main,"uColor"),color(o.col));
    gl.uniform1f(loc(main,"uRough"),o.rough);gl.uniform1f(loc(main,"uMetal"),o.metal);
    gl.uniform1f(loc(main,"uEmit"),o.emit);gl.uniform1f(loc(main,"uGrid"),o.grid);
+   const field=s.exampleId==="rover-soil"?1:["rover-temperature","rover-climate"].includes(s.exampleId)?2:0;
+   gl.uniform1f(loc(main,"uField"),o.grid?field:0);
    bind(main,o.m,true);gl.drawElements(gl.TRIANGLES,o.m.count,gl.UNSIGNED_SHORT,0);
   }
   return true;

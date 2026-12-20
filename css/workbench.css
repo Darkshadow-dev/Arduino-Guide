@@ -26,6 +26,31 @@ h3{font-size:1rem}
 #projectCanvas:active{cursor:grabbing}
 .cameraTools{display:flex;gap:.3rem;align-items:center}
 .sceneHint{color:var(--muted);font-size:.78rem}
+.sensorHUD,.controlsOverlay{position:absolute;z-index:2;background:#11232de8;border:1px solid #50717c;box-shadow:0 8px 24px #07111866;backdrop-filter:blur(10px)}
+.sensorHUD{top:.75rem;left:.75rem;border-radius:11px;padding:.6rem .75rem;min-width:142px;pointer-events:none}
+.sensorHUD small{margin-bottom:.35rem;font-size:.62rem}
+.sensorHUD div{display:flex;justify-content:space-between;gap:.7rem;font-size:.72rem;line-height:1.65;color:#c4d8de}
+.sensorHUD output,.overlayDial output{font-family:ui-monospace,Consolas,monospace;color:#9ff4d8}
+.sensorHUD .fieldLegend{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.3rem;margin-top:.3rem;font-size:.6rem}
+.fieldLegend i{height:5px;border-radius:6px;background:linear-gradient(90deg,#8e603a,#386f83)}
+.fieldLegend.temperature i{background:linear-gradient(90deg,#436ead,#d36b40)}
+.controlsOverlay{right:.75rem;bottom:.75rem;width:min(290px,calc(100% - 1.5rem));border-radius:13px;padding:.65rem .75rem 47px;color:var(--text)}
+.controlsOverlay:not([open]){padding:0;height:40px;width:125px}
+.controlsOverlay summary{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;height:39px;padding:0 .8rem;list-style:none;cursor:pointer;font-size:.85rem;color:#c7fff0}
+.controlsOverlay summary::-webkit-details-marker{display:none}
+.controlsOverlay[open] summary{border-top:1px solid #3c5963}
+.overlayChevron{font-size:1rem;line-height:1}
+.controlsOverlay[open] .overlayChevron{transform:rotate(180deg)}
+.overlayBody{display:flex;align-items:center;justify-content:space-around;gap:.65rem}
+.overlayStick{display:grid;justify-items:center;gap:.25rem;font-size:.65rem;color:var(--muted)}
+.controlsOverlay #joystickPad{width:82px;height:82px;margin:0}
+.overlayButtons{display:flex;gap:.35rem;align-items:center}
+.overlayButtons button{width:38px;height:38px;padding:0;border-radius:50%;font-weight:750;touch-action:none;user-select:none;background:#274350}
+.overlayButtons button[aria-pressed=true]{background:#13796c;border-color:#7cf3d8;box-shadow:0 0 14px #5ce7c66b}
+.overlayHint,.overlayDial{font-size:.69rem;line-height:1.4;color:var(--muted);margin-top:.4rem}
+.overlayDial{color:#c3dfd8}
+.diagnostics,.diagnosticGrid{display:grid;gap:.7rem;min-width:0}
+.diagnosticGrid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.8rem}
 .stageBadge{position:absolute;top:1rem;right:1rem;display:flex;align-items:center;gap:.45rem;border:1px solid #487266;background:#11292ddd;border-radius:99px;padding:.35rem .7rem;color:#b9f5dc;font-size:.75rem;font-weight:650;pointer-events:none}
 .stageBadge span,.boardStatus::before{width:8px;height:8px;background:#50d69d;border-radius:50%;display:inline-block;content:""}
 .stageActions{flex-wrap:wrap;gap:.5rem}
@@ -83,4 +108,10 @@ summary{cursor:pointer;font-weight:650;color:#bbdfd9}
  .examplePicker select{min-width:0;flex:1}
  .stage{height:clamp(300px,48vh,440px)}
  .stageActions button{font-size:.8rem}
+ .sensorHUD{top:.4rem;left:.4rem;min-width:115px;padding:.4rem .5rem}
+ .sensorHUD div{font-size:.63rem;gap:.35rem}
+ .controlsOverlay{right:.4rem;bottom:.4rem;width:min(245px,calc(100% - .8rem));padding:.45rem .55rem 42px}
+ .controlsOverlay #joystickPad{width:65px;height:65px}
+ .overlayButtons button{width:33px;height:33px}
+ .diagnosticGrid{grid-template-columns:1fr}
 }

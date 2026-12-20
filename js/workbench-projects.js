@@ -8,19 +8,45 @@ const outputs={1:{},2:{}};
 const example=WorkbenchTemplates.get(params.get("example")||params.get("model"),esp);
 const choice=document.getElementById("modelChoice");choice.value=example.model;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const inputs={1:{pot:512,buttons:{7:0,8:0}},2:{pot:512,buttons:esp?{32:0,33:0}:{7:0,8:0}}};
-let joyX=0,joyY=0,distance=40;
-function sendInputs(node){
- const input=inputs[node],analog=node===2&&esp?{34:Math.round(input.pot*4095/1023)}:{A0:input.pot};
- if(node===1){analog.A1=clamp(Math.round(512+joyX/25*511),0,1023);analog.A2=clamp(Math.round(512+joyY/25*511),0,1023);}
- frames[node].contentWindow?.postMessage({type:"GSE_WORKBENCH_INPUTS",analog,digital:input.buttons,distance},location.origin);
+const buttons=[0,0,0],sources=[new Set(),new Set(),new Set()];
+const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade"]);
+let dial=["car-cruise","rover-speed"].includes(example.id)?0:512;
+const dialDefault=dial;
+let joyX=0,joyY=0;
+let sensorState={distance:400,light:0,rightLight:0,soil:512,temperature:512,humidity:55,hit:null};
+const lastInputs={};
+function sendInputs(node,force=false){
+ const scale=node===2&&esp?4095/1023:1;
+ const a=v=>Math.round(clamp(v,0,1023)*scale);
+ const analog=node===2&&esp
+  ?{34:a(dial),35:a(sensorState.light),36:a(example.id==="rover-light"?sensorState.rightLight:sensorState.soil),39:a(sensorState.temperature)}
+  :{A0:a(dial),A3:a(sensorState.light),A4:a(example.id==="rover-light"?sensorState.rightLight:sensorState.soil),A5:a(sensorState.temperature)};
+ if(node===1){
+  const neutral=dialOnly.has(example.id)||(example.id==="car-speed"&&buttons[2]);
+  analog.A1=a(neutral?512:512+joyX/25*511);
+  analog.A2=a(neutral?512:512+joyY/25*511);
+ }
+ const pins=node===2&&esp?[32,33,27]:[7,8,12];
+ const digital=Object.fromEntries(pins.map((pin,i)=>[pin,buttons[i]]));
+ const message={type:"GSE_WORKBENCH_INPUTS",analog,digital,distance:sensorState.distance,temperature:sensorState.temperature/1023*60-10,humidity:sensorState.humidity};
+ const signature=JSON.stringify(message);
+ if(force||lastInputs[node]!==signature){
+  frames[node].contentWindow?.postMessage(message,location.origin);lastInputs[node]=signature;
+ }
 }
+function sendAll(){sendInputs(1);sendInputs(2);}
 const pad=document.getElementById("joystickPad");
+function updateDial(){
+ if(Math.abs(joyY)>2&&(dialOnly.has(example.id)||(example.id==="car-speed"&&buttons[2]))){
+  dial=Math.round(clamp((25-joyY)/50*1023,0,1023));
+ }
+ document.getElementById("dialValue").textContent=dial;
+}
 function setJoystick(x,y){
  const len=Math.hypot(x,y),f=len>25?25/len:1;
  joyX=Math.round(x*f);joyY=Math.round(y*f);
  pad.querySelector(".stick").style.transform="translate(calc(-50% + "+(joyX*1.8)+"px),calc(-50% + "+(joyY*1.8)+"px))";
- sendInputs(1);
+ updateDial();sendAll();
 }
 function point(e){const r=pad.getBoundingClientRect();setJoystick((e.clientX-r.left-r.width/2)*50/r.width,(e.clientY-r.top-r.height/2)*50/r.height);}
 pad.addEventListener("pointerdown",e=>{pad.setPointerCapture(e.pointerId);point(e);});
@@ -28,50 +54,76 @@ pad.addEventListener("pointermove",e=>{if(pad.hasPointerCapture(e.pointerId))poi
 for(const event of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(event,()=>setJoystick(0,0));
 const keys=new Set(),keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
 function keyboardStick(){setJoystick((Number(keys.has("right"))-Number(keys.has("left")))*25,(Number(keys.has("down"))-Number(keys.has("up")))*25);}
+function setSource(i,source,active){
+ if(active)sources[i].add(source);else sources[i].delete(source);
+ const next=Number(sources[i].size>0);
+ if(buttons[i]===next)return;
+ buttons[i]=next;
+ if(i===2&&next&&example.id==="car-speed")updateDial();
+ if(i===2&&next&&dialOnly.has(example.id)){dial=dialDefault;document.getElementById("dialValue").textContent=dial;}
+ document.querySelector('[data-control="'+(i+1)+'"]').setAttribute("aria-pressed",String(!!next));
+ sendAll();
+}
 window.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||(e.target instanceof Element&&e.target.closest("select,textarea,input")))return;
  const key=keyMap[e.key]||keyMap[e.key.toLowerCase()];
- if(!key||e.ctrlKey||e.metaKey||e.altKey||(e.target instanceof Element&&!pad.contains(e.target)&&e.target.closest("input,select,textarea,summary")))return;
- e.preventDefault();keys.add(key);keyboardStick();
+ if(key){e.preventDefault();keys.add(key);keyboardStick();}
+ else if(/^[123]$/.test(e.key)){e.preventDefault();setSource(Number(e.key)-1,"key",true);}
 });
-window.addEventListener("keyup",e=>{const key=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(key&&keys.delete(key))keyboardStick();});
-window.addEventListener("blur",()=>{keys.clear();setJoystick(0,0);document.querySelectorAll("[data-input]").forEach(b=>setButton(b,0));});
+window.addEventListener("keyup",e=>{
+ const key=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+ if(key&&keys.delete(key))keyboardStick();
+ if(/^[123]$/.test(e.key))setSource(Number(e.key)-1,"key",false);
+});
+for(const b of document.querySelectorAll("[data-control]")){
+ const i=Number(b.dataset.control)-1;
+ b.setAttribute("aria-pressed","false");
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setSource(i,e.pointerId,true);});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,e=>setSource(i,e.pointerId,false));
+ b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setSource(i,"focus",true);}});
+ b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setSource(i,"focus",false);}});
+ b.addEventListener("blur",()=>setSource(i,"focus",false));
+}
+function releaseControls(){
+ keys.clear();sources.forEach(s=>s.clear());buttons.fill(0);
+ document.querySelectorAll("[data-control]").forEach(b=>b.setAttribute("aria-pressed","false"));setJoystick(0,0);
+}
+window.addEventListener("blur",releaseControls);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseControls();});
+const overlay=document.getElementById("controlsOverlay");
+if(matchMedia("(max-width:650px)").matches)overlay.open=false;
+const hint=document.getElementById("controlHint");
+const projectHints={
+ "rover-distance":"The rover turns when the distance beam detects a nearby obstacle.",
+ "rover-light":"The rover follows the glowing beacon using its two light sensors.",
+ "rover-soil":"The rover changes speed as it crosses the soil color map.",
+ "rover-temperature":"The rover curves away from hot areas on the color map.",
+ "rover-climate":"The DHT sensor changes speed and steering with humidity and heat.",
+ "car-buttons":"Hold 1 to drive forward or 2 to reverse.",
+ "arm-buttons":"Hold 1 to raise the shoulder or 2 to lower it.",
+ "arm-gripper":"Hold 1 or 2 to move the gripper.",
+ "lights-buttons":"Buttons 1, 2 and 3 control the three lights."
+};
+hint.textContent=projectHints[example.id]||(example.id==="car-speed"?"Hold 3 and move the stick up or down to set the dial."
+ :dialOnly.has(example.id)?"Move the stick up or down to set the dial. Button 3 resets it."
+ :example.id==="arm-stick"?"Stick moves the arm. 1 and 2 move the gripper. 3 centers the base."
+ :example.id==="car-boost"?"Hold 3 for extra speed."
+ :"Arrow keys move the stick. Keys 1, 2 and 3 press the buttons.");
+document.querySelector(".overlayDial").hidden=!(dialOnly.has(example.id)||example.id==="car-speed");
 for(const node of [1,2]){
  const name=node===2&&esp?"ESP32":"Arduino Uno";
  document.getElementById(node===1?"boardOneTitle":"boardTwoTitle").textContent=name+" · "+(node===1?"A":"B");
  const frame=frames[node];
- frame.addEventListener("load",()=>sendInputs(node));
+ frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.27"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.28"}))url.searchParams.set(k,v);
  frame.src=url.href;
- const pot=document.getElementById("pot"+node);
- pot.addEventListener("input",()=>{inputs[node].pot=Number(pot.value);document.getElementById("potValue"+node).textContent=pot.value;sendInputs(node);});
-}
-function setButton(b,active){
- const [node,original]=b.dataset.input.split(":").map(Number);
- const pin=node===2&&esp?(original===7?32:33):original;
- inputs[node].buttons[pin]=active;b.setAttribute("aria-pressed",String(!!active));sendInputs(node);
-}
-for(const b of document.querySelectorAll("[data-input]")){
- b.setAttribute("aria-pressed","false");
- b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setButton(b,1);});
- for(const event of ["pointerup","pointercancel","lostpointercapture","blur"])b.addEventListener(event,()=>setButton(b,0));
- b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setButton(b,1);}});
- b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setButton(b,0);}});
 }
 if(example.id==="lights-fade"){
- const led=document.querySelector('[data-led="1:13"]');
- led.dataset.led="1:5";led.title="PWM D5";
+ const led=document.querySelector('[data-led="1:13"]');led.dataset.led="1:5";led.title="PWM D5";
 }
 if(esp)document.querySelectorAll('[data-led^="2:"]').forEach((led,i)=>{const pin=[2,22,23][i];led.dataset.led="2:"+pin;led.title="GPIO "+pin;});
 document.querySelectorAll("[data-led]").forEach((led,i)=>{led.style.setProperty("--led",["#63e6b7","#ffbd68","#72aaff"][i%3]);});
-const distanceInput=document.getElementById("distance");
-document.getElementById("distanceCard").hidden=example.id!=="rover-distance";
-for(const b of document.querySelectorAll("[data-input]")){
- const [node,pin]=b.dataset.input.split(":");
- const actual=node==="2"&&esp?(pin==="7"?32:33):pin;
- b.textContent+=(node==="2"&&esp?" · GPIO ":" · D")+actual;
-}
-distanceInput.addEventListener("input",()=>{distance=Number(distanceInput.value);document.getElementById("distanceValue").textContent=distance+" cm";sendInputs(1);});
 const bridge=document.getElementById("serialBridgeToggle"),bridgeStatus=document.getElementById("bridgeStatus");
 bridge.addEventListener("change",()=>{bridgeStatus.textContent=bridge.checked?"Virtual serial bridge ready.":"Virtual serial bridge paused.";});
 window.addEventListener("message",event=>{
@@ -82,7 +134,7 @@ window.addEventListener("message",event=>{
   if(d.kind==="pwm")document.querySelectorAll('[data-led="'+d.node+':'+d.pin+'"]').forEach(led=>led.classList.toggle("active",d.value>0));
  }else if(d.type==="GSE_WORKBENCH_STATUS"){
   const s=document.getElementById("status"+d.node);s.textContent=d.text;s.className="boardStatus "+(d.level||"");s.title=d.text;
-  if(d.level==="ready"&&/running/i.test(d.text))sendInputs(Number(d.node));
+  if(d.level==="ready"&&/running/i.test(d.text))sendInputs(Number(d.node),true);
  }else if(d.type==="GSE_WORKBENCH_LOG"){
   const c=document.getElementById("console"+d.node);c.textContent=(c.textContent+d.text).slice(-12000);
  }else if(d.type==="GSE_SOFTSERIAL_TX"&&bridge.checked){
@@ -206,7 +258,55 @@ function armTransform(origin,base,angle){
 }
 // A flat world with projected scenery and a differential-drive vehicle.
 const scenery=[[-9,-8,"tree"],[8,-9,"tree"],[-10,4,"tree"],[10,6,"tree"],[-5,9,"tree"],[3,10,"tree"],[-6,-1,"block"],[6,1,"block"],[0,7,"block"]];
-let trailClock=0,hudClock=0;
+// World sensors use the same obstacle positions and coordinates as the scene.
+document.querySelector(".sensorHUD").hidden=!["car","rover"].includes(choice.value);
+document.getElementById("rightLightRow").hidden=example.id!=="rover-light";
+const legend=document.getElementById("fieldLegend");
+const field=example.id==="rover-soil"?"soil":["rover-temperature","rover-climate"].includes(example.id)?"temperature":null;
+legend.hidden=!field;
+if(field){
+ legend.classList.add(field);
+ document.getElementById("fieldLow").textContent=field==="soil"?"Dry":"Cool";
+ document.getElementById("fieldHigh").textContent=field==="soil"?"Wet":"Hot";
+}
+const beacon={x:7,z:9};
+function soilField(px,pz){return clamp(Math.round(512+440*Math.sin(.38*px+.22*pz)*Math.cos(.27*pz)),0,1023);}
+function temperatureField(px,pz){return clamp(Math.round(550+310*Math.sin(.24*px-.19*pz)+100*Math.cos(.31*pz)),0,1023);}
+function lightField(px,pz){const d2=(px-beacon.x)**2+(pz-beacon.z)**2;return Math.round(1023/(1+.09*d2));}
+function distanceRay(){
+ const dx=Math.sin(heading),dz=Math.cos(heading),ox=x+dx*1.06,oz=z+dz*1.06;
+ let range=16;
+ if(dx>1e-6)range=Math.min(range,(13.8-ox)/dx);
+ if(dx< -1e-6)range=Math.min(range,(-13.8-ox)/dx);
+ if(dz>1e-6)range=Math.min(range,(13.8-oz)/dz);
+ if(dz< -1e-6)range=Math.min(range,(-13.8-oz)/dz);
+ for(const [sx,sz,type] of [...scenery,[beacon.x,beacon.z,"beacon"]]){
+  const rx=ox-sx,rz=oz-sz,r=type==="tree" ? .7 : type==="beacon" ? .48 : .8;
+  const b=rx*dx+rz*dz,c=rx*rx+rz*rz-r*r,disc=b*b-c;
+  if(c<0)range=0;
+  else if(disc>=0){const t=-b-Math.sqrt(disc);if(t>=0)range=Math.min(range,t);}
+ }
+ range=clamp(range,0,16);
+ return {distance:Math.max(2,Math.round(range*25)),hit:{from:[ox,oz],to:[ox+dx*range,oz+dz*range]}};
+}
+function updateSensors(){
+ const moving=choice.value==="car"||choice.value==="rover";
+ const px=moving?x:0,pz=moving?z:0,h=moving?heading:0;
+ const fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);
+ const ray=moving?distanceRay():{distance:400,hit:null};
+ const lx=px+fx*.85-rx*.42,lz=pz+fz*.85-rz*.42;
+ const rpx=px+fx*.85+rx*.42,rpz=pz+fz*.85+rz*.42;
+ sensorState={...ray,light:lightField(lx,lz),rightLight:lightField(rpx,rpz),
+  soil:soilField(px,pz),temperature:temperatureField(px,pz),humidity:Math.round(55+28*Math.sin(.21*px+.17*pz))};
+ sendAll();
+ document.getElementById("sensorDistance").textContent=moving?sensorState.distance+" cm":"—";
+ document.getElementById("sensorLight").textContent=Math.round(sensorState.light/1023*100)+"%";
+ document.getElementById("sensorRightLight").textContent=Math.round(sensorState.rightLight/1023*100)+"%";
+ document.getElementById("sensorSoil").textContent=Math.round(sensorState.soil/1023*100)+"%";
+ document.getElementById("sensorTemperature").textContent=(sensorState.temperature/1023*60-10).toFixed(1)+" °C";
+ document.getElementById("sensorHumidity").textContent=sensorState.humidity+"%";
+}
+let trailClock=0,hudClock=0,sensorClock=1;
 function ground(){
   const corners=[[-15,0,-15],[15,0,-15],[15,0,15],[-15,0,15]].map(project);
   ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
@@ -267,7 +367,7 @@ function draw(time){
         const distance=(left+right)*.5*dt*2.5;
         const nx=clamp(x+Math.sin(heading)*distance,-13.8,13.8);
         const nz=clamp(z+Math.cos(heading)*distance,-13.8,13.8);
-        const blocked=scenery.some(([sx,sz])=>Math.hypot(nx-sx,nz-sz)<1.25);
+        const blocked=scenery.some(([sx,sz])=>Math.hypot(nx-sx,nz-sz)<1.25)||Math.hypot(nx-beacon.x,nz-beacon.z)<1.2;
         if(!blocked){x=nx;z=nz;}
         wheel+=distance*4;trailClock+=dt;
         if(trailClock>.15&&Math.abs(distance)>.0001){
@@ -275,6 +375,7 @@ function draw(time){
         }
       }
     }
+    sensorClock+=dt;if(sensorClock>=.15){sensorClock=0;updateSensors();}
     hudClock+=dt;
     if(hudClock>.2){
       hudClock=0;canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
@@ -286,7 +387,7 @@ function draw(time){
     if(sceneRenderer){
       if(time-renderedAt<33){requestAnimationFrame(draw);return;}
       renderedAt=time;
-      sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,yaw:cameraYaw,zoom});
+      sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,yaw:cameraYaw,zoom,sensor:sensorState,exampleId:example.id,beacon});
       requestAnimationFrame(draw);return;
     }
     viewX=arm||lights?0:follow.checked?x:0;
@@ -350,5 +451,7 @@ follow.closest("label").hidden=["arm","lights"].includes(choice.value);
 bindings=resolveBindings();
 requestAnimationFrame(draw);
 })();
+
+
 
 

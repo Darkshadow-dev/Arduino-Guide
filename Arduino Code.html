@@ -744,7 +744,7 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js?v=1.5.27"></script>
+<script src="js/workbench-templates.js?v=1.5.28"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -3791,7 +3791,7 @@ async function runSimulator(){
       multiURL.searchParams.set("board2",boardType(2));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
-      multiURL.searchParams.set("simVersion","1.5.27");
+      multiURL.searchParams.set("simVersion","1.5.28");
       window.location.href=multiURL.href;
       return;
     }
@@ -4719,7 +4719,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.27";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.28";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

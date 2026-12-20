@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Board Workbench</title>
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
-<link rel="stylesheet" href="css/workbench.css?v=1.5.27">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.28">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -16,10 +16,8 @@
   <section class="projectArea" aria-label="Project world">
     <div class="projectHeader">
       <div><small>PROJECT WORLD</small><h2>3D scene</h2></div>
-      <div class="examplePicker">
-        <label for="exampleChoice">Project example</label>
-        <select id="exampleChoice"></select>
-        <button type="button" id="loadExampleButton">Load</button>
+      <div class="examplePicker"><label for="exampleChoice">Project example</label>
+        <select id="exampleChoice"></select><button type="button" id="loadExampleButton">Load</button>
       </div>
     </div>
     <p id="exampleStatus" class="exampleStatus" role="status"></p>
@@ -27,8 +25,32 @@
       <option value="car">Car</option><option value="rover">Rover</option>
       <option value="arm">Arm</option><option value="lights">Lights</option>
     </select>
-    <div class="stage"><canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
+    <div class="stage">
+      <canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
       <div class="stageBadge"><span></span> Live scene</div>
+      <div class="sensorHUD" aria-label="Live sensor readings">
+        <small>SENSORS</small>
+        <div><span>Distance</span><output id="sensorDistance">—</output></div>
+        <div><span>Light</span><output id="sensorLight">—</output></div>
+        <div id="rightLightRow" hidden><span>Right light</span><output id="sensorRightLight">—</output></div>
+        <div><span>Soil</span><output id="sensorSoil">—</output></div>
+        <div><span>Temperature</span><output id="sensorTemperature">—</output></div>
+        <div><span>Humidity</span><output id="sensorHumidity">—</output></div>
+        <div id="fieldLegend" class="fieldLegend" hidden><span id="fieldLow"></span><i></i><span id="fieldHigh"></span></div>
+      </div>
+      <details class="controlsOverlay" id="controlsOverlay" open>
+        <summary><span>Controls</span><span class="overlayChevron" aria-hidden="true">▴</span></summary>
+        <div class="overlayBody">
+          <div class="overlayStick"><div id="joystickPad" tabindex="0" role="group" aria-label="Joystick. Use arrow keys or WASD."><span class="stick"></span></div><span>Arrow keys</span></div>
+          <div class="overlayButtons" aria-label="Three project buttons">
+            <button type="button" data-control="1" aria-label="Button 1, key 1">1</button>
+            <button type="button" data-control="2" aria-label="Button 2, key 2">2</button>
+            <button type="button" data-control="3" aria-label="Button 3, key 3">3</button>
+          </div>
+        </div>
+        <p id="controlHint" class="overlayHint"></p>
+        <p class="overlayDial">Dial <output id="dialValue">512</output></p>
+      </details>
     </div>
     <div class="stageFooter">
       <p id="worldPosition" class="worldPosition" aria-label="Project state"></p>
@@ -43,52 +65,27 @@
         <label><input id="followCamera" type="checkbox" checked> Follow camera</label>
       </div>
     </div>
-    <p class="sceneHint">Drag across the scene to orbit the camera. Use + and − to zoom.</p>
+    <p class="sceneHint">Drag the scene to orbit. Use arrow keys or WASD for the joystick and 1, 2, 3 for the buttons.</p>
   </section>
-  <section class="controlDeck" aria-labelledby="controlTitle">
-    <div class="deckHeader"><div><small>INPUTS &amp; OUTPUTS</small><h2 id="controlTitle">Control panel</h2></div>
-      <p>Controls feed the running sketches below the scene.</p></div>
-    <div class="controlGrid">
-      <article class="controlCard joystickCard">
-        <h3>Joystick</h3><p>Drag the stick or use arrow keys / WASD. Release to center.</p>
-        <div id="joystickPad" tabindex="0" role="group" aria-label="Joystick. Use arrow keys to move.">
-          <span class="stick"></span>
-        </div>
-        <p class="controlHint">Board A · A1 / A2</p>
-      </article>
-      <article class="controlCard boardCard" data-node="1">
-        <div class="boardHeading"><h3 id="boardOneTitle">Arduino Uno · A</h3><span id="status1" class="boardStatus">Loading</span></div>
-        <div class="boardDrawing" aria-hidden="true"><i class="usb"></i><i class="chip"></i><i class="pins"></i><span>BOARD A</span></div>
-        <label class="rangeLabel" for="pot1">Potentiometer <output id="potValue1">512</output></label>
-        <input id="pot1" type="range" min="0" max="1023" value="512">
-        <div class="buttonRow"><button type="button" data-input="1:7">Button 1</button><button type="button" data-input="1:8">Button 2</button></div>
-        <div class="ledRow"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
-        <details class="consolePanel"><summary>Board A console</summary><pre id="console1" aria-live="off"></pre></details>
-      </article>
-      <article class="controlCard boardCard" data-node="2">
-        <div class="boardHeading"><h3 id="boardTwoTitle">Board B</h3><span id="status2" class="boardStatus">Loading</span></div>
-        <div class="boardDrawing" aria-hidden="true"><i class="usb"></i><i class="chip"></i><i class="pins"></i><span>BOARD B</span></div>
-        <label class="rangeLabel" for="pot2">Potentiometer <output id="potValue2">512</output></label>
-        <input id="pot2" type="range" min="0" max="1023" value="512">
-        <div class="buttonRow"><button type="button" data-input="2:7">Button 1</button><button type="button" data-input="2:8">Button 2</button></div>
-        <div class="ledRow"><span>LEDs</span><i data-led="2:13" title="D13"></i><i data-led="2:12" title="D12"></i><i data-led="2:11" title="D11"></i></div>
-        <details class="consolePanel"><summary>Board B console</summary><pre id="console2" aria-live="off"></pre></details>
-      </article>
-    </div>
-    <article id="distanceCard" class="controlCard sensorCard" hidden>
-      <h3>Distance sensor</h3>
-      <label class="rangeLabel" for="distance">Obstacle distance <output id="distanceValue">40 cm</output></label>
-      <input id="distance" type="range" min="2" max="400" value="40">
-      <p>Move the slider closer to make the rover turn away.</p>
-    </article>
-    <details class="mapping"><summary>Connections and serial bridge</summary>
-      <p>Distance is available to board A through pulseIn. The joystick uses A1 and A2. Potentiometers use A0 and buttons use pins 7 and 8 on Uno boards. On ESP32, board B uses GPIO 34, 32 and 33 for these inputs.</p>
+  <section class="diagnostics" aria-label="Board diagnostics">
+    <details class="mapping"><summary>Boards and consoles</summary>
+      <div class="diagnosticGrid">
+        <article class="controlCard"><div class="boardHeading"><h3 id="boardOneTitle">Arduino Uno · A</h3><span id="status1" class="boardStatus">Loading</span></div>
+          <div class="ledRow"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
+          <details class="consolePanel"><summary>Console A</summary><pre id="console1"></pre></details></article>
+        <article class="controlCard"><div class="boardHeading"><h3 id="boardTwoTitle">Board B</h3><span id="status2" class="boardStatus">Loading</span></div>
+          <div class="ledRow"><span>LEDs</span><i data-led="2:13" title="D13"></i><i data-led="2:12" title="D12"></i><i data-led="2:11" title="D11"></i></div>
+          <details class="consolePanel"><summary>Console B</summary><pre id="console2"></pre></details></article>
+      </div>
+    </details>
+    <details class="mapping"><summary>Sensor connections</summary>
+      <p>The joystick feeds board A A1 and A2. The dial feeds A0. Buttons 1, 2 and 3 feed D7, D8 and D12 on Uno boards, or GPIO 32, 33 and 27 on the ESP32.</p>
+      <p>Distance uses pulseIn. Light, soil and temperature use A3, A4 and A5 on the Uno. DHT temperature and humidity readings also follow the rover position. The ESP32 analog equivalents are GPIO 35, 36 and 39. In the light-following project A3 and A4 are the left and right light sensors.</p>
       <p id="bridgeStatus" role="status">Virtual serial bridge ready.</p>
       <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
     </details>
-    <details class="mapping"><summary>How the scene works</summary>
-      <p>The scene follows motor PWM and servo outputs from the two running sketches. The world is a visual simulation with simple movement and obstacle boundaries. It does not model electrical wiring or real motor physics.</p>
-      <p>For physical hardware, cross the serial TX and RX connections, share ground, and use a suitable motor driver and power supply. ESP32 arm projects require ESP32Servo.</p>
+    <details class="mapping"><summary>About the simulation</summary>
+      <p>Sensor readings come from the virtual world. Distance measures the nearest obstacle ahead, light comes from the beacon, and soil and temperature vary by location. Movement and joint angles follow the sketches. The simulation does not model electrical wiring or real motor physics.</p>
     </details>
   </section>
   <div class="runtimeFrames" aria-hidden="true">
@@ -96,8 +93,8 @@
     <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
   </div>
 </main>
-<script src="js/workbench-templates.js?v=1.5.27"></script>
-<script src="js/workbench-scene.js?v=1.5.27"></script>
-<script src="js/workbench-projects.js?v=1.5.27"></script>
+<script src="js/workbench-templates.js?v=1.5.28"></script>
+<script src="js/workbench-scene.js?v=1.5.28"></script>
+<script src="js/workbench-projects.js?v=1.5.28"></script>
 </body>
 </html>
