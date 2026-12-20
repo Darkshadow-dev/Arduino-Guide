@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Board Workbench</title>
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
-<link rel="stylesheet" href="css/workbench.css?v=1.5.28">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.29">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -23,13 +23,15 @@
     <p id="exampleStatus" class="exampleStatus" role="status"></p>
     <select id="modelChoice" hidden aria-hidden="true">
       <option value="car">Car</option><option value="rover">Rover</option>
-      <option value="arm">Arm</option><option value="lights">Lights</option>
+      <option value="arm">Arm</option><option value="lights">Lights</option><option value="train">Train</option>
     </select>
     <div class="stage">
       <canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
-      <div class="stageBadge"><span></span> Live scene</div>
+      <div class="stageBadge"><span></span> <output id="worldClock">Day · 12:00</output></div>
+      <div id="gameStatus" class="gameStatus" aria-label="Game status" hidden></div>
       <div class="sensorHUD" aria-label="Live sensor readings">
         <small>SENSORS</small>
+        <div id="cargoReadout" hidden><span>Grip range</span><output id="cargoRange">—</output></div>
         <div><span>Distance</span><output id="sensorDistance">—</output></div>
         <div><span>Light</span><output id="sensorLight">—</output></div>
         <div id="rightLightRow" hidden><span>Right light</span><output id="sensorRightLight">—</output></div>
@@ -62,10 +64,11 @@
         </div>
         <button id="pauseStage" type="button">Pause world</button>
         <button id="resetStage" type="button">Reset position</button>
-        <label><input id="followCamera" type="checkbox" checked> Follow camera</label>
+        <label for="cameraMode">Camera</label>
+        <select id="cameraMode"><option value="follow">Follow</option><option value="free">Free</option></select>
       </div>
     </div>
-    <p class="sceneHint">Drag the scene to orbit. Use arrow keys or WASD for the joystick and 1, 2, 3 for the buttons.</p>
+    <p class="sceneHint">Drag to look around. In free camera use I J K L to move and U / O to rise or descend. Arrow keys or WASD move the joystick. 1, 2, 3 press the buttons.</p>
   </section>
   <section class="diagnostics" aria-label="Board diagnostics">
     <details class="mapping"><summary>Boards and consoles</summary>
@@ -85,7 +88,8 @@
       <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
     </details>
     <details class="mapping"><summary>About the simulation</summary>
-      <p>Sensor readings come from the virtual world. Distance measures the nearest obstacle ahead, light comes from the beacon, and soil and temperature vary by location. Movement and joint angles follow the sketches. The simulation does not model electrical wiring or real motor physics.</p>
+      <p>Sensor readings come from the shared bounded world. Distance measures obstacles ahead, light comes from the beacon, and soil and temperature vary by location. Driving includes traction, braking and air resistance. The day and night cycle lasts three minutes.</p>
+      <p>In Cargo handling, move the arm toward a box, hold 1 to open or 2 to close the gripper, and hold 3 while moving the joystick to adjust the elbow and wrist. Place boxes in the marked zone.</p>
     </details>
   </section>
   <div class="runtimeFrames" aria-hidden="true">
@@ -93,8 +97,10 @@
     <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
   </div>
 </main>
-<script src="js/workbench-templates.js?v=1.5.28"></script>
-<script src="js/workbench-scene.js?v=1.5.28"></script>
-<script src="js/workbench-projects.js?v=1.5.28"></script>
+<script src="js/workbench-world.js?v=1.5.29"></script>
+<script src="js/workbench-game.js?v=1.5.29"></script>
+<script src="js/workbench-templates.js?v=1.5.29"></script>
+<script src="js/workbench-scene.js?v=1.5.29"></script>
+<script src="js/workbench-projects.js?v=1.5.29"></script>
 </body>
 </html>

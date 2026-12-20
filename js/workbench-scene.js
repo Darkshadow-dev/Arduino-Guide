@@ -81,15 +81,51 @@ function sphere(radius,rows=8,cols=12){
  }
  return {positions,normals,indices};
 }
+// Terrain and track meshes share the exact height function used by physics.
+function terrainMesh(world){
+ const positions=[],normals=[],indices=[],n=96;
+ for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+  const x=-world.edge+i,z=-world.edge+j;
+  positions.push(x,world.height(x,z),z);normals.push(...world.normal(x,z));
+  if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
+ }
+ return {positions,normals,indices};
+}
+function ribbon(world,path,offset,width,lift,dashed=false){
+ const positions=[],normals=[],indices=[];
+ for(let i=0;i<=path.length;i++){
+  const p=path[i%path.length],rx=Math.cos(p.heading),rz=-Math.sin(p.heading);
+  for(const d of [offset-width/2,offset+width/2]){
+   const x=p.x+rx*d,z=p.z+rz*d;
+   positions.push(x,world.height(x,z)+lift,z);normals.push(...world.normal(x,z));
+  }
+  if(i<path.length&&(!dashed||i%4<2)){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+ }
+ return {positions,normals,indices};
+}
+function sleepers(world){
+ const positions=[],normals=[],indices=[];
+ for(let i=0;i<world.rail.length;i++){
+  const p=world.rail[i],rx=Math.cos(p.heading),rz=-Math.sin(p.heading),fx=Math.sin(p.heading),fz=Math.cos(p.heading);
+  const base=positions.length/3;
+  for(const [a,b] of [[-1.15,-.13],[1.15,-.13],[-1.15,.13],[1.15,.13]]){
+   const x=p.x+rx*a+fx*b,z=p.z+rz*a+fz*b;
+   positions.push(x,world.height(x,z)+.16,z);normals.push(...world.normal(x,z));
+  }
+  indices.push(base,base+1,base+2,base+1,base+3,base+2);
+ }
+ return {positions,normals,indices};
+}
 const vertex="attribute vec3 aPos; attribute vec3 aNormal; uniform mat4 uModel,uVP,uLight; varying vec3 vWorld,vNormal; varying vec4 vShadow; void main(){vec4 p=uModel*vec4(aPos,1.0);vWorld=p.xyz;vNormal=mat3(uModel)*aNormal;vShadow=uLight*p;gl_Position=uVP*p;}";
-const fragment="precision highp float; varying vec3 vWorld,vNormal; varying vec4 vShadow; uniform vec3 uColor,uEye,uLightDir; uniform float uRough,uMetal,uEmit,uGrid,uField; uniform sampler2D uShadow; uniform float uShadowOn;"+
+const fragment="precision highp float; varying vec3 vWorld,vNormal; varying vec4 vShadow; uniform vec3 uColor,uEye,uLightDir; uniform float uRough,uMetal,uEmit,uGrid,uField,uDay,uLampOn; uniform vec3 uLampPos,uLampDir; uniform sampler2D uShadow; uniform float uShadowOn;"+
 "float depth(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}"+
 "float shadow(vec3 n){vec3 p=vShadow.xyz/vShadow.w*0.5+0.5;if(uShadowOn<0.5||p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0)return 1.0;float s=0.0;float bias=max(0.0018*(1.0-dot(n,uLightDir)),0.0006);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float d=depth(texture2D(uShadow,p.xy+vec2(float(x),float(y))/1024.0));s+=p.z-bias<=d?1.0:0.0;}return mix(0.32,1.0,s/9.0);}"+
 "void main(){vec3 n=normalize(vNormal),v=normalize(uEye-vWorld),l=normalize(uLightDir),h=normalize(v+l);vec3 col=uColor;"+
+"if(uGrid>1.5){float n=0.5+0.20*sin(vWorld.x*0.42)*cos(vWorld.z*0.39)+0.12*sin(vWorld.x*1.7+vWorld.z*1.3);float high=smoothstep(0.15,0.95,vWorld.y);col=mix(vec3(0.035,0.115,0.055),vec3(0.14,0.25,0.095),clamp(n+high*0.18,0.0,1.0));}"+
 "if(uGrid>0.5&&uField>0.5){float value=0.0;if(uField<1.5){value=clamp((512.0+440.0*sin(0.38*vWorld.x+0.22*vWorld.z)*cos(0.27*vWorld.z))/1023.0,0.0,1.0);col=mix(vec3(0.31,0.16,0.055),vec3(0.035,0.19,0.23),value);}else{value=clamp((550.0+310.0*sin(0.24*vWorld.x-0.19*vWorld.z)+100.0*cos(0.31*vWorld.z))/1023.0,0.0,1.0);col=mix(vec3(0.05,0.20,0.39),vec3(0.68,0.13,0.055),value);}}"+
-"if(uGrid>0.5){vec2 g=abs(fract(vWorld.xz*0.5+0.5)-0.5);float line=1.0-smoothstep(0.012,0.027,min(g.x,g.y));vec2 fine=abs(fract(vWorld.xz*2.0+0.5)-0.5);float f=1.0-smoothstep(0.015,0.045,min(fine.x,fine.y));col=mix(col,col*1.38,(line*0.55+f*0.07)*(1.0-smoothstep(12.0,38.0,length(uEye-vWorld))));}"+
-"float ndl=max(dot(n,l),0.0),sh=shadow(n);float hemi=0.20+0.20*(n.y*0.5+0.5);float spec=pow(max(dot(n,h),0.0),mix(100.0,8.0,uRough));vec3 f0=mix(vec3(0.06),col,uMetal);"+
-"float fres=pow(1.0-max(dot(n,v),0.0),5.0);vec3 sky=mix(vec3(0.09,0.15,0.17),vec3(0.47,0.67,0.78),clamp(n.y*0.5+0.5,0.0,1.0));vec3 c=col*(hemi+ndl*sh*1.05)*(1.0-uMetal*0.35)+f0*spec*sh*(1.5-uRough)+sky*(f0+vec3(fres*0.22))*(1.0-uRough)*0.65+col*uEmit; c+=col*vec3(0.08,0.12,0.16)*max(dot(n,normalize(vec3(-0.7,0.3,-0.5))),0.0); c=c/(c+vec3(0.75));c=pow(c,vec3(1.0/2.2));gl_FragColor=vec4(c,1.0);}";
+"if(uGrid>0.5&&uGrid<1.5){vec2 g=abs(fract(vWorld.xz*0.5+0.5)-0.5);float line=1.0-smoothstep(0.012,0.027,min(g.x,g.y));vec2 fine=abs(fract(vWorld.xz*2.0+0.5)-0.5);float f=1.0-smoothstep(0.015,0.045,min(fine.x,fine.y));col=mix(col,col*1.38,(line*0.55+f*0.07)*(1.0-smoothstep(12.0,38.0,length(uEye-vWorld))));}"+
+"float ndl=max(dot(n,l),0.0),sh=shadow(n);float hemi=(0.085+0.25*uDay)*(0.7+0.3*(n.y*0.5+0.5));float spec=pow(max(dot(n,h),0.0),mix(100.0,8.0,uRough));vec3 f0=mix(vec3(0.06),col,uMetal);"+
+"float fres=pow(1.0-max(dot(n,v),0.0),5.0);vec3 sky=mix(vec3(0.09,0.15,0.17),vec3(0.47,0.67,0.78),clamp(n.y*0.5+0.5,0.0,1.0));vec3 c=col*(hemi+ndl*sh*1.05*uDay)*(1.0-uMetal*0.35)+f0*spec*sh*(1.5-uRough)*uDay+sky*(f0+vec3(fres*0.22))*(1.0-uRough)*0.65+col*uEmit; vec3 toLamp=uLampPos-vWorld;float ld=length(toLamp);vec3 ll=normalize(toLamp);float cone=smoothstep(0.77,0.96,dot(-ll,uLampDir));c+=col*vec3(1.0,0.85,0.58)*max(dot(n,ll),0.0)*cone*uLampOn*3.5/(1.0+ld*ld*0.13);c+=col*vec3(0.08,0.12,0.16)*max(dot(n,normalize(vec3(-0.7,0.3,-0.5))),0.0); c=c/(c+vec3(0.75));c=pow(c,vec3(1.0/2.2));gl_FragColor=vec4(c,1.0);}";
 const shadowVertex="attribute vec3 aPos; uniform mat4 uModel,uLight; void main(){gl_Position=uLight*uModel*vec4(aPos,1.0);}";
 const shadowFragment="precision highp float; vec4 pack(float d){vec4 c=fract(d*vec4(1.0,255.0,65025.0,16581375.0));c-=c.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);return c;} void main(){gl_FragColor=pack(gl_FragCoord.z);}";
 function create(canvas){
@@ -177,14 +213,17 @@ function create(canvas){
   }
  }
  function vehicle(s){
-  const base=chain(move(s.x,0,s.z),rotY(s.heading));
+  const w=window.WorkbenchWorld,h=w.height(s.x,s.z),fx=Math.sin(s.heading),fz=Math.cos(s.heading);
+  const slopeF=(w.height(s.x+fx*.7,s.z+fz*.7)-w.height(s.x-fx*.7,s.z-fz*.7))/1.4;
+  const slopeR=(w.height(s.x+fz*.7,s.z-fx*.7)-w.height(s.x-fz*.7,s.z+fx*.7))/1.4;
+  const base=chain(move(s.x,h+.02,s.z),rotY(s.heading),rotX(-Math.atan(slopeF)),rotZ(Math.atan(slopeR)));
   box(base,[0,.43,0],[1.43,.22,2.07],dark,.09,.76,.3);
   box(base,[0,.64,0],[1.44,.29,2.02],teal,.12,.32,.4);
   box(base,[0,.79,.72],[1.28,.15,.48],light,.07,.34,.32);
   cabin(base);
   box(base,[0,.66,1.02],[.78,.16,.045],dark,.02,.6,.3);
   for(const side of [-1,1]){
-   box(base,[side*.51,.78,1.015],[.32,.17,.09],"#ffe3a5",.045,.22,.15,1.3);
+   box(base,[side*.51,.78,1.015],[.32,.17,.09],"#ffe3a5",.045,.22,.15,s.lights?2.5:.1);
    box(base,[side*.51,.73,-1.02],[.3,.14,.07],"#d35445",.035,.3,.2,.7);
    box(base,[side*.735,.65,0],[.065,.08,1.5],gold,.025,.35,.4);
    box(base,[side*.735,.79,-.27],[.055,.045,.25],metal,.02,.35,.55);
@@ -203,7 +242,7 @@ function create(canvas){
   add(mesh("ring"+radius,()=>ring(radius-.045,.018)),move(0,.005,0),"#56b8ac",.3,.35,.65);
  }
  function arm(s){
-  platform(2.05);
+  if(!s.worldMode)platform(2.05);
   box(I,[0,.12,0],[1.65,.24,1.65],"#435f6d",.1,.5,.4);
   cyl(I,[0,.3,0],.57,.18,dark);
   const base=rotY((s.joints[0]-90)*Math.PI/90);
@@ -219,8 +258,9 @@ function create(canvas){
    box(joint,[0,.85,.17],[.12,1.15,.04],dark,.02,.55,.3);
    joint=chain(joint,move(0,1.7,0),rotZ(i===0?(s.joints[2]-90)*Math.PI/180:0));
   }
+  if(s.exampleId==="arm-cargo")joint=mul(joint,rotY((s.joints[4]-90)*Math.PI/180));
   box(joint,[0,.2,0],[.4,.4,.35],metal,.08,.4,.5);
-  const gap=.12+s.joints[3]/180*.3;
+  const gap=.12+(s.exampleId==="arm-cargo"?180-s.joints[3]:s.joints[3])/180*.3;
   for(const side of [-1,1]){
    box(joint,[side*gap,.51,0],[.12,.52,.2],gold,.045,.4,.4);
    box(joint,[side*gap,.76,0],[.13,.12,.19],dark,.035);
@@ -254,52 +294,92 @@ function create(canvas){
   }
   ball(I,[b[0],.24,b[1]],.07,"#65e4d4");
  }
- function environment(s){
-  const moving=s.model==="car"||s.model==="rover";
-  box(I,[0,-.23,0],[100,.4,100],moving?"#365d49":"#364e5c",.1,.94,0,0,1);
-  if(!moving)return;
-  const field=s.exampleId==="rover-soil"?"soil":["rover-temperature","rover-climate"].includes(s.exampleId)?"temperature":null;
-  if(!field){
-  // A test track with painted edges and dashed center markings.
-  box(I,[0,-.003,0],[4.6,.025,29.5],"#39434a",.01,.94);
-  box(I,[0,-.002,0],[28,.026,4.6],"#39434a",.01,.94);
-  for(const side of [-1,1]){
-   for(const z of [-9.3,9.3])box(I,[side*2.15,.015,z],[.065,.012,9.7],"#b6b9a3",.005,.9);
-   for(const x of [-8.1,8.1])box(I,[x,.016,side*2.15],[11.4,.012,.065],"#b6b9a3",.005,.9);
-  }
-  for(let i=-14;i<=14;i+=2){
-   if(Math.abs(i)<3)continue;
-   box(I,[0,.018,i],[.075,.012,.85],"#dfbd73",.005,.9);
-   box(I,[i,.018,0],[.85,.012,.075],"#dfbd73",.005,.9);
-  }
-  }
-  beaconModel(s.beacon);
-  for(const [x,z,tree] of scenery){
-   if(tree){
-    cyl(I,[x,.43,z],.14,.86,"#74543b",I,.9,0,0,10);
-    ball(I,[x,1.25,z],.72,"#397b52");
-    ball(I,[x-.4,1.45,z+.15],.46,"#4a8959");
-    ball(I,[x+.36,1.53,z-.13],.5,"#528e5d");
-    ball(I,[x,1.85,z],.43,"#619c67");
+ function train(s){
+  const w=window.WorkbenchWorld;
+  for(let i=0;i<3;i++){
+   const p=w.railAt(s.railDistance-i*4.25),y=w.height(p.x,p.z)+.22;
+   const base=chain(move(p.x,y,p.z),rotY(p.heading));
+   box(base,[0,.48,0],[1.5,.24,3.75],dark,.07,.7,.4);
+   box(base,[0,.95,0],[1.35,.72,3.4],i?gold:teal,.1,.4,.3);
+   if(!i){
+    box(base,[0,1.48,-.7],[1.3,.55,1.35],light,.08,.4,.3);
+    box(base,[0,1.58,-.03],[1.05,.3,.04],"#244a5b",.015,.2,.4);
+    cyl(base,[0,1.45,.85],.16,.5,dark);
+    box(base,[0,1.06,1.72],[.6,.18,.12],"#ffe3a5",.04,.25,.15,s.lights?3:.1);
    }else{
-    box(I,[x,.28,z],[1.1,.55,1.1],"#a57a49",.07,.85);
-    box(I,[x,.56,z],[1,.05,1],gold,.025,.7);
+    for(const side of [-1,1])box(base,[side*.67,1.02,0],[.05,.23,2.8],dark,.02);
+   }
+   for(const side of [-1,1])for(const z of [-1.2,1.2]){
+    const axle=chain(base,move(side*.69,.33,z),rotZ(Math.PI/2));
+    cyl(axle,[0,0,0],.29,.15,dark);
+    cyl(axle,[0,0,0],.14,.17,metal,I,.35,.6);
    }
   }
+ }
+ function cargoWorld(s){
+  const w=window.WorkbenchWorld,d=w.drop,h=w.height(d.x,d.z);
+  cyl(I,[d.x,h+.035,d.z],d.radius,.035,"#409c7e",I,.7,0,.3,48);
+  add(mesh("drop-ring",()=>ring(d.radius,.035)),move(d.x,h+.07,d.z),"#7bf5c8",.35,.25,1);
+  for(const boxItem of s.cargo){
+   const base=chain(move(boxItem.x,boxItem.y,boxItem.z),rotY(boxItem.yaw||0));
+   box(base,[0,0,0],[.61,.61,.61],boxItem.delivered?"#4aa981":"#b47b44",.045,.82);
+   box(base,[0,.307,0],[.12,.018,.61],"#e5b66b",.008,.85);
+   box(base,[0,0,.308],[.12,.61,.018],"#e5b66b",.008,.85);
+  }
+ }
+ function environment(s){
+  if(!s.worldMode){
+   box(I,[0,-.23,0],[100,.4,100],"#364e5c",.1,.94,0,0,1);return;
+  }
+  const w=window.WorkbenchWorld;
+  box(I,[0,-2.1,0],[180,.4,180],"#304b45",.1,.95);
+  add(mesh("world-terrain",()=>terrainMesh(w)),I,"#365d49",.95,0,0,2);
+  add(mesh("road",()=>ribbon(w,w.road,0,5.4,.045)),I,"#39434a",.94);
+  for(const side of [-1,1])add(mesh("road-edge"+side,()=>ribbon(w,w.road,side*2.52,.08,.06)),I,"#c2c5ae",.9);
+  add(mesh("road-dash",()=>ribbon(w,w.road,0,.08,.065,true)),I,"#dfbd73",.9);
+  add(mesh("rail-bed",()=>ribbon(w,w.rail,0,2.65,.085)),I,"#70675b",.96);
+  add(mesh("sleepers",()=>sleepers(w)),I,"#534536",.94);
+  for(const side of [-1,1])add(mesh("rail"+side,()=>ribbon(w,w.rail,side*.78,.12,.21)),I,metal,.3,.7);
+  beaconModel(w.beacon);
+  const cx=s.cameraFocus[0],cz=s.cameraFocus[1];
+  for(const o of w.obstacles){
+   if(Math.hypot(o.x-cx,o.z-cz)>29)continue;
+   const y=w.height(o.x,o.z),k=o.scale||1;
+   if(o.type==="tree"){
+    cyl(I,[o.x,y+.5*k,o.z],.15*k,1*k,"#74543b",I,.9,0,0,10);
+    ball(I,[o.x,y+1.4*k,o.z],.75*k,"#397b52");
+    ball(I,[o.x+.3*k,y+1.75*k,o.z-.1*k],.47*k,"#619c67");
+   }else{
+    box(I,[o.x,y+.32,o.z],[1.15,.64,1.15],"#a57a49",.07,.85);
+    box(I,[o.x,y+.65,o.z],[1.05,.05,1.05],gold,.025,.7);
+   }
+  }
+  if(s.exampleId==="car-game")for(let i=0;i<w.checkpoints.length;i++){
+   const p=w.checkpoints[i];
+   if(Math.hypot(p.x-cx,p.z-cz)>35)continue;
+   const y=w.height(p.x,p.z),base=chain(move(p.x,y,p.z),rotY(p.heading));
+   for(const side of [-1,1]){
+    cyl(base,[side*3,.75,0],.11,1.5,i===s.nextCheckpoint?"#5ff0ba":"#eab361",I,.4,.2,1);
+    cyl(base,[side*3,1.5,0],.18,.16,i===s.nextCheckpoint?"#5ff0ba":"#eab361",I,.3,.1,2);
+   }
+  }
+  if(s.exampleId==="arm-cargo")cargoWorld(s);
  }
  function render(s){
   const w=canvas.width,h=canvas.height;if(!w||!h||gl.isContextLost())return false;
   items=[];environment(s);
-  if(s.model==="arm")arm(s);else if(s.model==="lights")lights(s);else vehicle(s);
+  if(s.model==="arm")arm(s);else if(s.model==="lights")lights(s);else if(s.model==="train")train(s);else vehicle(s);
   if(s.exampleId==="rover-distance")sensorRay(s.sensor.hit);
-  const moving=s.model==="car"||s.model==="rover";
-  const target=moving&&s.follow?[s.x,.52,s.z]:[0,s.model==="arm"?1.9:.5,0];
+  const moving=["car","rover","train"].includes(s.model);
+  const target=moving&&s.follow?[s.x,window.WorkbenchWorld.height(s.x,s.z)+.52,s.z]:[0,s.model==="arm"?1.9:.5,0];
   const distance=(moving&&s.follow?4.8:s.model==="arm"?6.2:s.model==="lights"?5.7:34)/s.zoom;
   const eye=[target[0]+Math.sin(s.yaw)*distance,target[1]+distance*(moving ? .40 : .55),target[2]+Math.cos(s.yaw)*distance];
-  const vp=mul(perspective(Math.PI/4,w/h,.1,180),look(eye,target));
-  const ld=norm([.55,1,.42]),le=[target[0]+ld[0]*24,ld[1]*24,target[2]+ld[2]*24];
+  const vp=mul(perspective(Math.PI/4,w/h,.1,220),s.camera?look(s.camera.eye,s.camera.target):look(eye,target));
+  const actualEye=s.camera?s.camera.eye:eye;
+  const ld=norm(s.sunDir||[.55,1,.42]),focus=s.camera?s.camera.target:target;
+  const le=[focus[0]+ld[0]*24,ld[1]*24,focus[2]+ld[2]*24];
   const extent=moving?10:8;
-  const light=mul(ortho(-extent,extent,-extent,extent,1,65),look(le,[target[0],0,target[2]]));
+  const light=mul(ortho(-extent,extent,-extent,extent,1,65),look(le,[focus[0],0,focus[2]]));
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   function bind(p,m,normals){
    const pos=gl.getAttribLocation(p,"aPos");gl.bindBuffer(gl.ARRAY_BUFFER,m.pos);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);
@@ -314,14 +394,18 @@ function create(canvas){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(main);
   gl.uniformMatrix4fv(loc(main,"uVP"),false,vp);gl.uniformMatrix4fv(loc(main,"uLight"),false,light);
-  gl.uniform3fv(loc(main,"uEye"),eye);gl.uniform3fv(loc(main,"uLightDir"),ld);
+  gl.uniform3fv(loc(main,"uEye"),actualEye);
+  gl.uniform1f(loc(main,"uDay"),s.daylight??1);
+  gl.uniform1f(loc(main,"uLampOn"),s.lights&&moving?1:0);
+  gl.uniform3fv(loc(main,"uLampPos"),[s.x+Math.sin(s.heading)*1.05,window.WorkbenchWorld.height(s.x,s.z)+.75,s.z+Math.cos(s.heading)*1.05]);
+  gl.uniform3fv(loc(main,"uLampDir"),[Math.sin(s.heading),-.12,Math.cos(s.heading)]);gl.uniform3fv(loc(main,"uLightDir"),ld);
   gl.uniform1f(loc(main,"uShadowOn"),shadowOK?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(loc(main,"uShadow"),0);
   for(const o of items){
    gl.uniformMatrix4fv(loc(main,"uModel"),false,o.matrix);gl.uniform3fv(loc(main,"uColor"),color(o.col));
    gl.uniform1f(loc(main,"uRough"),o.rough);gl.uniform1f(loc(main,"uMetal"),o.metal);
    gl.uniform1f(loc(main,"uEmit"),o.emit);gl.uniform1f(loc(main,"uGrid"),o.grid);
    const field=s.exampleId==="rover-soil"?1:["rover-temperature","rover-climate"].includes(s.exampleId)?2:0;
-   gl.uniform1f(loc(main,"uField"),o.grid?field:0);
+   gl.uniform1f(loc(main,"uField"),o.grid===2?field:0);
    bind(main,o.m,true);gl.drawElements(gl.TRIANGLES,o.m.count,gl.UNSIGNED_SHORT,0);
   }
   return true;

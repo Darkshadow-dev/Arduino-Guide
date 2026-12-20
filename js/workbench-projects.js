@@ -8,6 +8,9 @@ const outputs={1:{},2:{}};
 const example=WorkbenchTemplates.get(params.get("example")||params.get("model"),esp);
 const choice=document.getElementById("modelChoice");choice.value=example.model;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const world=window.WorkbenchWorld,game=new window.WorkbenchGame(example.id,choice.value);
+const cargoMode=example.id==="arm-cargo",moving=["car","rover","train"].includes(choice.value),worldMode=moving||cargoMode;
+let cargoAngles=[90,90,90,40,90];
 const buttons=[0,0,0],sources=[new Set(),new Set(),new Set()];
 const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade"]);
 let dial=["car-cruise","rover-speed"].includes(example.id)?0:512;
@@ -25,6 +28,11 @@ function sendInputs(node,force=false){
   const neutral=dialOnly.has(example.id)||(example.id==="car-speed"&&buttons[2]);
   analog.A1=a(neutral?512:512+joyX/25*511);
   analog.A2=a(neutral?512:512+joyY/25*511);
+  if(cargoMode){
+   analog.A1=a(cargoAngles[0]/180*1023);analog.A2=a(cargoAngles[1]/180*1023);
+   analog.A3=a(cargoAngles[2]/180*1023);analog.A4=a(cargoAngles[4]/180*1023);
+   analog.A5=a(game.cargoRange(joints)/4*1023);
+  }
  }
  const pins=node===2&&esp?[32,33,27]:[7,8,12];
  const digital=Object.fromEntries(pins.map((pin,i)=>[pin,buttons[i]]));
@@ -102,7 +110,10 @@ const projectHints={
  "car-buttons":"Hold 1 to drive forward or 2 to reverse.",
  "arm-buttons":"Hold 1 to raise the shoulder or 2 to lower it.",
  "arm-gripper":"Hold 1 or 2 to move the gripper.",
- "lights-buttons":"Buttons 1, 2 and 3 control the three lights."
+ "lights-buttons":"Buttons 1, 2 and 3 control the three lights.",
+ "car-game":"1 boosts, 2 brakes and drifts, 3 toggles headlights. Follow the green gates.",
+ "train-rail":"Use the stick to drive. 1 boosts, 2 brakes and 3 toggles the train lights.",
+ "arm-cargo":"Move the stick to turn the base and shoulder. Hold 3 to move the elbow and wrist. 1 opens, 2 closes."
 };
 hint.textContent=projectHints[example.id]||(example.id==="car-speed"?"Hold 3 and move the stick up or down to set the dial."
  :dialOnly.has(example.id)?"Move the stick up or down to set the dial. Button 3 resets it."
@@ -116,7 +127,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.28"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.29"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -173,52 +184,90 @@ document.getElementById("loadExampleButton").addEventListener("click",async e=>{
 const configs={
  car:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],
  rover:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],
- arm:[["servo",1,9],["servo",2,esp?18:10],["servo",2,esp?19:11],["servo",2,esp?21:12]],
+ train:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],
+ arm:[["servo",1,9],["servo",2,esp?18:10],["servo",2,esp?19:11],["servo",2,esp?21:12],...(cargoMode?[["servo",2,esp?22:13]]:[])],
  lights:[["pwm",1,example.id==="lights-fade"?5:13],["pwm",2,esp?22:12],["pwm",2,esp?23:11]]
 };
 let bindings=[];
 function resolveBindings(){return configs[choice.value];}
 function readBinding([kind,node,pin,dir]){
  const v=outputs[node];
- if(kind==="servo")return v[kind+":"+pin]??90;
+ if(kind==="servo")return v[kind+":"+pin]??(cargoMode&&node===2&&pin===(esp?21:12)?40:90);
  const speed=v[kind+":"+pin]??0;
  return dir!==undefined&&(v["pwm:"+dir]??0)>0?-speed:speed;
 }
-let renderedAt=0;
-let paused=false,last=0,x=0,z=-5,heading=0,wheel=0,joints=[90,90,90,90],trail=[];
-const follow=document.getElementById("followCamera");
+let renderedAt=0,paused=false,last=0,cycle=45;
+let x=game.x,z=game.z,heading=game.heading,wheel=0;
+let joints=[90,90,90,cargoMode?40:90,90],trail=[];
+const mode=document.getElementById("cameraMode");
+const follow={get checked(){return mode.value==="follow";},closest(){return {hidden:false};}};
+let cameraYaw=.72,zoom=1,freeCamera=null;
+const freeKeys=new Set();
+function focusPoint(){
+ return moving?[x,world.height(x,z)+.65,z]:[0,choice.value==="arm"?1.9:.5,0];
+}
+function initFree(){
+ const t=focusPoint(),yaw=moving?heading+Math.PI+(cameraYaw-.72):cameraYaw;
+ const d=(moving?4.8:6.2)/zoom,pitch=moving ? .40 : .55;
+ freeCamera={x:t[0]+Math.sin(yaw)*d,y:t[1]+d*pitch,z:t[2]+Math.cos(yaw)*d,yaw:yaw+Math.PI,pitch:-Math.atan(pitch)};
+}
+mode.addEventListener("change",()=>{if(!follow.checked)initFree();freeKeys.clear();});
+function freeView(){
+ if(!freeCamera)initFree();
+ const c=freeCamera,cp=Math.cos(c.pitch);
+ return {eye:[c.x,c.y,c.z],target:[c.x+Math.sin(c.yaw)*cp,c.y+Math.sin(c.pitch),c.z+Math.cos(c.yaw)*cp]};
+}
+function moveFree(dt){
+ if(follow.checked||!freeCamera)return;
+ const c=freeCamera,s=(freeKeys.has("shift")?28:12)*dt;
+ const f=Number(freeKeys.has("i"))-Number(freeKeys.has("k")),r=Number(freeKeys.has("l"))-Number(freeKeys.has("j"));
+ c.x=clamp(c.x+(Math.sin(c.yaw)*f+Math.cos(c.yaw)*r)*s,-52,52);
+ c.z=clamp(c.z+(Math.cos(c.yaw)*f-Math.sin(c.yaw)*r)*s,-52,52);
+ c.y=clamp(c.y+(Number(freeKeys.has("u"))-Number(freeKeys.has("o")))*s,world.height(c.x,c.z)+.7,65);
+}
+window.addEventListener("keydown",e=>{
+ if(follow.checked||e.target instanceof Element&&e.target.closest("input,select,textarea"))return;
+ const k=e.key.toLowerCase();if(["i","j","k","l","u","o","shift"].includes(k)){freeKeys.add(k);e.preventDefault();}
+});
+window.addEventListener("keyup",e=>freeKeys.delete(e.key.toLowerCase()));
+window.addEventListener("blur",()=>freeKeys.clear());
 document.getElementById("pauseStage").addEventListener("click",e=>{paused=!paused;e.target.textContent=paused?"Resume world":"Pause world";});
-function reset(){x=0;z=-5;heading=0;wheel=0;joints=[90,90,90,90];trail=[];}
+function reset(){
+ game.reset();x=game.x;z=game.z;heading=game.heading;wheel=0;
+ joints=[90,90,90,cargoMode?40:90,90];cargoAngles=[90,90,90,40,90];trail=[];
+ if(!follow.checked)initFree();
+}
 document.getElementById("resetStage").addEventListener("click",reset);
 let canvas=document.getElementById("projectCanvas");
 let sceneRenderer=window.WorkbenchScene?.create(canvas)||null;
-// A failed WebGL initialization can still reserve the canvas context.
-if(!sceneRenderer){
- const replacement=canvas.cloneNode(false);
- canvas.replaceWith(replacement);canvas=replacement;
-}
+if(!sceneRenderer){const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;}
 const ctx=sceneRenderer?null:canvas.getContext("2d");
+if(!sceneRenderer)document.querySelector(".stageBadge").textContent="2D map";
 if(sceneRenderer){
  const badge=document.querySelector(".stageBadge");
  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();badge.textContent="3D view paused";});
- canvas.addEventListener("webglcontextrestored",()=>{
-  sceneRenderer=window.WorkbenchScene.create(canvas);
-  badge.innerHTML="<span></span> Live scene";
- });
+ canvas.addEventListener("webglcontextrestored",()=>{sceneRenderer=window.WorkbenchScene.create(canvas);badge.innerHTML="<span></span> Live scene";});
 }
 let width=0,height=0,faces=[];
-let cameraYaw=.72,zoom=1;
-
-// Orbit the scene with a drag. Use the buttons to change the camera distance.
-const zoomIn=document.getElementById("zoomIn"),zoomOut=document.getElementById("zoomOut");
-zoomIn.addEventListener("click",()=>{zoom=clamp(zoom*1.2,.6,2.5);});
-zoomOut.addEventListener("click",()=>{zoom=clamp(zoom/1.2,.6,2.5);});
-document.getElementById("resetCamera").addEventListener("click",()=>{cameraYaw=.72;zoom=1;});
-let orbitPointer=null,orbitX=0;
-canvas.addEventListener("pointerdown",e=>{orbitPointer=e.pointerId;orbitX=e.clientX;canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener("pointermove",e=>{if(e.pointerId!==orbitPointer)return;cameraYaw+=(e.clientX-orbitX)*.009;orbitX=e.clientX;});
+function dolly(amount){
+ if(follow.checked){zoom=clamp(zoom*amount,.6,2.5);return;}
+ if(!freeCamera)initFree();
+ const c=freeCamera,d=(amount-1)*8;
+ c.x=clamp(c.x+Math.sin(c.yaw)*d,-52,52);c.z=clamp(c.z+Math.cos(c.yaw)*d,-52,52);
+}
+document.getElementById("zoomIn").addEventListener("click",()=>dolly(1.2));
+document.getElementById("zoomOut").addEventListener("click",()=>dolly(1/1.2));
+document.getElementById("resetCamera").addEventListener("click",()=>{cameraYaw=.72;zoom=1;if(!follow.checked)initFree();});
+let orbitPointer=null,orbitX=0,orbitY=0;
+canvas.addEventListener("pointerdown",e=>{orbitPointer=e.pointerId;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{
+ if(e.pointerId!==orbitPointer)return;
+ const dx=e.clientX-orbitX,dy=e.clientY-orbitY;orbitX=e.clientX;orbitY=e.clientY;
+ if(follow.checked)cameraYaw+=dx*.009;
+ else{if(!freeCamera)initFree();freeCamera.yaw-=dx*.007;freeCamera.pitch=clamp(freeCamera.pitch-dy*.007,-1.5,1.5);}
+});
 for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,()=>{orbitPointer=null;});
-
+canvas.addEventListener("wheel",e=>{e.preventDefault();dolly(e.deltaY<0?1.12:1/1.12);},{passive:false});
 function rotateY(p,a){const c=Math.cos(a),s=Math.sin(a);return [p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c];}
 let viewX=0,viewZ=0,viewScale=1,viewY=.65;
 function camera(p){
@@ -259,7 +308,9 @@ function armTransform(origin,base,angle){
 // A flat world with projected scenery and a differential-drive vehicle.
 const scenery=[[-9,-8,"tree"],[8,-9,"tree"],[-10,4,"tree"],[10,6,"tree"],[-5,9,"tree"],[3,10,"tree"],[-6,-1,"block"],[6,1,"block"],[0,7,"block"]];
 // World sensors use the same obstacle positions and coordinates as the scene.
-document.querySelector(".sensorHUD").hidden=!["car","rover"].includes(choice.value);
+document.querySelector(".sensorHUD").hidden=!worldMode;
+document.querySelector(".sensorHUD").classList.toggle("cargoSensors",cargoMode);
+document.getElementById("cargoReadout").hidden=!cargoMode;
 document.getElementById("rightLightRow").hidden=example.id!=="rover-light";
 const legend=document.getElementById("fieldLegend");
 const field=example.id==="rover-soil"?"soil":["rover-temperature","rover-climate"].includes(example.id)?"temperature":null;
@@ -290,10 +341,9 @@ function distanceRay(){
  return {distance:Math.max(2,Math.round(range*25)),hit:{from:[ox,oz],to:[ox+dx*range,oz+dz*range]}};
 }
 function updateSensors(){
- const moving=choice.value==="car"||choice.value==="rover";
  const px=moving?x:0,pz=moving?z:0,h=moving?heading:0;
  const fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);
- const ray=moving?distanceRay():{distance:400,hit:null};
+ const ray=moving?game.distanceRay():{distance:400,hit:null};
  const lx=px+fx*.85-rx*.42,lz=pz+fz*.85-rz*.42;
  const rpx=px+fx*.85+rx*.42,rpz=pz+fz*.85+rz*.42;
  sensorState={...ray,light:lightField(lx,lz),rightLight:lightField(rpx,rpz),
@@ -305,6 +355,7 @@ function updateSensors(){
  document.getElementById("sensorSoil").textContent=Math.round(sensorState.soil/1023*100)+"%";
  document.getElementById("sensorTemperature").textContent=(sensorState.temperature/1023*60-10).toFixed(1)+" °C";
  document.getElementById("sensorHumidity").textContent=sensorState.humidity+"%";
+ if(cargoMode)document.getElementById("cargoRange").textContent=Math.round(game.cargoRange(joints)*100)+" cm";
 }
 let trailClock=0,hudClock=0,sensorClock=1;
 function ground(){
@@ -348,6 +399,45 @@ function shadow(cx,cz,rx,rz){
   ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
   ctx.closePath();ctx.fillStyle="#07151b77";ctx.fill();
 }
+// A playable top-down map remains available when WebGL cannot initialize.
+function drawWorldMap(){
+ const center=!follow.checked&&freeCamera?[freeCamera.x,freeCamera.z]:moving?[x,z]:[0,0];
+ const scale=zoom*Math.min(width/(moving&&follow.checked?20:55),height/(moving&&follow.checked?15:42));
+ const screen=(px,pz)=>[width/2+(px-center[0])*scale,height/2+(pz-center[1])*scale];
+ const phase=cycle/180*2*Math.PI,day=clamp((Math.sin(phase)+.12)/.4,0,1);
+ ctx.fillStyle="#172b32";ctx.fillRect(0,0,width,height);
+ for(let px=-world.edge;px<world.edge;px+=3)for(let pz=-world.edge;pz<world.edge;pz+=3){
+  const [sx,sy]=screen(px,pz);if(sx>width||sy>height||sx+scale*3<0||sy+scale*3<0)continue;
+  const h=world.height(px,pz),v=Math.round(75+h*12);
+  ctx.fillStyle="rgb("+v+","+(v+42)+","+(v+15)+")";ctx.fillRect(sx,sy,scale*3+1,scale*3+1);
+ }
+ function path(points,color,line){
+  ctx.beginPath();points.forEach((p,i)=>{const [a,b]=screen(p.x,p.z);i?ctx.lineTo(a,b):ctx.moveTo(a,b);});
+  ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=line*scale;ctx.lineJoin="round";ctx.stroke();
+ }
+ path(world.road,"#424c52",5.4);path(world.road,"#c9b878",.08);
+ path(world.rail,"#70675b",2.65);path(world.rail,"#a9b7bc",1.55);path(world.rail,"#534536",1.28);
+ for(const o of world.obstacles){
+  const [a,b]=screen(o.x,o.z);ctx.fillStyle=o.type==="tree"?"#3e8251":"#b5824b";
+  ctx.beginPath();ctx.arc(a,b,Math.max(2,o.radius*scale),0,Math.PI*2);ctx.fill();
+ }
+ const [bx,bz]=screen(world.beacon.x,world.beacon.z);ctx.fillStyle="#ffd37a";ctx.beginPath();ctx.arc(bx,bz,4,0,Math.PI*2);ctx.fill();
+ if(moving){
+  const count=choice.value==="train"?3:1;
+  for(let i=0;i<count;i++){
+   const p=count>1?world.railAt(game.railDistance-i*4.25):{x,z,heading};
+   const [a,b]=screen(p.x,p.z);ctx.save();ctx.translate(a,b);ctx.rotate(-p.heading);
+   ctx.fillStyle="#45bba9";ctx.fillRect(-.75*scale,-1.05*scale,1.5*scale,(count>1?3.4:2.1)*scale);
+   ctx.fillStyle="#ffe2a0";ctx.fillRect(-.48*scale,.84*scale,.96*scale,.15*scale);ctx.restore();
+  }
+ }else if(cargoMode){
+  const [a,b]=screen(world.drop.x,world.drop.z);ctx.strokeStyle="#75e2b9";ctx.beginPath();ctx.arc(a,b,world.drop.radius*scale,0,Math.PI*2);ctx.stroke();
+  for(const c of game.cargo){const [u,v]=screen(c.x,c.z);ctx.fillStyle=c.delivered?"#58c899":"#d49b55";ctx.fillRect(u-.3*scale,v-.3*scale,.6*scale,.6*scale);}
+  const tip=world.armTip(joints),[a1,b1]=screen(0,0),[a2,b2]=screen(tip.x,tip.z);
+  ctx.strokeStyle="#eab361";ctx.lineWidth=.28*scale;ctx.beginPath();ctx.moveTo(a1,b1);ctx.lineTo(a2,b2);ctx.stroke();
+ }
+ if(day<1){ctx.fillStyle="rgba(8,15,42,"+((1-day)*.48)+")";ctx.fillRect(0,0,width,height);}
+}
 function draw(time){
   const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
   if(rect.width&&rect.height&&(width!==rect.width||height!==rect.height)){
@@ -355,39 +445,62 @@ function draw(time){
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);
   }
-  const dt=last?Math.min((time-last)/1000,.12):0;last=time;
+  const rawDt=last?Math.max(0,(time-last)/1000):0,dt=Math.min(rawDt,.12);last=time;
   if(width&&height){
     const arm=choice.value==="arm",lights=choice.value==="lights";
     const values=bindings.map(readBinding);
+    moveFree(dt);
     if(!paused){
-      if(arm)joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
-      else if(!lights){
-        const left=values[0]/255,right=values[1]/255;
-        heading+=(left-right)*dt*1.8;
-        const distance=(left+right)*.5*dt*2.5;
-        const nx=clamp(x+Math.sin(heading)*distance,-13.8,13.8);
-        const nz=clamp(z+Math.cos(heading)*distance,-13.8,13.8);
-        const blocked=scenery.some(([sx,sz])=>Math.hypot(nx-sx,nz-sz)<1.25)||Math.hypot(nx-beacon.x,nz-beacon.z)<1.2;
-        if(!blocked){x=nx;z=nz;}
-        wheel+=distance*4;trailClock+=dt;
-        if(trailClock>.15&&Math.abs(distance)>.0001){
-          trailClock=0;trail.push([x,z]);if(trail.length>600)trail.shift();
-        }
+      cycle=(cycle+Math.min(rawDt,1))%180;
+      if(cargoMode){
+       const speed=55*dt;
+       if(buttons[2]){
+        cargoAngles[2]=clamp(cargoAngles[2]+joyY/25*speed,0,180);
+        cargoAngles[4]=clamp(cargoAngles[4]+joyX/25*speed*1.5,0,180);
+       }else{
+        cargoAngles[0]=clamp(cargoAngles[0]+joyX/25*speed,0,180);
+        cargoAngles[1]=clamp(cargoAngles[1]+joyY/25*speed,0,180);
+       }
+      }
+      if(arm){
+       joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
+       if(cargoMode)game.stepCargo(dt,joints);
+      }else if(moving){
+       const flags={boost:outputs[1]["pwm:10"]>0,brake:outputs[1]["pwm:11"]>0,lights:outputs[1]["pwm:13"]>0};
+       const steps=Math.max(1,Math.ceil(dt/.02));
+       for(let i=0;i<steps;i++)game.stepVehicle(dt/steps,values[0],values[1],flags);
+       x=game.x;z=game.z;heading=game.heading;wheel=game.wheel;
       }
     }
     sensorClock+=dt;if(sensorClock>=.15){sensorClock=0;updateSensors();}
     hudClock+=dt;
     if(hudClock>.2){
       hudClock=0;canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
+      const phase=cycle/180*2*Math.PI,sun=Math.sin(phase),daylight=clamp((sun+.12)/.4,0,1);
+      const minutes=Math.floor(((cycle/180*24+6)%24)*60),hh=String(Math.floor(minutes/60)).padStart(2,"0"),mm=String(minutes%60).padStart(2,"0");
+      document.getElementById("worldClock").textContent=(daylight>.7?"Day":daylight>.1?"Dusk":"Night")+" · "+hh+":"+mm;
+      const mix=(a,b)=>"#"+a.map((v,i)=>Math.round(v+(b[i]-v)*daylight).toString(16).padStart(2,"0")).join("");
+      document.querySelector(".stage").style.background="linear-gradient(180deg,"+mix([10,18,40],[58,94,119])+" 0%,"+mix([31,38,65],[145,174,184])+" 55%,"+mix([13,21,32],[55,81,86])+" 100%)";
+      const status=document.getElementById("gameStatus");
+      status.hidden=!["car-game","train-rail","arm-cargo"].includes(example.id);
+      if(!status.hidden)status.textContent=cargoMode?"Cargo "+game.delivered+" / 3 · "+(game.held>=0?"Holding box":"Gripper empty")
+       :Math.abs(game.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Coasting / drive")+" · Lights "+(game.lights?"on":"off")+(example.id==="car-game"?" · Drift "+Math.abs(game.slip).toFixed(0)+"° · Gate "+game.nextCheckpoint+" · Laps "+game.laps:"");
       document.getElementById("worldPosition").textContent=arm
-        ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"
+        ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"+(cargoMode?" · Wrist "+Math.round(joints[4])+"°":"")
         :lights?"LED levels · "+values.map(v=>Math.round(v)).join(" / ")
         :"Position X "+x.toFixed(1)+" · Z "+z.toFixed(1)+" · Heading "+Math.round(((heading*180/Math.PI)%360+360)%360)+"°";
     }
+    if(!sceneRenderer&&worldMode){drawWorldMap();requestAnimationFrame(draw);return;}
     if(sceneRenderer){
       if(time-renderedAt<33){requestAnimationFrame(draw);return;}
       renderedAt=time;
-      sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,yaw:cameraYaw,zoom,sensor:sensorState,exampleId:example.id,beacon});
+      const phase=cycle/180*2*Math.PI,sun=Math.sin(phase),daylight=clamp((sun+.12)/.4,0,1);
+      sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,
+       yaw:moving?heading+Math.PI+(cameraYaw-.72):cameraYaw,zoom,sensor:sensorState,exampleId:example.id,
+       worldMode,beacon:world.beacon,beaconPosition:world.beacon,cargo:game.cargo,railDistance:game.railDistance,
+       cameraFocus:follow.checked?[x,z]:[freeCamera.x,freeCamera.z],
+       nextCheckpoint:game.nextCheckpoint,lights:game.lights,camera:follow.checked?null:freeView(),
+       daylight,sunDir:[Math.cos(phase)*.85,Math.max(.15,sun),.42]});
       requestAnimationFrame(draw);return;
     }
     viewX=arm||lights?0:follow.checked?x:0;
@@ -447,7 +560,7 @@ function draw(time){
   }
   requestAnimationFrame(draw);
 }
-follow.closest("label").hidden=["arm","lights"].includes(choice.value);
+
 bindings=resolveBindings();
 requestAnimationFrame(draw);
 })();

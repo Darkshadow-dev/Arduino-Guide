@@ -56,6 +56,9 @@ h3{font-size:1rem}
 .stageActions{flex-wrap:wrap;gap:.5rem}
 .stageActions label,.mapping label{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted)}
 .worldPosition{font: .85rem ui-monospace,Consolas,monospace;color:#b6e9db}
+.gameStatus{position:absolute;z-index:2;left:.75rem;bottom:.75rem;padding:.45rem .7rem;border:1px solid #50717c;border-radius:9px;background:#11232de8;color:#baf8df;font: .78rem ui-monospace,Consolas,monospace;pointer-events:none}
+.sensorHUD.cargoSensors>div:not(#cargoReadout){display:none}
+.stageActions select{padding:.4rem .6rem;font-size:.85rem}
 .controlDeck{padding:clamp(.8rem,1.5vw,1.5rem);display:grid;gap:1rem}
 .controlGrid{display:grid;grid-template-columns:minmax(180px,.75fr) repeat(2,minmax(230px,1fr));gap:.8rem;align-items:stretch}
 .controlCard,.mapping{min-width:0;background:#13212a;border:1px solid var(--line);border-radius:13px;padding:1rem}
@@ -114,4 +117,5 @@ summary{cursor:pointer;font-weight:650;color:#bbdfd9}
  .controlsOverlay #joystickPad{width:65px;height:65px}
  .overlayButtons button{width:33px;height:33px}
  .diagnosticGrid{grid-template-columns:1fr}
+ .gameStatus{left:.4rem;bottom:.4rem;max-width:calc(100% - 1rem);font-size:.65rem}
 }
