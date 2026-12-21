@@ -8,15 +8,43 @@ class WorkbenchGame{
  reset(){
   this.x=0;this.z=-5;this.heading=0;
   if(this.id==="car-game"){const p=W.road[0];this.x=p.x;this.z=p.z;this.heading=p.heading;}
+  if(this.id==="traffic-world"){this.x=0;this.z=-14;this.heading=0;}
   if(this.model==="train"){const p=W.railAt(0);this.x=p.x;this.z=p.z;this.heading=p.heading;}
   if(this.id==="arm-cargo"){this.x=0;this.z=0;}
   this.vx=0;this.vz=0;this.speed=0;this.slip=0;this.wheel=0;this.railDistance=0;
   this.nextCheckpoint=1;this.laps=0;this.elapsed=0;this.lights=false;this.boost=false;this.brake=false;
   this.held=-1;this.delivered=0;
+  this.trafficTime=0;this.signal=0;this.aiDistance=W.aiRoute.total*.025;
+  this.aiSpeed=8;this.aiCar={...W.aiRoute.at(this.aiDistance),wheel:0,lights:true};
+  this.autoTrain={...W.railAt(0),railDistance:0,speed:7,wheel:0,lights:true};
   this.cargo=W.cargoStart.map(p=>({...p,y:W.height(p.x,p.z)+.305,yaw:0,vy:0,delivered:false}));
  }
+ // The background vehicles run on their own even while the player edits a signal.
+ stepTraffic(dt,manualSignal,trainControl=null){
+  this.trafficTime+=dt;
+  const phase=this.trafficTime%24;
+  this.signal=manualSignal|| (phase<10?1:phase<13?2:3);
+  const p=this.aiCar;
+  let limit=9;
+  if(this.signal!==3){
+   const fx=Math.sin(p.heading),fz=Math.cos(p.heading);
+   for(const s of W.signals){
+    const dx=s.x-p.x,dz=s.z-p.z,ahead=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);
+    if(ahead>0&&ahead<12&&side<2.8)limit=Math.min(limit,Math.sqrt(20*Math.max(0,ahead-4.6)));
+   }
+  }
+  this.aiSpeed=clamp(this.aiSpeed+clamp(limit-this.aiSpeed,-12*dt,5*dt),0,9);
+  this.aiDistance+=this.aiSpeed*dt;
+  this.aiCar={...W.aiRoute.at(this.aiDistance),wheel:p.wheel+this.aiSpeed*dt*4,lights:true};
+  const t=this.autoTrain;
+  const target=trainControl===null?8:clamp(trainControl,-12,16);
+  const change=clamp(target-t.speed,-8*dt,5*dt);
+  t.speed+=change;
+  t.railDistance+=t.speed*dt;t.wheel+=t.speed*dt*3;
+  Object.assign(t,W.railAt(t.railDistance));
+ }
  stepVehicle(dt,left,right,flags){
-  const l=left/255,r=right/255,game=this.id==="car-game";
+  const l=left/255,r=right/255,game=this.id==="car-game"||this.id==="traffic-world";
   this.lights=!!flags.lights;this.boost=!!flags.boost;this.brake=!!flags.brake;
   if(this.model==="train"){
    const throttle=(l+r)*.5;
@@ -31,7 +59,7 @@ class WorkbenchGame{
   let forward=this.vx*fx+this.vz*fz,side=this.vx*rx+this.vz*rz;
   const throttle=clamp((l+r)*.5,-1,1),steer=clamp((l-r)*.5,-1,1);
   forward+=throttle*(this.boost?17:8.5)*dt;
-  forward=approach(forward,(.28+.032*forward*forward+(this.brake?15:0))*dt);
+  forward=approach(forward,(.28+.032*forward*forward+(this.brake?(flags.handbrake?4:15):0))*dt);
   const max=this.boost?22:14;forward=clamp(forward,-8,max);
   this.vx=fx*forward+rx*side;this.vz=fz*forward+rz*side;
   if(game){
@@ -40,7 +68,7 @@ class WorkbenchGame{
   }else this.heading+=(l-r)*1.8*dt;
   const nx=Math.sin(this.heading),nz=Math.cos(this.heading),nr=Math.cos(this.heading),ns=-Math.sin(this.heading);
   const lateral=this.vx*nr+this.vz*ns;
-  const grip=this.brake&&Math.abs(steer)>.12?1.05:4.8;
+  const grip=this.brake&&Math.abs(steer)>.12?1.05:game&&Math.abs(steer)>.20&&Math.abs(forward)>7?1.4:4.8;
   const loss=lateral*(1-Math.exp(-grip*dt));
   this.vx-=nr*loss;this.vz-=ns*loss;
   const normal=W.normal(this.x,this.z);
@@ -48,7 +76,8 @@ class WorkbenchGame{
   let x=this.x+this.vx*dt,z=this.z+this.vz*dt;
   if(Math.abs(x)>W.limit){x=clamp(x,-W.limit,W.limit);this.vx*=-.25;}
   if(Math.abs(z)>W.limit){z=clamp(z,-W.limit,W.limit);this.vz*=-.25;}
-  for(const o of [...W.obstacles,{...W.beacon,radius:.48}]){
+  const movingObstacles=this.id==="traffic-world"?[{...this.aiCar,radius:1.05},{...this.autoTrain,radius:1.7}]:[];
+  for(const o of [...W.obstacles,{...W.beacon,radius:.48},...movingObstacles]){
    const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),radius=o.radius+.88;
    if(d>=radius)continue;
    const ax=d>1e-5?dx/d:1,az=d>1e-5?dz/d:0;
@@ -97,14 +126,15 @@ class WorkbenchGame{
   this.cargo.forEach((c,i)=>{if(!c.delivered&&i!==this.held)d=Math.min(d,Math.hypot(c.x-p.x,c.y-p.y,c.z-p.z));});
   return this.held>=0?0:d;
  }
- distanceRay(){
-  const dx=Math.sin(this.heading),dz=Math.cos(this.heading),ox=this.x+dx*1.06,oz=this.z+dz*1.06;
+ distanceRay(position=this){
+  const dx=Math.sin(position.heading),dz=Math.cos(position.heading),ox=position.x+dx*1.06,oz=position.z+dz*1.06;
   let range=16;
   if(dx>1e-6)range=Math.min(range,(W.limit-ox)/dx);
   if(dx< -1e-6)range=Math.min(range,(-W.limit-ox)/dx);
   if(dz>1e-6)range=Math.min(range,(W.limit-oz)/dz);
   if(dz< -1e-6)range=Math.min(range,(-W.limit-oz)/dz);
-  for(const o of [...W.obstacles,{...W.beacon,radius:.48}]){
+  const traffic=this.id==="traffic-world"?[this.aiCar,{...this.autoTrain,radius:1.7}].filter(o=>o!==position).map(o=>({...o,radius:o.radius||1.05})):[];
+  for(const o of [...W.obstacles,{...W.beacon,radius:.48},...traffic]){
    const rx=ox-o.x,rz=oz-o.z,b=rx*dx+rz*dz,c=rx*rx+rz*rz-o.radius*o.radius,disc=b*b-c;
    if(c<0)range=0;else if(disc>=0){const t=-b-Math.sqrt(disc);if(t>=0)range=Math.min(range,t);}
   }

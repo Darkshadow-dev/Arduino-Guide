@@ -21,6 +21,11 @@ h3{font-size:1rem}
 .examplePicker{flex-wrap:wrap;gap:.5rem}
 .examplePicker label,.rangeLabel{font-size:.85rem;font-weight:650;color:#c7d9df}
 .exampleStatus,.deckHeader p,.controlCard p,.mapping p{color:var(--muted);font-size:.88rem;line-height:1.5}
+.trafficControls{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;padding:.65rem .8rem;border:1px solid var(--line);border-radius:11px;background:#10212b}
+.trafficControls label,.trafficControls span{font-size:.83rem;color:#b9d9d4}
+.trafficControls span{font-family:ui-monospace,Consolas,monospace}
+#handbrakeButton{margin-left:auto;touch-action:none;user-select:none}
+#handbrakeButton[aria-pressed=true]{background:#13796c;border-color:var(--accent)}
 .stage{position:relative;height:clamp(390px,60vh,760px);overflow:hidden;border:1px solid #3b5966;border-radius:14px;background:radial-gradient(ellipse at 30% 12%,#708c99 0%,transparent 48%),linear-gradient(180deg,#345362 0%,#7895a0 48%,#203841 100%);isolation:isolate}
 #projectCanvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 #projectCanvas:active{cursor:grabbing}
@@ -53,6 +58,13 @@ h3{font-size:1rem}
 .diagnosticGrid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.8rem}
 .stageBadge{position:absolute;top:1rem;right:1rem;display:flex;align-items:center;gap:.45rem;border:1px solid #487266;background:#11292ddd;border-radius:99px;padding:.35rem .7rem;color:#b9f5dc;font-size:.75rem;font-weight:650;pointer-events:none}
 .stageBadge span,.boardStatus::before{width:8px;height:8px;background:#50d69d;border-radius:50%;display:inline-block;content:""}
+.trafficMap{position:absolute;z-index:2;top:3.2rem;right:1rem;width:clamp(135px,16vw,205px);padding:.45rem;background:#11232deb;border:1px solid #50717c;border-radius:10px}
+.trafficMap summary{font-size:.72rem;color:#c1e8df}
+.trafficMap canvas{display:block;width:100%;height:auto;margin-top:.35rem;border-radius:5px}
+.trafficMap p{display:flex;justify-content:space-between;gap:.2rem;font-size:.57rem;color:#65e6c4;margin-top:.25rem}
+.trafficMap p span:nth-child(2){color:#f3b45f}
+.trafficMap p span:nth-child(3){color:#74adf0}
+.trafficMap:not([open]){width:auto}
 .stageActions{flex-wrap:wrap;gap:.5rem}
 .stageActions label,.mapping label{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted)}
 .worldPosition{font: .85rem ui-monospace,Consolas,monospace;color:#b6e9db}

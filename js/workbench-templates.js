@@ -5,8 +5,7 @@ const catalog=[
  ["car-stick","car","Cars","Joystick drive","Steer and accelerate the car with the joystick or arrow keys."],
  ["car-buttons","car","Cars","Button drive","Use the two buttons to move forward and reverse."],
  ["car-boost","car","Cars","Joystick boost","Hold button 3 for extra speed while steering."],
- ["car-game","car","Games","Drift circuit","Drive the circuit. Button 1 boosts, 2 brakes and 3 toggles the headlights."],
- ["train-rail","train","Games","Rail train","Drive a train around the shared world. Button 1 boosts, 2 brakes and 3 toggles the lights."],
+ ["traffic-world","car","Shared worlds","Traffic and drift world","Drive a car through the road network, watch the autonomous car and train, and control the traffic lights."],
  ["car-speed","car","Cars","Speed and steering","Set the maximum speed with the potentiometer and steer with the joystick."],
  ["car-route","car","Cars","Square route","Drive straight and turn repeatedly around a square."],
  ["car-park","car","Cars","Reverse and park","Practice a forward, reverse and turn sequence."],
@@ -20,7 +19,7 @@ const catalog=[
  ["rover-speed","rover","Rovers","Terrain speed","Set rover speed with the potentiometer and turn with buttons."],
  ["rover-patrol","rover","Rovers","Patrol route","Follow a slow, wide patrol route."],
  ["arm-stick","arm","Arms","Joystick arm","Move the base and shoulder with the joystick."],
- ["arm-cargo","arm","Games","Cargo handling","Turn the wrist, grab three boxes and deliver them to the marked zone."],
+ ["arm-cargo","arm","Shared worlds","Cargo handling","Turn the wrist, grab three boxes and deliver them to the marked zone."],
  ["arm-shoulder","arm","Arms","Shoulder and elbow","Use the potentiometer to bend the shoulder and elbow together."],
  ["arm-buttons","arm","Arms","Button joint control","Raise and lower the shoulder with two buttons."],
  ["arm-gripper","arm","Arms","Gripper control","Open and close the gripper with the two buttons."],
@@ -31,7 +30,7 @@ const catalog=[
  ["lights-fade","lights","Lighting","LED brightness","Adjust the remote LED brightness with the potentiometer."],
  ["lights-sequence","lights","Lighting","Light sequence","Run a repeating three-light sequence."]
 ].map(([id,model,group,name,description])=>({id,model,group,name,description}));
-const aliases={"car-joystick":"car-stick",car:"car-route","car-parking":"car-park",rover:"rover-patrol","rover-joystick":"rover-stick",arm:"arm-sequence","arm-joystick":"arm-stick"};
+const aliases={"car-game":"traffic-world","train-rail":"traffic-world","car-joystick":"car-stick",car:"car-route","car-parking":"car-park",rover:"rover-patrol","rover-joystick":"rover-stick",arm:"arm-sequence","arm-joystick":"arm-stick"};
 function get(id,esp){
  const entry=catalog.find(e=>e.id===(aliases[id]||id))||catalog[0];
  const serialA="#include <SoftwareSerial.h>\nSoftwareSerial link(2, 3);\n";
@@ -44,7 +43,9 @@ function get(id,esp){
   const motor=(pin,dir)=>"\nvoid drive(int speed){\n  digitalWrite("+dir+", speed < 0 ? HIGH : LOW);\n  analogWrite("+pin+", abs(speed));\n}\n";
   const setup=(pin,dir)=>"  pinMode("+pin+", OUTPUT);\n  pinMode("+dir+", OUTPUT);\n  link.begin(9600);";
   let body;
-  if(id2==="car-game"||id2==="train-rail"){
+  if(id2==="traffic-world"){
+   body="  if(digitalRead(7) && digitalRead(12)) signal = 0;\n  else if(digitalRead(7)) signal = 1;\n  else if(digitalRead(8)) signal = 2;\n  else if(digitalRead(12)) signal = 3;\n  digitalWrite(10, signal == 1);\n  digitalWrite(11, signal == 2);\n  digitalWrite(13, signal == 3);\n  digitalWrite(6, digitalRead(9));\n  int throttle = map(analogRead(A2), 0, 1023, 235, -235);\n  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(throttle) < 25) throttle = 0;\n  if(abs(turn) < 12) turn = 0;\n  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
+  }else if(id2==="car-game"||id2==="train-rail"){
    body="  int boost = digitalRead(7);\n  int brake = digitalRead(8);\n  int lightButton = digitalRead(12);\n  if(lightButton && !lastLight) lightsOn = 1 - lightsOn;\n  lastLight = lightButton;\n  digitalWrite(10, boost);\n  digitalWrite(11, brake);\n  digitalWrite(13, lightsOn);\n  int distance = pulseIn(9, HIGH) / 58;\n  digitalWrite(6, distance < 25 ? HIGH : LOW);\n  int throttle = map(analogRead(A2), 0, 1023, 235, -235);\n  if(abs(throttle) < 25) throttle = 0;\n  if(!boost) throttle = constrain(throttle, -155, 155);\n  if(brake) throttle = 0;\n";
    body+=id2==="train-rail"?"  int left = throttle;\n  int right = throttle;":"  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(turn) < 12) turn = 0;\n  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
   }else if(id2.endsWith("stick")||id2==="car-speed"||id2==="car-boost"){
@@ -73,9 +74,9 @@ function get(id,esp){
   }
   if(!["car-route","car-park","rover-patrol"].includes(id2))
    body+="\n  drive(left);\n  link.write(right < 0 ? 1 : 0);\n  link.write(abs(right));\n  delay(40);";
-  const game=id2==="car-game"||id2==="train-rail";
-  const header=game?serialA+"int lightsOn = 0;\nint lastLight = 0;\n":id2==="rover-climate"?"#include <DHT.h>\nDHT climate(7, DHT22);\n"+serialA:serialA;
-  const setupA=setup(5,4)+(game?"\n  pinMode(6, OUTPUT);\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(13, OUTPUT);":id2==="rover-climate"?"\n  climate.begin();":"");
+  const game=id2==="car-game"||id2==="train-rail",traffic=id2==="traffic-world";
+  const header=traffic?serialA+"int signal = 0;\n":game?serialA+"int lightsOn = 0;\nint lastLight = 0;\n":id2==="rover-climate"?"#include <DHT.h>\nDHT climate(7, DHT22);\n"+serialA:serialA;
+  const setupA=setup(5,4)+(traffic?"\n  pinMode(6, OUTPUT);\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(13, OUTPUT);":game?"\n  pinMode(6, OUTPUT);\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(13, OUTPUT);":id2==="rover-climate"?"\n  climate.begin();":"");
   a=sketch(header,setupA,body,motor(5,4));
   b=sketch(serialB,setup(esp?25:6,esp?26:4),"  if(link.available() >= 2){\n    int reverse = link.read();\n    int speed = link.read();\n    drive(reverse ? -speed : speed);\n  }\n  delay(10);",motor(esp?25:6,esp?26:4));
  }else if(entry.model==="arm"){

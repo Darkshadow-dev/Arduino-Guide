@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Board Workbench</title>
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
-<link rel="stylesheet" href="css/workbench.css?v=1.5.29">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.30">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -21,6 +21,16 @@
       </div>
     </div>
     <p id="exampleStatus" class="exampleStatus" role="status"></p>
+    <div id="trafficControls" class="trafficControls" hidden>
+      <label for="controlTarget">Control target</label>
+      <select id="controlTarget">
+        <option value="car">Player car</option>
+        <option value="train">Train · manual override</option>
+        <option value="signal">Traffic lights</option>
+      </select>
+      <span id="signalState" role="status">Signals · automatic</span>
+      <button id="handbrakeButton" type="button" aria-pressed="false">Hold handbrake · Space</button>
+    </div>
     <select id="modelChoice" hidden aria-hidden="true">
       <option value="car">Car</option><option value="rover">Rover</option>
       <option value="arm">Arm</option><option value="lights">Lights</option><option value="train">Train</option>
@@ -28,6 +38,11 @@
     <div class="stage">
       <canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
       <div class="stageBadge"><span></span> <output id="worldClock">Day · 12:00</output></div>
+      <details id="trafficMap" class="trafficMap" hidden open>
+        <summary>World map</summary>
+        <canvas id="trafficMapCanvas" width="220" height="220" aria-label="World map showing the player, autonomous car, train and signals"></canvas>
+        <p><span>● You</span> <span>● Auto car</span> <span>● Train</span></p>
+      </details>
       <div id="gameStatus" class="gameStatus" aria-label="Game status" hidden></div>
       <div class="sensorHUD" aria-label="Live sensor readings">
         <small>SENSORS</small>
@@ -74,7 +89,7 @@
     <details class="mapping"><summary>Boards and consoles</summary>
       <div class="diagnosticGrid">
         <article class="controlCard"><div class="boardHeading"><h3 id="boardOneTitle">Arduino Uno · A</h3><span id="status1" class="boardStatus">Loading</span></div>
-          <div class="ledRow"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
+          <div class="ledRow" id="boardALeds"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
           <details class="consolePanel"><summary>Console A</summary><pre id="console1"></pre></details></article>
         <article class="controlCard"><div class="boardHeading"><h3 id="boardTwoTitle">Board B</h3><span id="status2" class="boardStatus">Loading</span></div>
           <div class="ledRow"><span>LEDs</span><i data-led="2:13" title="D13"></i><i data-led="2:12" title="D12"></i><i data-led="2:11" title="D11"></i></div>
@@ -88,7 +103,7 @@
       <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
     </details>
     <details class="mapping"><summary>About the simulation</summary>
-      <p>Sensor readings come from the shared bounded world. Distance measures obstacles ahead, light comes from the beacon, and soil and temperature vary by location. Driving includes traction, braking and air resistance. The day and night cycle lasts three minutes.</p>
+      <p>Sensor readings come from the shared bounded world. Distance measures obstacles ahead, light comes from the beacon, and soil and temperature vary by location. Driving includes traction, braking and air resistance. The day and night cycle lasts three minutes. In the traffic world, hold Space or the handbrake button while turning to drift. Buttons 1, 2 and 3 set the signal LEDs to red, yellow and green. Hold 1 and 3 together to resume automatic signals.</p>
       <p>In Cargo handling, move the arm toward a box, hold 1 to open or 2 to close the gripper, and hold 3 while moving the joystick to adjust the elbow and wrist. Place boxes in the marked zone.</p>
     </details>
   </section>
@@ -97,10 +112,10 @@
     <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
   </div>
 </main>
-<script src="js/workbench-world.js?v=1.5.29"></script>
-<script src="js/workbench-game.js?v=1.5.29"></script>
-<script src="js/workbench-templates.js?v=1.5.29"></script>
-<script src="js/workbench-scene.js?v=1.5.29"></script>
-<script src="js/workbench-projects.js?v=1.5.29"></script>
+<script src="js/workbench-world.js?v=1.5.30"></script>
+<script src="js/workbench-game.js?v=1.5.30"></script>
+<script src="js/workbench-templates.js?v=1.5.30"></script>
+<script src="js/workbench-scene.js?v=1.5.30"></script>
+<script src="js/workbench-projects.js?v=1.5.30"></script>
 </body>
 </html>

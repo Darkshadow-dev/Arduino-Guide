@@ -10,6 +10,53 @@ const choice=document.getElementById("modelChoice");choice.value=example.model;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const world=window.WorkbenchWorld,game=new window.WorkbenchGame(example.id,choice.value);
 const cargoMode=example.id==="arm-cargo",moving=["car","rover","train"].includes(choice.value),worldMode=moving||cargoMode;
+const trafficMode=example.id==="traffic-world";
+let handbrake=false;
+const handbrakeButton=document.getElementById("handbrakeButton");
+const targetSelect=document.getElementById("controlTarget");
+document.getElementById("trafficControls").hidden=!trafficMode;
+const trafficMap=document.getElementById("trafficMap");
+trafficMap.hidden=!trafficMode;
+if(matchMedia("(max-width:650px)").matches)trafficMap.open=false;
+let mapBase=null;
+function drawTrafficMap(){
+ if(!trafficMode||!trafficMap.open)return;
+ const canvas=document.getElementById("trafficMapCanvas"),ctx=canvas.getContext("2d"),size=canvas.width;
+ const scale=size/(world.edge*2),coord=v=>(v+world.edge)*scale;
+ if(!mapBase){
+  mapBase=document.createElement("canvas");mapBase.width=mapBase.height=size;
+  const c=mapBase.getContext("2d");c.fillStyle="#304e39";c.fillRect(0,0,size,size);
+  function path(points,color,width,closed){
+   c.beginPath();points.forEach((p,i)=>i?c.lineTo(coord(p.x),coord(p.z)):c.moveTo(coord(p.x),coord(p.z)));
+   if(closed)c.closePath();c.strokeStyle=color;c.lineWidth=width*scale;c.lineJoin="round";c.stroke();
+  }
+  path(world.road,"#59636a",5.4,true);
+  for(const p of world.streets)path(p,"#59636a",5.4,false);
+  path(world.rail,"#d3b887",2.2,true);path(world.rail,"#695844",.8,true);
+  c.fillStyle="#668b61";
+  for(const p of world.obstacles)c.fillRect(coord(p.x)-.7,coord(p.z)-.7,1.4,1.4);
+ }
+ ctx.drawImage(mapBase,0,0);
+ ctx.fillStyle=["#999","#f0584c","#f2b94b","#47d58c"][game.signal]||"#999";
+ for(const p of world.signals){ctx.beginPath();ctx.arc(coord(p.x),coord(p.z),1.7,0,Math.PI*2);ctx.fill();}
+ function marker(p,color,selected){
+  ctx.beginPath();ctx.arc(coord(p.x),coord(p.z),selected?4.8:3.6,0,Math.PI*2);
+  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=selected?"#fff":"#17262a";ctx.lineWidth=1.4;ctx.stroke();
+ }
+ marker(game.aiCar,"#f3b45f",false);
+ marker(game.autoTrain,"#74adf0",controlTarget==="train");
+ marker({x,z},"#65e6c4",controlTarget==="car");
+}
+let controlTarget=["car","train","signal"].includes(localStorage.getItem("workbench_control_target"))
+ ?localStorage.getItem("workbench_control_target"):"car";
+targetSelect.value=controlTarget;
+targetSelect.addEventListener("change",()=>{
+ controlTarget=targetSelect.value;localStorage.setItem("workbench_control_target",controlTarget);
+ releaseControls();
+ handbrakeButton.disabled=controlTarget!=="car";
+ targetSelect.blur();
+});
+handbrakeButton.disabled=controlTarget!=="car";
 let cargoAngles=[90,90,90,40,90];
 const buttons=[0,0,0],sources=[new Set(),new Set(),new Set()];
 const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade"]);
@@ -28,6 +75,10 @@ function sendInputs(node,force=false){
   const neutral=dialOnly.has(example.id)||(example.id==="car-speed"&&buttons[2]);
   analog.A1=a(neutral?512:512+joyX/25*511);
   analog.A2=a(neutral?512:512+joyY/25*511);
+  if(trafficMode&&controlTarget!=="car"){
+   analog.A1=a(512);
+   if(controlTarget==="signal")analog.A2=a(512);
+  }
   if(cargoMode){
    analog.A1=a(cargoAngles[0]/180*1023);analog.A2=a(cargoAngles[1]/180*1023);
    analog.A3=a(cargoAngles[2]/180*1023);analog.A4=a(cargoAngles[4]/180*1023);
@@ -36,6 +87,7 @@ function sendInputs(node,force=false){
  }
  const pins=node===2&&esp?[32,33,27]:[7,8,12];
  const digital=Object.fromEntries(pins.map((pin,i)=>[pin,buttons[i]]));
+ if(node===1&&trafficMode)digital[9]=Number(handbrake&&controlTarget==="car");
  const message={type:"GSE_WORKBENCH_INPUTS",analog,digital,distance:sensorState.distance,temperature:sensorState.temperature/1023*60-10,humidity:sensorState.humidity};
  const signature=JSON.stringify(message);
  if(force||lastInputs[node]!==signature){
@@ -93,9 +145,26 @@ for(const b of document.querySelectorAll("[data-control]")){
  b.addEventListener("blur",()=>setSource(i,"focus",false));
 }
 function releaseControls(){
+ setHandbrake(false);
  keys.clear();sources.forEach(s=>s.clear());buttons.fill(0);
  document.querySelectorAll("[data-control]").forEach(b=>b.setAttribute("aria-pressed","false"));setJoystick(0,0);
 }
+function setHandbrake(on){
+ handbrake=on;handbrakeButton.setAttribute("aria-pressed",String(on));sendAll();
+}
+handbrakeButton.addEventListener("pointerdown",e=>{
+ e.preventDefault();handbrakeButton.setPointerCapture(e.pointerId);setHandbrake(true);
+});
+for(const event of ["pointerup","pointercancel","lostpointercapture"])handbrakeButton.addEventListener(event,()=>setHandbrake(false));
+handbrakeButton.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setHandbrake(true);}});
+handbrakeButton.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setHandbrake(false);}});
+handbrakeButton.addEventListener("blur",()=>setHandbrake(false));
+window.addEventListener("keydown",e=>{
+ if(trafficMode&&controlTarget==="car"&&e.code==="Space"&&!(e.target instanceof Element&&e.target.closest("input,select,textarea,button"))){
+  e.preventDefault();if(!handbrake)setHandbrake(true);
+ }
+});
+window.addEventListener("keyup",e=>{if(e.code==="Space"&&handbrake)setHandbrake(false);});
 window.addEventListener("blur",releaseControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseControls();});
 const overlay=document.getElementById("controlsOverlay");
@@ -113,6 +182,7 @@ const projectHints={
  "lights-buttons":"Buttons 1, 2 and 3 control the three lights.",
  "car-game":"1 boosts, 2 brakes and drifts, 3 toggles headlights. Follow the green gates.",
  "train-rail":"Use the stick to drive. 1 boosts, 2 brakes and 3 toggles the train lights.",
+ "traffic-world":"Choose a control target. Use the stick for the car or train. Buttons 1, 2 and 3 set red, yellow and green. Hold 1 and 3 together for automatic signals.",
  "arm-cargo":"Move the stick to turn the base and shoulder. Hold 3 to move the elbow and wrist. 1 opens, 2 closes."
 };
 hint.textContent=projectHints[example.id]||(example.id==="car-speed"?"Hold 3 and move the stick up or down to set the dial."
@@ -127,7 +197,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.29"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.30"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -135,6 +205,15 @@ if(example.id==="lights-fade"){
 }
 if(esp)document.querySelectorAll('[data-led^="2:"]').forEach((led,i)=>{const pin=[2,22,23][i];led.dataset.led="2:"+pin;led.title="GPIO "+pin;});
 document.querySelectorAll("[data-led]").forEach((led,i)=>{led.style.setProperty("--led",["#63e6b7","#ffbd68","#72aaff"][i%3]);});
+if(trafficMode){
+ const leds=[...document.querySelectorAll("#boardALeds i")];
+ [10,11,13].forEach((pin,i)=>{
+  leds[i].dataset.led="1:"+pin;
+  leds[i].title=["Red · D10","Yellow · D11","Green · D13"][i];
+  leds[i].style.setProperty("--led",["#f0584c","#f2b94b","#47d58c"][i]);
+ });
+ document.querySelector("#boardALeds span").textContent="Signal LEDs";
+}
 const bridge=document.getElementById("serialBridgeToggle"),bridgeStatus=document.getElementById("bridgeStatus");
 bridge.addEventListener("change",()=>{bridgeStatus.textContent=bridge.checked?"Virtual serial bridge ready.":"Virtual serial bridge paused.";});
 window.addEventListener("message",event=>{
@@ -154,9 +233,10 @@ window.addEventListener("message",event=>{
  }
 });
 const picker=document.getElementById("exampleChoice"),exampleStatus=document.getElementById("exampleStatus");
-for(const group of [...new Set(WorkbenchTemplates.catalog.map(e=>e.group))]){
+const pickerCatalog=trafficMode||cargoMode?WorkbenchTemplates.catalog.filter(e=>e.group==="Shared worlds"):WorkbenchTemplates.catalog;
+for(const group of [...new Set(pickerCatalog.map(e=>e.group))]){
  const opt=document.createElement("optgroup");opt.label=group;
- for(const item of WorkbenchTemplates.catalog.filter(e=>e.group===group)){
+ for(const item of pickerCatalog.filter(e=>e.group===group)){
   const o=document.createElement("option");o.value=item.id;o.textContent=item.name;opt.append(o);
  }
  picker.append(opt);
@@ -204,10 +284,16 @@ const follow={get checked(){return mode.value==="follow";},closest(){return {hid
 let cameraYaw=.72,zoom=1,freeCamera=null;
 const freeKeys=new Set();
 function focusPoint(){
- return moving?[x,world.height(x,z)+.65,z]:[0,choice.value==="arm"?1.9:.5,0];
+ const p=viewPosition();
+ return moving?[p.x,world.height(p.x,p.z)+.65,p.z]:[0,choice.value==="arm"?1.9:.5,0];
+}
+function viewPosition(){
+ if(trafficMode&&controlTarget==="train")return game.autoTrain;
+ if(trafficMode&&controlTarget==="signal")return {x:3.4,z:-3.4,heading:0};
+ return {x,z,heading};
 }
 function initFree(){
- const t=focusPoint(),yaw=moving?heading+Math.PI+(cameraYaw-.72):cameraYaw;
+ const t=focusPoint(),yaw=moving?viewPosition().heading+Math.PI+(cameraYaw-.72):cameraYaw;
  const d=(moving?4.8:6.2)/zoom,pitch=moving ? .40 : .55;
  freeCamera={x:t[0]+Math.sin(yaw)*d,y:t[1]+d*pitch,z:t[2]+Math.cos(yaw)*d,yaw:yaw+Math.PI,pitch:-Math.atan(pitch)};
 }
@@ -221,8 +307,8 @@ function moveFree(dt){
  if(follow.checked||!freeCamera)return;
  const c=freeCamera,s=(freeKeys.has("shift")?28:12)*dt;
  const f=Number(freeKeys.has("i"))-Number(freeKeys.has("k")),r=Number(freeKeys.has("l"))-Number(freeKeys.has("j"));
- c.x=clamp(c.x+(Math.sin(c.yaw)*f+Math.cos(c.yaw)*r)*s,-52,52);
- c.z=clamp(c.z+(Math.cos(c.yaw)*f-Math.sin(c.yaw)*r)*s,-52,52);
+ c.x=clamp(c.x+(Math.sin(c.yaw)*f+Math.cos(c.yaw)*r)*s,-world.edge,world.edge);
+ c.z=clamp(c.z+(Math.cos(c.yaw)*f-Math.sin(c.yaw)*r)*s,-world.edge,world.edge);
  c.y=clamp(c.y+(Number(freeKeys.has("u"))-Number(freeKeys.has("o")))*s,world.height(c.x,c.z)+.7,65);
 }
 window.addEventListener("keydown",e=>{
@@ -248,12 +334,12 @@ if(sceneRenderer){
  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();badge.textContent="3D view paused";});
  canvas.addEventListener("webglcontextrestored",()=>{sceneRenderer=window.WorkbenchScene.create(canvas);badge.innerHTML="<span></span> Live scene";});
 }
-let width=0,height=0,faces=[];
+let width=0,height=0,faces=[],pixelRatio=0,renderScale=1,qualityTime=0,qualityFrames=0;
 function dolly(amount){
  if(follow.checked){zoom=clamp(zoom*amount,.6,2.5);return;}
  if(!freeCamera)initFree();
  const c=freeCamera,d=(amount-1)*8;
- c.x=clamp(c.x+Math.sin(c.yaw)*d,-52,52);c.z=clamp(c.z+Math.cos(c.yaw)*d,-52,52);
+ c.x=clamp(c.x+Math.sin(c.yaw)*d,-world.edge,world.edge);c.z=clamp(c.z+Math.cos(c.yaw)*d,-world.edge,world.edge);
 }
 document.getElementById("zoomIn").addEventListener("click",()=>dolly(1.2));
 document.getElementById("zoomOut").addEventListener("click",()=>dolly(1/1.2));
@@ -341,9 +427,10 @@ function distanceRay(){
  return {distance:Math.max(2,Math.round(range*25)),hit:{from:[ox,oz],to:[ox+dx*range,oz+dz*range]}};
 }
 function updateSensors(){
- const px=moving?x:0,pz=moving?z:0,h=moving?heading:0;
+ const position=viewPosition();
+ const px=moving?position.x:0,pz=moving?position.z:0,h=moving?position.heading:0;
  const fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);
- const ray=moving?game.distanceRay():{distance:400,hit:null};
+ const ray=moving?game.distanceRay(trafficMode&&controlTarget!=="car"?position:game):{distance:400,hit:null};
  const lx=px+fx*.85-rx*.42,lz=pz+fz*.85-rz*.42;
  const rpx=px+fx*.85+rx*.42,rpz=pz+fz*.85+rz*.42;
  sensorState={...ray,light:lightField(lx,lz),rightLight:lightField(rpx,rpz),
@@ -401,8 +488,9 @@ function shadow(cx,cz,rx,rz){
 }
 // A playable top-down map remains available when WebGL cannot initialize.
 function drawWorldMap(){
- const center=!follow.checked&&freeCamera?[freeCamera.x,freeCamera.z]:moving?[x,z]:[0,0];
- const scale=zoom*Math.min(width/(moving&&follow.checked?20:55),height/(moving&&follow.checked?15:42));
+ const focus=viewPosition();
+ const center=!follow.checked&&freeCamera?[freeCamera.x,freeCamera.z]:moving?[focus.x,focus.z]:[0,0];
+ const scale=zoom*Math.min(width/(moving&&follow.checked?20:world.edge*2.2),height/(moving&&follow.checked?15:world.edge*1.8));
  const screen=(px,pz)=>[width/2+(px-center[0])*scale,height/2+(pz-center[1])*scale];
  const phase=cycle/180*2*Math.PI,day=clamp((Math.sin(phase)+.12)/.4,0,1);
  ctx.fillStyle="#172b32";ctx.fillRect(0,0,width,height);
@@ -411,11 +499,12 @@ function drawWorldMap(){
   const h=world.height(px,pz),v=Math.round(75+h*12);
   ctx.fillStyle="rgb("+v+","+(v+42)+","+(v+15)+")";ctx.fillRect(sx,sy,scale*3+1,scale*3+1);
  }
- function path(points,color,line){
+ function path(points,color,line,closed=true){
   ctx.beginPath();points.forEach((p,i)=>{const [a,b]=screen(p.x,p.z);i?ctx.lineTo(a,b):ctx.moveTo(a,b);});
-  ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=line*scale;ctx.lineJoin="round";ctx.stroke();
+  if(closed)ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,line*scale);ctx.lineJoin="round";ctx.stroke();
  }
  path(world.road,"#424c52",5.4);path(world.road,"#c9b878",.08);
+ if(trafficMode)for(const street of world.streets)path(street,"#424c52",5.4,false);
  path(world.rail,"#70675b",2.65);path(world.rail,"#a9b7bc",1.55);path(world.rail,"#534536",1.28);
  for(const o of world.obstacles){
   const [a,b]=screen(o.x,o.z);ctx.fillStyle=o.type==="tree"?"#3e8251":"#b5824b";
@@ -430,7 +519,18 @@ function drawWorldMap(){
    ctx.fillStyle="#45bba9";ctx.fillRect(-.75*scale,-1.05*scale,1.5*scale,(count>1?3.4:2.1)*scale);
    ctx.fillStyle="#ffe2a0";ctx.fillRect(-.48*scale,.84*scale,.96*scale,.15*scale);ctx.restore();
   }
- }else if(cargoMode){
+ }
+ if(trafficMode){
+  for(const s of world.signals){
+   const [a,b]=screen(s.x+3.4,s.z-3.4);
+   ctx.fillStyle=["#999","#f0584c","#f2b94b","#47d58c"][game.signal];ctx.beginPath();ctx.arc(a,b,Math.max(2,scale*.3),0,Math.PI*2);ctx.fill();
+  }
+  for(const p of [game.aiCar,game.autoTrain]){
+   const [a,b]=screen(p.x,p.z);ctx.save();ctx.translate(a,b);ctx.rotate(-p.heading);
+   ctx.fillStyle=p===game.aiCar?"#edac59":"#74a9db";ctx.fillRect(-.75*scale,-1.2*scale,1.5*scale,2.4*scale);ctx.restore();
+  }
+ }
+ if(cargoMode){
   const [a,b]=screen(world.drop.x,world.drop.z);ctx.strokeStyle="#75e2b9";ctx.beginPath();ctx.arc(a,b,world.drop.radius*scale,0,Math.PI*2);ctx.stroke();
   for(const c of game.cargo){const [u,v]=screen(c.x,c.z);ctx.fillStyle=c.delivered?"#58c899":"#d49b55";ctx.fillRect(u-.3*scale,v-.3*scale,.6*scale,.6*scale);}
   const tip=world.armTip(joints),[a1,b1]=screen(0,0),[a2,b2]=screen(tip.x,tip.z);
@@ -439,13 +539,22 @@ function drawWorldMap(){
  if(day<1){ctx.fillStyle="rgba(8,15,42,"+((1-day)*.48)+")";ctx.fillRect(0,0,width,height);}
 }
 function draw(time){
-  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);
-  if(rect.width&&rect.height&&(width!==rect.width||height!==rect.height)){
-    width=rect.width;height=rect.height;
+  const rawDt=last?Math.max(0,(time-last)/1000):0,dt=Math.min(rawDt,.12);last=time;
+  if(rawDt>0&&rawDt<1){
+   qualityTime+=rawDt;qualityFrames++;
+   if(qualityTime>=1){
+    const fps=qualityFrames/qualityTime;
+    if(fps<24)renderScale=Math.max(.65,renderScale-.1);
+    else if(fps>48)renderScale=Math.min(1,renderScale+.05);
+    qualityTime=0;qualityFrames=0;
+   }
+  }
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5)*renderScale;
+  if(rect.width&&rect.height&&(width!==rect.width||height!==rect.height||pixelRatio!==dpr)){
+    width=rect.width;height=rect.height;pixelRatio=dpr;
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     ctx?.setTransform(dpr,0,0,dpr,0,0);
   }
-  const rawDt=last?Math.max(0,(time-last)/1000):0,dt=Math.min(rawDt,.12);last=time;
   if(width&&height){
     const arm=choice.value==="arm",lights=choice.value==="lights";
     const values=bindings.map(readBinding);
@@ -466,9 +575,16 @@ function draw(time){
        joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
        if(cargoMode)game.stepCargo(dt,joints);
       }else if(moving){
-       const flags={boost:outputs[1]["pwm:10"]>0,brake:outputs[1]["pwm:11"]>0,lights:outputs[1]["pwm:13"]>0};
+       const flags=trafficMode?{boost:false,brake:outputs[1]["pwm:6"]>0,handbrake:outputs[1]["pwm:6"]>0,lights:true}
+        :{boost:outputs[1]["pwm:10"]>0,brake:outputs[1]["pwm:11"]>0,lights:outputs[1]["pwm:13"]>0};
        const steps=Math.max(1,Math.ceil(dt/.02));
-       for(let i=0;i<steps;i++)game.stepVehicle(dt/steps,values[0],values[1],flags);
+       const signal=outputs[1]["pwm:10"]>0?1:outputs[1]["pwm:11"]>0?2:outputs[1]["pwm:13"]>0?3:0;
+       for(let i=0;i<steps;i++){
+        if(trafficMode)game.stepTraffic(dt/steps,signal,controlTarget==="train"?values[0]/255*12:null);
+        const drive=!trafficMode||controlTarget==="car";
+        if(drive)game.stepVehicle(dt/steps,values[0],values[1],flags);
+        else{game.vx=game.vz=game.speed=game.slip=0;}
+       }
        x=game.x;z=game.z;heading=game.heading;wheel=game.wheel;
       }
     }
@@ -476,14 +592,21 @@ function draw(time){
     hudClock+=dt;
     if(hudClock>.2){
       hudClock=0;canvas.dataset.worldX=x.toFixed(3);canvas.dataset.worldZ=z.toFixed(3);
+      drawTrafficMap();
       const phase=cycle/180*2*Math.PI,sun=Math.sin(phase),daylight=clamp((sun+.12)/.4,0,1);
       const minutes=Math.floor(((cycle/180*24+6)%24)*60),hh=String(Math.floor(minutes/60)).padStart(2,"0"),mm=String(minutes%60).padStart(2,"0");
       document.getElementById("worldClock").textContent=(daylight>.7?"Day":daylight>.1?"Dusk":"Night")+" · "+hh+":"+mm;
       const mix=(a,b)=>"#"+a.map((v,i)=>Math.round(v+(b[i]-v)*daylight).toString(16).padStart(2,"0")).join("");
       document.querySelector(".stage").style.background="linear-gradient(180deg,"+mix([10,18,40],[58,94,119])+" 0%,"+mix([31,38,65],[145,174,184])+" 55%,"+mix([13,21,32],[55,81,86])+" 100%)";
       const status=document.getElementById("gameStatus");
-      status.hidden=!["car-game","train-rail","arm-cargo"].includes(example.id);
-      if(!status.hidden)status.textContent=cargoMode?"Cargo "+game.delivered+" / 3 · "+(game.held>=0?"Holding box":"Gripper empty")
+      status.hidden=!["traffic-world","car-game","train-rail","arm-cargo"].includes(example.id);
+      if(trafficMode){
+       const name=["Automatic","Red","Yellow","Green"][game.signal];
+       const manual=outputs[1]["pwm:10"]>0||outputs[1]["pwm:11"]>0||outputs[1]["pwm:13"]>0;
+       document.getElementById("signalState").textContent=(manual?"Manual":"Automatic")+" · "+name;
+      }
+      if(!status.hidden)status.textContent=trafficMode?"Car "+Math.abs(game.speed*3.6).toFixed(1)+" km/h · Train "+Math.abs(game.autoTrain.speed*3.6).toFixed(1)+" km/h · Drift "+Math.abs(game.slip).toFixed(0)+"°"+(game.brake?" · Handbrake":"")
+       :cargoMode?"Cargo "+game.delivered+" / 3 · "+(game.held>=0?"Holding box":"Gripper empty")
        :Math.abs(game.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Coasting / drive")+" · Lights "+(game.lights?"on":"off")+(example.id==="car-game"?" · Drift "+Math.abs(game.slip).toFixed(0)+"° · Gate "+game.nextCheckpoint+" · Laps "+game.laps:"");
       document.getElementById("worldPosition").textContent=arm
         ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"+(cargoMode?" · Wrist "+Math.round(joints[4])+"°":"")
@@ -492,13 +615,16 @@ function draw(time){
     }
     if(!sceneRenderer&&worldMode){drawWorldMap();requestAnimationFrame(draw);return;}
     if(sceneRenderer){
-      if(time-renderedAt<33){requestAnimationFrame(draw);return;}
+      const armIdle=cargoMode&&joints.every((v,i)=>Math.abs(v-values[i])<.2);
+      if(time-renderedAt<(armIdle?100:33)){requestAnimationFrame(draw);return;}
       renderedAt=time;
       const phase=cycle/180*2*Math.PI,sun=Math.sin(phase),daylight=clamp((sun+.12)/.4,0,1);
+      const focus=viewPosition();
       sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,
-       yaw:moving?heading+Math.PI+(cameraYaw-.72):cameraYaw,zoom,sensor:sensorState,exampleId:example.id,
+       yaw:moving?focus.heading+Math.PI+(cameraYaw-.72):cameraYaw,zoom,sensor:sensorState,exampleId:example.id,
        worldMode,beacon:world.beacon,beaconPosition:world.beacon,cargo:game.cargo,railDistance:game.railDistance,
-       cameraFocus:follow.checked?[x,z]:[freeCamera.x,freeCamera.z],
+       aiCar:game.aiCar,autoTrain:game.autoTrain,signal:game.signal,viewTarget:focus,controlTarget,
+       cameraFocus:follow.checked?[focus.x,focus.z]:[freeCamera.x,freeCamera.z],
        nextCheckpoint:game.nextCheckpoint,lights:game.lights,camera:follow.checked?null:freeView(),
        daylight,sunDir:[Math.cos(phase)*.85,Math.max(.15,sun),.42]});
       requestAnimationFrame(draw);return;

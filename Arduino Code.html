@@ -613,6 +613,16 @@ header::-webkit-scrollbar{
     <option value="uno-uno">Uno + Uno</option>
   </select>
   <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Board 1 · switch to Board 2</button>
+  <select id="worldProjectSelect" aria-label="Load a shared-world project into both boards" hidden>
+    <option value="">Current project</option>
+    <option value="traffic-world">Traffic and drift world</option>
+    <option value="arm-cargo">Cargo handling</option>
+  </select>
+  <select id="editorControlTarget" aria-label="Initial workbench control target" hidden>
+    <option value="car">Control · car</option>
+    <option value="train">Control · train</option>
+    <option value="signal">Control · traffic lights</option>
+  </select>
 
   <select id="examples" onchange="loadExample(this.value)">
     <option value="">Examples</option>
@@ -744,7 +754,7 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js?v=1.5.29"></script>
+<script src="js/workbench-templates.js?v=1.5.30"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -811,7 +821,40 @@ function updateBoardControls(){
     const next=activeBoard===1?2:1;
     tab.textContent="Board "+activeBoard+" · "+boardLabel(activeBoard)+" · switch to "+next;
   }
+  const worldSelect=document.getElementById("worldProjectSelect");
+  if(worldSelect){
+    worldSelect.hidden=projectLevel!=="intermediate";
+    worldSelect.value=["traffic-world","arm-cargo"].includes(selectedWorkbenchExample)?selectedWorkbenchExample:"";
+  }
+  const target=document.getElementById("editorControlTarget");
+  if(target){
+    target.hidden=projectLevel!=="intermediate"||selectedWorkbenchExample!=="traffic-world";
+    target.value=localStorage.getItem("workbench_control_target")||"car";
+  }
 }
+document.getElementById("worldProjectSelect").addEventListener("change",e=>{
+  const next=e.target.value;
+  if(!next||next===selectedWorkbenchExample)return;
+  const draftKey=id=>"workbench_draft_"+boardPair+"_"+id;
+  if(["traffic-world","arm-cargo"].includes(selectedWorkbenchExample)){
+    boardSketches[activeBoard]=getExpandedEditorCode();
+    localStorage.setItem(draftKey(selectedWorkbenchExample),JSON.stringify([boardSketches[1],boardSketches[2]]));
+  }
+  loadWorkbenchProject(next);
+  try{
+    const draft=JSON.parse(localStorage.getItem(draftKey(next))||"null");
+    if(Array.isArray(draft)&&draft.length===2&&draft.every(v=>typeof v==="string")){
+      [boardSketches[1],boardSketches[2]]=draft;
+      editor.value=boardSketches[1];
+      localStorage.setItem("arduino_code_board2",boardSketches[2]);
+      foldedCode.clear();updateAll();saveLocal();
+      consoleBox.textContent="Restored your saved sketches for "+WorkbenchTemplates.get(next,boardPair==="uno-esp32").name+".";
+    }
+  }catch(_error){}
+});
+document.getElementById("editorControlTarget").addEventListener("change",e=>{
+  localStorage.setItem("workbench_control_target",e.target.value);
+});
 function updateBoardHint(){
   const hint=document.getElementById("levelHint");
   if(!hint)return;
@@ -3791,7 +3834,7 @@ async function runSimulator(){
       multiURL.searchParams.set("board2",boardType(2));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
-      multiURL.searchParams.set("simVersion","1.5.29");
+      multiURL.searchParams.set("simVersion","1.5.30");
       window.location.href=multiURL.href;
       return;
     }
@@ -4719,7 +4762,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.29";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.30";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 
