@@ -1,9 +1,9 @@
 /* Pin assignments and sketch generation shared by the IDE and workspaces. */
 (function(root){
 "use strict";
-const digital=[4,5,6,7,8,9,10,11,12,13],analog=["A0","A1","A2","A3","A4","A5"];
+const digital=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],analog=["A0","A1","A2","A3","A4","A5"];
 const pwm=[5,6,9,10,11];
-function roles(type,esp){
+function baseRoles(type,esp){
  const a=(key,label,pin,options=digital)=>({key,label,pin,options,node:1});
  const b=(key,label,pin,options=digital)=>({key,label,pin,options,node:2});
  const inputs=[a("joyX","Joystick X","A1",analog),a("joyY","Joystick Y","A2",analog),
@@ -22,26 +22,41 @@ function roles(type,esp){
   b("led2","LED 2",esp?19:11,esp?[18,19,21,22,23,25,26,27,32,33]:digital),
   b("led3","LED 3",esp?21:13,esp?[18,19,21,22,23,25,26,27,32,33]:digital)];
 }
+const espOutputs=[2,4,5,12,13,14,15,18,19,21,22,23,25,26,27,32,33];
+const espInputs=[...espOutputs,34,35,36,39],espAnalog=[32,33,34,35,36,39];
+const espDefaults={joyX:34,joyY:35,range:36,button1:25,button2:26,button3:27,
+ motorA:18,dirA:19,boost:21,brake:22,lights:23,handbrake:13,brakeLed:14,base:18,rangeLed:23};
+function roles(type,esp,espA=false){
+ return baseRoles(type,esp).map(r=>{
+  const useEsp=r.node===1?espA:esp;
+  const analog=["joyX","joyY","range"].includes(r.key);
+  const input=r.key.startsWith("button")||r.key==="handbrake";
+  const motor=r.key==="motorA"||r.key==="motorB";
+  return {...r,source:r.pin,pin:r.node===1&&espA?espDefaults[r.key]:r.pin,
+   options:useEsp?(analog?espAnalog:input?espInputs:espOutputs):r.options};
+ });
+}
 function normalize(raw={}){
- const type=["car","arm","breadboard"].includes(raw.type)?raw.type:"breadboard",esp=raw.esp!==false;
+ const type=["car","arm","breadboard"].includes(raw.type)?raw.type:"breadboard",esp=raw.esp!==false,espA=raw.espA===true;
  const pins={};
- for(const r of roles(type,esp)){
+ for(const r of roles(type,esp,espA)){
   const value=raw.pins?.[r.key];
   pins[r.key]=r.options.some(p=>String(p)===String(value))?r.options.find(p=>String(p)===String(value)):r.pin;
  }
- return {type,esp,pins};
+ return {type,esp,espA,pins};
 }
 function validate(config){
  const c=normalize(config),used=new Set();
- for(const r of roles(c.type,c.esp)){
-  const id=r.node+":"+c.pins[r.key];
+ for(const r of roles(c.type,c.esp,c.espA)){
+  const p=c.pins[r.key],physical=!(r.node===1?c.espA:c.esp)&&typeof p==="number"&&p>=14?"A"+(p-14):p;
+  const id=r.node+":"+physical;
   if(used.has(id))return "Board "+(r.node===1?"A":"B")+" has two connections on "+c.pins[r.key]+".";
   used.add(id);
  }
  return "";
 }
 function pin(c,node,original){
- const r=roles(c.type,c.esp).find(r=>r.node===node&&String(r.pin)===String(original));
+ const r=roles(c.type,c.esp,c.espA).find(r=>r.node===node&&String(r.source)===String(original));
  return r?c.pins[r.key]:original;
 }
 function remapSketch(source,c,node){
@@ -51,9 +66,15 @@ function remapSketch(source,c,node){
 }
 function generate(raw){
  const c=normalize(raw),error=validate(c);if(error)throw Error(error);
+ function espFirst(source){
+  if(!c.espA)return source;
+  return source.replace("SoftwareSerial link(2, 3);","SoftwareSerial link(16, 17);")
+   .replace("#include <Servo.h>","#include <ESP32Servo.h>")
+   .replace(/analogRead\((\d+)\)/g,(_m,p)=>"map(analogRead("+p+"), 0, 4095, 0, 1023)");
+ }
  if(c.type!=="breadboard"){
   const sketches=WorkbenchTemplates.get(c.type==="car"?"traffic-world":"arm-cargo",c.esp).sketches;
-  return sketches.map((s,i)=>remapSketch(s,c,i+1));
+  return sketches.map((s,i)=>i===0?espFirst(remapSketch(s,c,1)):remapSketch(s,c,2));
  }
  const p=c.pins,serialA="#include <SoftwareSerial.h>\nSoftwareSerial link(2, 3);\n";
  const serialB="#include <SoftwareSerial.h>\nSoftwareSerial link("+(c.esp?"16, 17":"2, 3")+");\n";
@@ -64,7 +85,18 @@ function generate(raw){
  const b=serialB+"\nvoid setup(){\n"+[1,2,3].map(i=>"  pinMode("+p["led"+i]+", OUTPUT);").join("\n")+
   "\n  link.begin(9600);\n}\n\nvoid loop(){\n  if(link.available() >= 3){\n"+
   [1,2,3].map(i=>"    digitalWrite("+p["led"+i]+", link.read());").join("\n")+"\n  }\n  delay(10);\n}\n";
- return [a,b];
+ return [espFirst(a),b];
 }
-root.IDEProjects={roles,normalize,validate,pin,generate};
+function physicalPin(c,node,p){
+ return !(node===1?c.espA:c.esp)&&typeof p==="number"&&p>=14&&p<=19?"A"+(p-14):p;
+}
+function outputWarning(c,node,p){
+ const actual=String(physicalPin(c,node,p));
+ const outputs=roles(c.type,c.esp,c.espA).filter(r=>r.node===node&&
+  !["joyX","joyY","range","handbrake"].includes(r.key)&&!r.key.startsWith("button"));
+ if(outputs.some(r=>String(physicalPin(c,node,c.pins[r.key]))===actual))return "";
+ const label=(node===1?c.espA:c.esp)?"GPIO "+p:actual.startsWith("A")?actual:"D"+p;
+ return "Board "+(node===1?"A":"B")+" wrote to "+label+", which has no assigned output.";
+}
+root.IDEProjects={roles,normalize,validate,pin,generate,physicalPin,outputWarning,espOutputs,espInputs,espAnalog};
 })(window);

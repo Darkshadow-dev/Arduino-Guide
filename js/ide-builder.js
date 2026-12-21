@@ -4,6 +4,7 @@
 const key="arduino_ide_project_config";
 const byId=id=>document.getElementById(id);
 let draft;
+let mapRole="";
 function current(){
  try{const raw=JSON.parse(localStorage.getItem(key)||"null");return raw?IDEProjects.normalize(raw):null;}
  catch(_error){return null;}
@@ -13,38 +14,67 @@ function renderPins(){
  const area=byId("builderPins");area.replaceChildren();
  const groups=[1,2].map(n=>{
   const field=document.createElement("fieldset"),legend=document.createElement("legend");
-  legend.textContent="Board "+(n===1?"A · Arduino Uno":draft.esp?"B · ESP32":"B · Arduino Uno");
+  legend.textContent="Board "+(n===1?"A":"B")+" · "+((n===1?draft.espA:draft.esp)?"ESP32":"Arduino Uno");
   field.append(legend);area.append(field);return field;
  });
- for(const r of IDEProjects.roles(draft.type,draft.esp)){
+ for(const r of IDEProjects.roles(draft.type,draft.esp,draft.espA)){
   const label=document.createElement("label"),name=document.createElement("span"),select=document.createElement("select");
   name.textContent=r.label;select.setAttribute("aria-label",r.label+" pin");
-  for(const p of r.options){const option=document.createElement("option");option.value=String(p);option.textContent=typeof p==="number"?(r.node===2&&draft.esp?"GPIO ":"D")+p:p;select.append(option);}
+  for(const p of r.options){const option=document.createElement("option");option.value=String(p);option.textContent=typeof p==="number"?
+   ((r.node===1?draft.espA:draft.esp)?"GPIO "+p:p>=14?"A"+(p-14):"D"+p):p;select.append(option);}
   select.value=String(draft.pins[r.key]);
-  select.addEventListener("change",()=>{draft.pins[r.key]=select.value;showError();});
+  select.addEventListener("change",()=>{draft.pins[r.key]=select.value;showError();renderMap();});
   label.append(name,select);groups[r.node-1].append(label);
  }
- byId("builderWiring").textContent="Serial connection: A D3 TX → B "+(draft.esp?"GPIO 16 RX":"D2 RX")+
-  ", B "+(draft.esp?"GPIO 17 TX":"D3 TX")+" → A D2 RX. Connect grounds together."+
-  (draft.esp?" Use a suitable 5 V to 3.3 V level shifter into the ESP32.":"")+
+ byId("builderWiring").textContent="Serial connection: A "+(draft.espA?"GPIO 17 TX":"D3 TX")+" → B "+(draft.esp?"GPIO 16 RX":"D2 RX")+
+  ", B "+(draft.esp?"GPIO 17 TX":"D3 TX")+" → A "+(draft.espA?"GPIO 16 RX":"D2 RX")+". Connect grounds together."+
+  (draft.esp!==draft.espA?" Use a suitable level shifter on the 5 V signal into the ESP32.":"")+
+  (draft.esp||draft.espA?" ESP32 sketches require the ESP32 board package and ESPSoftwareSerial"+(draft.type==="arm"?" and ESP32Servo":"")+" libraries.":"")+
   (draft.type==="car"?" Connect motor outputs to a motor driver.":draft.type==="arm"?" Power servos from a suitable external supply.":" Use a resistor in series with each LED.")+
   " Buttons use active HIGH inputs with pull-down resistors.";
  showError();
+ renderMap();
+}
+function renderMap(){
+ if(!draft||!window.BoardPins)return;
+ const node=Number(byId("pinMapBoard").value),roles=IDEProjects.roles(draft.type,draft.esp,draft.espA).filter(r=>r.node===node);
+ if(!roles.some(r=>r.key===mapRole))mapRole=roles[0]?.key||"";
+ const select=byId("pinMapRole");select.replaceChildren();
+ for(const r of roles){const option=document.createElement("option");option.value=r.key;option.textContent=r.label;select.append(option);}
+ select.value=mapRole;
+ const role=roles.find(r=>r.key===mapRole);
+ BoardPins.render(byId("builderPinMap"),{
+  board:(node===1?draft.espA:draft.esp)?"esp32":"uno",
+  assignments:roles.map(r=>{
+   const p=draft.pins[r.key],isEsp=node===1?draft.espA:draft.esp;
+   return {...r,pin:!isEsp&&typeof p==="number"&&p>=14?"A"+(p-14):p};
+  }),selectedRole:mapRole,
+  onAssign:(p,info)=>{
+   const candidate=p.kind==="analog"&&role?.options.includes(14+Number(String(p.key).slice(1)))?14+Number(String(p.key).slice(1)):p.key;
+   if(!role?.options.some(v=>String(v)===String(candidate))){info.textContent=p.label+" cannot be used for "+(role?.label||"this connection")+". "+p.detail;return;}
+   const owner=roles.find(r=>r.key!==role.key&&(String(draft.pins[r.key])===String(candidate)||
+    p.kind==="analog"&&String(draft.pins[r.key])===String(p.key)));
+   if(owner){info.textContent=p.label+" is already connected to "+owner.label+".";return;}
+   draft.pins[role.key]=candidate;renderPins();
+  }
+ });
 }
 function showError(){
  const error=IDEProjects.validate(draft);
  byId("builderError").textContent=error||"Serial pins are reserved for the board connection.";
  byId("ideBuilderForm").querySelector('[type="submit"]').disabled=!!error;
 }
-function open(){
- draft=current()||IDEProjects.normalize({type:"breadboard",esp:boardPair==="uno-esp32"});
- byId("builderType").value=draft.type;byId("builderBoard").value=draft.esp?"esp":"uno";
+function open(type){
+ draft=current()||IDEProjects.normalize({type:"breadboard",esp:pairEsp(boardPair,2),espA:pairEsp(boardPair,1)});
+ if(type&&type!==draft.type)draft=IDEProjects.normalize({type,esp:draft.esp,espA:draft.espA});
+ byId("builderType").value=draft.type;byId("builderBoard").value=draft.esp?"esp":"uno";byId("builderBoardA").value=draft.espA?"esp":"uno";
+ byId("pinMapBoard").value="1";mapRole="";
  renderPins();byId("ideBuilderDialog").showModal();
 }
 function apply(config,sketches,name){
  const c=IDEProjects.normalize(config),error=IDEProjects.validate(c);if(error)throw Error(error);
  if(!Array.isArray(sketches)||sketches.length!==2||sketches.some(s=>typeof s!=="string"))throw Error("Two sketches are required.");
- setProjectLevel("intermediate");setBoardPair(c.esp?"uno-esp32":"uno-uno");activeBoard=1;
+ setProjectLevel("intermediate");setBoardPair((c.espA?"esp32":"uno")+"-"+(c.esp?"esp32":"uno"));activeBoard=1;
  selectedWorkbenchProject=c.type;selectedWorkbenchExample=c.type==="car"?"traffic-world":c.type==="arm"?"arm-cargo":"breadboard";
  localStorage.setItem("arduino_workbench_project",selectedWorkbenchProject);
  localStorage.setItem("arduino_workbench_example",selectedWorkbenchExample);
@@ -91,8 +121,11 @@ document.addEventListener("DOMContentLoaded",()=>{
  const dialog=byId("ideBuilderDialog");
  byId("filename").addEventListener("change",()=>{if(typeof saveLocal==="function")saveLocal();});
  for(const id of ["builderClose","builderCancel"])byId(id).addEventListener("click",()=>dialog.close());
- byId("builderType").addEventListener("change",e=>{draft=IDEProjects.normalize({type:e.target.value,esp:draft.esp});renderPins();});
- byId("builderBoard").addEventListener("change",e=>{draft=IDEProjects.normalize({type:draft.type,esp:e.target.value==="esp"});renderPins();});
+ byId("builderType").addEventListener("change",e=>{draft=IDEProjects.normalize({type:e.target.value,esp:draft.esp,espA:draft.espA});renderPins();});
+ byId("builderBoard").addEventListener("change",e=>{draft=IDEProjects.normalize({type:draft.type,esp:e.target.value==="esp",espA:draft.espA});renderPins();});
+ byId("builderBoardA").addEventListener("change",e=>{draft=IDEProjects.normalize({type:draft.type,esp:draft.esp,espA:e.target.value==="esp"});renderPins();});
+ byId("pinMapBoard").addEventListener("change",()=>{mapRole="";renderMap();});
+ byId("pinMapRole").addEventListener("change",e=>{mapRole=e.target.value;renderMap();});
  byId("ideBuilderForm").addEventListener("submit",e=>{
   e.preventDefault();
   try{apply(draft,IDEProjects.generate(draft),filename.value);dialog.close();}catch(error){byId("builderError").textContent=error.message;}

@@ -16,8 +16,10 @@ try{if(params.has("cfg")&&window.IDEProjects)built=IDEProjects.normalize(JSON.pa
 const mapped=(node,pin)=>built?IDEProjects.pin(built,node,pin):pin;
 const board2=params.get("board2")==="esp32:esp32:esp32"?"esp32:esp32:esp32":"arduino:avr:uno";
 const esp=board2.startsWith("esp32");
+const espA=built?.espA===true||params.get("board1")==="esp32:esp32:esp32";
 const frames={1:document.getElementById("boardOne"),2:document.getElementById("boardTwo")};
 const outputs={1:{},2:{}};
+const unwired=new Map();
 const pwm=(node,pin)=>outputs[node]["pwm:"+mapped(node,pin)]??0;
 const example=WorkbenchTemplates.get(params.get("example")||params.get("model"),esp);
 const choice=document.getElementById("modelChoice");choice.value=example.model;
@@ -79,7 +81,7 @@ let joyX=0,joyY=0;
 let sensorState={distance:400,light:0,rightLight:0,soil:512,temperature:512,humidity:55,hit:null};
 const lastInputs={};
 function sendInputs(node,force=false){
- const scale=node===2&&esp?4095/1023:1;
+ const scale=(node===2?esp:espA)?4095/1023:1;
  const a=v=>Math.round(clamp(v,0,1023)*scale);
  const analog=node===2&&esp
   ?{34:a(dial),35:a(sensorState.light),36:a(example.id==="rover-light"?sensorState.rightLight:sensorState.soil),39:a(sensorState.temperature)}
@@ -101,10 +103,10 @@ function sendInputs(node,force=false){
  if(node===1&&trafficMode)digital[9]=Number(handbrake&&controlTarget==="car");
  let wiredAnalog=analog,wiredDigital=digital;
  if(built&&node===1){
-  const used=IDEProjects.roles(built.type,built.esp).filter(r=>r.node===1);
+  const used=IDEProjects.roles(built.type,built.esp,built.espA).filter(r=>r.node===1);
   wiredAnalog={};wiredDigital={};
   for(const r of used){
-   const source=String(r.pin),dest=built.pins[r.key];
+   const source=String(r.source),dest=built.pins[r.key];
    if(Object.prototype.hasOwnProperty.call(analog,source))wiredAnalog[dest]=analog[source];
    if(Object.prototype.hasOwnProperty.call(digital,source))wiredDigital[dest]=digital[source];
   }
@@ -213,12 +215,12 @@ hint.textContent=projectHints[example.id]||(example.id==="car-speed"?"Hold 3 and
  :"Arrow keys move the stick. Keys 1, 2 and 3 press the buttons.");
 document.querySelector(".overlayDial").hidden=!(dialOnly.has(example.id)||example.id==="car-speed");
 for(const node of [1,2]){
- const name=node===2&&esp?"ESP32":"Arduino Uno";
+ const name=(node===2?esp:espA)?"ESP32":"Arduino Uno";
  document.getElementById(node===1?"boardOneTitle":"boardTwoTitle").textContent=name+" · "+(node===1?"A":"B");
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.31"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.32"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -243,6 +245,12 @@ window.addEventListener("message",event=>{
  const d=event.data;if(!d||!frames[d.node]||event.source!==frames[d.node].contentWindow)return;
  if(d.type==="GSE_WORKBENCH_OUTPUT"&&Number.isFinite(d.pin)&&Number.isFinite(d.value)){
   outputs[d.node][d.kind+":"+d.pin]=d.value;
+  if(built){
+   const warning=IDEProjects.outputWarning(built,Number(d.node),d.pin);
+   if(warning)unwired.set(d.node+":"+d.pin,warning);
+   const notice=document.getElementById("wireWarning");
+   if(notice&&unwired.size){notice.hidden=false;notice.textContent=[...unwired.values()].slice(-4).join(" ");}
+  }
   if(d.kind==="pwm")document.querySelectorAll('[data-led="'+d.node+':'+d.pin+'"]').forEach(led=>led.classList.toggle("active",d.value>0));
  }else if(d.type==="GSE_WORKBENCH_STATUS"){
   const s=document.getElementById("status"+d.node);s.textContent=d.text;s.className="boardStatus "+(d.level||"");s.title=d.text;

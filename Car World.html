@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Car World</title>
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
-<link rel="stylesheet" href="css/workbench.css?v=1.5.31">
-<link rel="stylesheet" href="css/car-world.css?v=1.5.31">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.32">
+<link rel="stylesheet" href="css/car-world.css?v=1.5.32">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -100,6 +100,7 @@
       <p>The joystick feeds board A A1 and A2. The dial feeds A0. Buttons 1, 2 and 3 feed D7, D8 and D12 on Uno boards, or GPIO 32, 33 and 27 on the ESP32.</p>
       <p>Distance uses pulseIn. Light, soil and temperature use A3, A4 and A5 on the Uno. DHT temperature and humidity readings also follow the rover position. The ESP32 analog equivalents are GPIO 35, 36 and 39. In the light-following project A3 and A4 are the left and right light sensors.</p>
       <p id="bridgeStatus" role="status">Virtual serial bridge ready.</p>
+      <p id="wireWarning" role="status" hidden></p>
       <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
     </details>
     <details class="mapping"><summary>About the simulation</summary>
@@ -112,12 +113,12 @@
     <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
   </div>
 </main>
-<script src="js/workbench-world.js?v=1.5.31"></script>
-<script src="js/workbench-game.js?v=1.5.31"></script>
-<script src="js/workbench-templates.js?v=1.5.31"></script>
-<script src="js/ide-projects.js?v=1.5.31"></script>
-<script src="js/workbench-scene.js?v=1.5.31"></script>
-<script src="js/car-world.js?v=1.5.31"></script>
-<script src="js/workbench-projects.js?v=1.5.31"></script>
+<script src="js/workbench-world.js?v=1.5.32"></script>
+<script src="js/workbench-game.js?v=1.5.32"></script>
+<script src="js/workbench-templates.js?v=1.5.32"></script>
+<script src="js/ide-projects.js?v=1.5.32"></script>
+<script src="js/workbench-scene.js?v=1.5.32"></script>
+<script src="js/car-world.js?v=1.5.32"></script>
+<script src="js/workbench-projects.js?v=1.5.32"></script>
 </body>
 </html>

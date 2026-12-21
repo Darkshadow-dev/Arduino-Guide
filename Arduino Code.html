@@ -584,13 +584,12 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
-<link rel="stylesheet" href="css/ide-builder.css?v=1.5.31">
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.32">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.32">
 </head>
 <body>
 
-<header>
-
-  <div id="brand">Arduino IDE Web</div>
+<header class="ideToolbar">
 
   <div class="ideFileMenu">
     <label for="filename">Project name</label>
@@ -605,12 +604,25 @@ header::-webkit-scrollbar{
       </div>
     </details>
   </div>
+  <details class="ideMenu" id="ideProjectsMenu"><summary>Projects</summary>
+    <div class="ideMenuItems">
+      <button type="button" data-level="beginner">Uno sketch</button>
+      <button type="button" data-level="advanced">ESP32 sketch</button>
+      <button type="button" data-project="breadboard">2 boards · breadboard</button>
+      <button type="button" data-project="car">Car world</button>
+      <button type="button" data-project="arm">Arm world</button>
+    </div>
+  </details>
+  <details class="ideMenu" id="ideExamplesMenu"><summary>Examples</summary>
+    <div class="ideMenuItems"><input id="exampleSearch" type="search" placeholder="Find an example" aria-label="Find an example">
+      <div id="exampleMenuItems"></div></div>
+  </details>
 <button onclick="openCodeBlocks()">Code Blocks</button>
   <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
 
   <div class="nav-separator"></div>
 
-  <details class="ideMenu"><summary>Run</summary>
+  <details class="ideMenu" id="ideRunMenu"><summary>Run</summary>
     <div class="ideMenuItems">
       <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile</button>
       <button type="button" onclick="IDEBuilder.open()">Build project</button>
@@ -622,14 +634,16 @@ header::-webkit-scrollbar{
   <label class="level-control" for="projectLevel">Project level</label>
   <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
     <option value="beginner">Basic · Uno + working sensors</option>
-    <option value="intermediate">Intermediate · two boards</option>
+    <option value="intermediate">2 boards</option>
     <option value="advanced">Advanced · ESP32 basics</option>
   </select>
   <select id="boardPair" aria-label="Choose the two boards" hidden onchange="setBoardPair(this.value)">
     <option value="uno-esp32">Uno + ESP32</option>
     <option value="uno-uno">Uno + Uno</option>
+    <option value="esp32-uno" hidden>ESP32 + Uno</option>
+    <option value="esp32-esp32" hidden>ESP32 + ESP32</option>
   </select>
-  <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Board 1 · switch to Board 2</button>
+  <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Switch</button>
   <select id="worldProjectSelect" aria-label="Load a shared-world project into both boards" hidden>
     <option value="">Current project</option>
     <option value="traffic-world">Traffic and drift world</option>
@@ -666,12 +680,15 @@ header::-webkit-scrollbar{
 
   <div class="nav-separator"></div>
 
-  <button onclick="go('Arduino Guide.html#home')">Home</button>
-  <button onclick="go('Examples.html#examples')">Examples</button>
-  <button onclick="go('Arduino Quiz.html')">Quizzes</button>
-  <button onclick="go('Arduino Tutorial.html#home')">Tutorials</button>
-  <button id="editorCommunityButton" data-online-only onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
-  <button onclick="go('Arduino Extended.html#home')">Registry text</button>
+  <button type="button" id="pinReferenceButton">Pins</button>
+  <details class="ideMenu" id="guideMenu"><summary>Guide</summary><div class="ideMenuItems">
+    <button onclick="go('Arduino Guide.html#home')">Home</button>
+    <button onclick="go('Examples.html#examples')">Examples page</button>
+    <button onclick="go('Arduino Quiz.html')">Quizzes</button>
+    <button onclick="go('Arduino Tutorial.html#home')">Tutorials</button>
+    <button id="editorCommunityButton" data-online-only onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
+    <button onclick="go('Arduino Extended.html#home')">Extended guide</button>
+  </div></details>
 
 
   <div id="liveCounter">
@@ -688,13 +705,27 @@ header::-webkit-scrollbar{
     <p>Choose a workspace and assign each connection to a board pin. Creating sketches replaces the editor contents. Save your project first if you need the current code.</p>
     <div class="builderChoices">
       <label>Workspace <select id="builderType"><option value="breadboard">Two-board breadboard</option><option value="car">Car world</option><option value="arm">Arm world</option></select></label>
+      <label>Board A <select id="builderBoardA"><option value="uno">Arduino Uno</option><option value="esp">ESP32</option></select></label>
       <label>Board B <select id="builderBoard"><option value="esp">ESP32</option><option value="uno">Arduino Uno</option></select></label>
     </div>
+    <section class="builderPinBrowser">
+      <p>Select a connection, then select its pin on the board map. Green pins have assigned connections.</p>
+      <div class="builderChoices">
+        <label>Pin map <select id="pinMapBoard"><option value="1">Board A</option><option value="2">Board B</option></select></label>
+        <label>Connection <select id="pinMapRole"></select></label>
+      </div>
+      <div id="builderPinMap" class="pinMap"></div>
+    </section>
     <div id="builderPins" class="builderPins"></div>
     <p id="builderWiring" class="builderWiring"></p>
     <p id="builderError" role="status"></p>
     <div class="builderActions"><button type="button" id="builderCancel">Cancel</button><button type="submit">Create sketches</button></div>
   </form>
+</dialog>
+<dialog id="pinReferenceDialog" aria-labelledby="pinReferenceTitle">
+  <div class="builderHeading"><h2 id="pinReferenceTitle">Board pins</h2><button type="button" id="closePinReference" aria-label="Close pin map">×</button></div>
+  <label>Board <select id="pinReferenceBoard"><option value="uno">Arduino Uno</option><option value="esp32">ESP32 DevKit</option></select></label>
+  <div id="referencePinMap" class="pinMap"></div>
 </dialog>
 <input type="file" id="ideProjectInput" accept=".json,.arduinoproject" hidden>
 <div id="levelHint" role="status" aria-live="polite">Basic keeps one Arduino, simple code, and the working sensors easy to find.</div>
@@ -786,9 +817,11 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js?v=1.5.31"></script>
-<script src="js/ide-projects.js?v=1.5.31"></script>
-<script src="js/ide-builder.js?v=1.5.31"></script>
+<script src="js/workbench-templates.js?v=1.5.32"></script>
+<script src="js/ide-projects.js?v=1.5.32"></script>
+<script src="js/board-pins.js?v=1.5.32"></script>
+<script src="js/ide-builder.js?v=1.5.32"></script>
+<script src="js/ide-menus.js?v=1.5.32"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -840,9 +873,11 @@ let projectLevel = "beginner";
 let activeBoard = 1;
 let selectedWorkbenchProject = localStorage.getItem("arduino_workbench_project") || "car";
 let selectedWorkbenchExample = localStorage.getItem("arduino_workbench_example") || selectedWorkbenchProject;
-let boardPair = localStorage.getItem("arduino_board_pair") === "uno-uno" ? "uno-uno" : "uno-esp32";
+const boardPairs=["uno-uno","uno-esp32","esp32-uno","esp32-esp32"];
+let boardPair = boardPairs.includes(localStorage.getItem("arduino_board_pair"))?localStorage.getItem("arduino_board_pair"):"uno-esp32";
+function pairEsp(pair,node){return pair.split("-")[node-1]==="esp32";}
 function boardType(node){
-  return (projectLevel === "advanced" || (projectLevel === "intermediate" && node === 2 && boardPair === "uno-esp32"))
+  return (projectLevel === "advanced" || (projectLevel === "intermediate" && pairEsp(boardPair,node)))
     ? "esp32:esp32:esp32" : "arduino:avr:uno";
 }
 function boardLabel(node){return boardType(node) === "esp32:esp32:esp32" ? "ESP32" : "Arduino Uno";}
@@ -852,8 +887,8 @@ function updateBoardControls(){
   const tab=document.getElementById("boardTabButton");
   if(tab){
     tab.hidden=projectLevel!=="intermediate";
-    const next=activeBoard===1?2:1;
-    tab.textContent="Board "+activeBoard+" · "+boardLabel(activeBoard)+" · switch to "+next;
+    tab.textContent=activeBoard===1?"Switch":"Back";
+    tab.title="Editing "+boardLabel(activeBoard)+" · "+(activeBoard===1?"Switch to the other board":"Back to the first board");
   }
   const worldSelect=document.getElementById("worldProjectSelect");
   if(worldSelect){
@@ -898,12 +933,12 @@ function updateBoardHint(){
     :"5 V logic · 10-bit analog readings (0–1023). Analog inputs start at A0.");
 }
 function setBoardPair(value){
-  const next=value==="uno-uno"?"uno-uno":"uno-esp32";
-  const oldTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,boardPair==="uno-esp32");
-  if(projectLevel==="intermediate" && next!==boardPair && editor){
+  const next=boardPairs.includes(value)?value:"uno-esp32";
+  const oldTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,pairEsp(boardPair,2));
+  if(projectLevel==="intermediate" && next!==boardPair && editor&&!pairEsp(next,1)&&!pairEsp(boardPair,1)&&!window.IDEBuilder?.current()){
     boardSketches[activeBoard]=getExpandedEditorCode();
     if(boardSketches[1]===oldTemplate.sketches[0] && boardSketches[2]===oldTemplate.sketches[1]){
-      const newTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,next==="uno-esp32");
+      const newTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,pairEsp(next,2));
       boardSketches[1]=newTemplate.sketches[0];
       boardSketches[2]=newTemplate.sketches[1];
       editor.value=boardSketches[activeBoard];
@@ -3869,10 +3904,11 @@ async function runSimulator(){
       multiURL.searchParams.set("gse1",tokenOne);
       multiURL.searchParams.set("gse2",tokenTwo);
       multiURL.searchParams.set("board2",boardType(2));
+      multiURL.searchParams.set("board1",boardType(1));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
       if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
-      multiURL.searchParams.set("simVersion","1.5.31");
+      multiURL.searchParams.set("simVersion","1.5.32");
       window.location.href=multiURL.href;
       return;
     }
@@ -3892,7 +3928,7 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
-    simulatorURL.searchParams.set("simVersion", "1.5.18");
+    simulatorURL.searchParams.set("simVersion", "1.5.32");
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -3928,6 +3964,7 @@ async function runSimulator(){
 // Two-board examples use the workbench's default output connections.
 function loadWorkbenchProject(id){
   window.IDEBuilder?.clear();
+  if(pairEsp(boardPair,1))setBoardPair("uno-"+(pairEsp(boardPair,2)?"esp32":"uno"));
   const template=WorkbenchTemplates.get(id,boardPair==="uno-esp32");
   setProjectLevel("beginner");
   setProjectLevel("intermediate");
@@ -4802,7 +4839,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.31";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.32";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

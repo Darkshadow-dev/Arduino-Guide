@@ -27,4 +27,5 @@ section,.logs{background:#152630;border:1px solid #304a58;border-radius:14px;pad
 #benchStick i{position:absolute;left:50%;top:50%;width:27px;height:27px;background:#49bbaa;border:2px solid #a5f3e3;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .runtimeFrames{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;overflow:hidden;pointer-events:none;z-index:-1}.runtimeFrames iframe{position:absolute;width:2px;height:2px;border:0}
 pre{white-space:pre-wrap;max-height:200px;overflow:auto;color:#a1e9c3}
+#wireWarning{color:#ffc578;border-left:3px solid #df9c44;padding-left:10px}
 @media(max-width:760px){.circuit{grid-template-columns:1fr 1fr}.breadboard{grid-column:1/-1;grid-row:2}.board{padding:8px}}

@@ -7,17 +7,19 @@ try{if(params.has("cfg"))raw=JSON.parse(params.get("cfg"));}catch(_error){}
 const config=IDEProjects.normalize({...raw,type:"breadboard"}),p=config.pins;
 const frames=[document.getElementById("boardOne"),document.getElementById("boardTwo")];
 const buttons=[0,0,0],stick=document.getElementById("benchStick");
+const unwired=new Map();
 let x=512,y=512;
+document.getElementById("boardA").querySelector("strong").textContent=config.espA?"ESP32":"Arduino Uno";
 document.getElementById("nameB").textContent=config.esp?"ESP32":"Arduino Uno";
-for(const r of IDEProjects.roles("breadboard",config.esp)){
- const tag=document.createElement("span");tag.dataset.role=r.key;tag.textContent=r.label+" · "+(typeof p[r.key]==="number"?(r.node===2&&config.esp?"GPIO ":"D")+p[r.key]:p[r.key]);
+for(const r of IDEProjects.roles("breadboard",config.esp,config.espA)){
+ const tag=document.createElement("span");tag.dataset.role=r.key;tag.textContent=r.label+" · "+(typeof p[r.key]==="number"?((r.node===1?config.espA:config.esp)?"GPIO ":"D")+p[r.key]:p[r.key]);
  document.getElementById(r.node===1?"pinsA":"pinsB").append(tag);
 }
 function drawWires(){
  const circuit=document.getElementById("circuit"),layer=document.getElementById("wireLayer"),bounds=circuit.getBoundingClientRect();
  if(!bounds.width||!bounds.height)return;
  layer.setAttribute("viewBox","0 0 "+bounds.width+" "+bounds.height);layer.replaceChildren();
- for(const r of IDEProjects.roles("breadboard",config.esp)){
+ for(const r of IDEProjects.roles("breadboard",config.esp,config.espA)){
   const tag=circuit.querySelector('[data-role="'+r.key+'"]');
   const part=circuit.querySelector('[data-part="'+(r.key.startsWith("joy")?"joy":r.key.startsWith("button")?"buttons":"leds")+'"]');
   if(!tag||!part)continue;
@@ -33,19 +35,25 @@ function drawWires(){
 new ResizeObserver(drawWires).observe(document.getElementById("circuit"));
 requestAnimationFrame(drawWires);
 function send(){
- frames[0].contentWindow?.postMessage({type:"GSE_WORKBENCH_INPUTS",analog:{[p.joyX]:x,[p.joyY]:y},
+ const scale=config.espA?4095/1023:1;
+ frames[0].contentWindow?.postMessage({type:"GSE_WORKBENCH_INPUTS",analog:{[p.joyX]:Math.round(x*scale),[p.joyY]:Math.round(y*scale)},
   digital:{[p.button1]:buttons[0],[p.button2]:buttons[1],[p.button3]:buttons[2]}},location.origin);
 }
 frames.forEach((frame,i)=>{
  frame.addEventListener("load",send);
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+(i+1))||"",board:i&&config.esp?"esp32:esp32:esp32":"arduino:avr:uno",node:String(i+1),embed:"1",simVersion:"1.5.31"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+(i+1))||"",board:(i?config.esp:config.espA)?"esp32:esp32:esp32":"arduino:avr:uno",node:String(i+1),embed:"1",simVersion:"1.5.32"}))url.searchParams.set(k,v);
  frame.src=url.href;
 });
 window.addEventListener("message",e=>{
  if(e.origin!==location.origin||!e.data)return;
  const d=e.data,n=Number(d.node);
  if(![1,2].includes(n)||e.source!==frames[n-1].contentWindow)return;
+ if(d.type==="GSE_WORKBENCH_OUTPUT"&&Number.isFinite(d.pin)){
+  const warning=IDEProjects.outputWarning(config,n,d.pin),notice=document.getElementById("wireWarning");
+  if(warning)unwired.set(n+":"+d.pin,warning);
+  if(unwired.size){notice.hidden=false;notice.textContent=[...unwired.values()].slice(-4).join(" ");}
+ }
  if(d.type==="GSE_WORKBENCH_OUTPUT"&&n===2&&d.kind==="pwm"){
   [1,2,3].forEach((i)=>{if(String(d.pin)===String(p["led"+i]))document.querySelectorAll("#benchLeds i")[i-1].classList.toggle("on",d.value>0);});
  }else if(d.type==="GSE_WORKBENCH_STATUS"){
