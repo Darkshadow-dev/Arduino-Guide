@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Board Breadboard</title>
+<link rel="stylesheet" href="css/breadboard-workspace.css?v=1.5.32">
+</head>
+<body>
+<header><div><small>ARDUINO IDE · WORKSPACE</small><h1>Two Board Breadboard</h1></div><button type="button" id="backEditor">Back to editor</button></header>
+<main>
+ <section class="bench">
+  <div class="benchHeading"><div><small>LIVE CIRCUIT</small><h2>Board connections</h2></div><output id="benchStatus">Loading boards</output></div>
+  <div class="circuit" id="circuit" aria-label="Two boards connected to a shared breadboard">
+   <svg id="wireLayer" aria-hidden="true"></svg>
+   <div class="board" id="boardA"><span>BOARD A</span><strong>Arduino Uno</strong><div class="chip"></div><div class="pinList" id="pinsA"></div></div>
+   <div class="breadboard"><span>SHARED BREADBOARD</span><div class="rail red"></div><div class="holes"></div><div class="channel"></div><div class="holes"></div><div class="rail blue"></div>
+    <div class="parts"><div class="stickPart" data-part="joy">Joystick</div><div data-part="buttons">1 · 2 · 3</div><div id="benchLeds" data-part="leds" class="benchLeds"><i></i><i></i><i></i></div></div>
+   </div>
+   <div class="board" id="boardB"><span>BOARD B</span><strong id="nameB">ESP32</strong><div class="chip"></div><div class="pinList" id="pinsB"></div></div>
+  </div>
+  <p class="note">Connection labels show the assigned pins. Buttons and joystick feed board A. Board B drives the three LEDs through the virtual serial link.</p>
+  <p id="wireWarning" class="note" role="status" hidden></p>
+ </section>
+ <section class="controls"><h2>Inputs</h2><div class="inputRow">
+  <div><div id="benchStick" tabindex="0" aria-label="Joystick, use arrow keys"><i></i></div><p>Joystick · arrows or WASD</p></div>
+  <div class="buttons"><button data-button="1">1</button><button data-button="2">2</button><button data-button="3">3</button></div>
+ </div></section>
+ <details class="logs"><summary>Board consoles</summary><pre id="logA"></pre><pre id="logB"></pre></details>
+</main>
+<div class="runtimeFrames" aria-hidden="true"><iframe id="boardOne" title="Board A" tabindex="-1"></iframe><iframe id="boardTwo" title="Board B" tabindex="-1"></iframe></div>
+<script src="js/ide-projects.js?v=1.5.32"></script>
+<script src="js/breadboard-workspace.js?v=1.5.32"></script>
+</body>
+</html>
