@@ -1,0 +1,4 @@
+/* Arm workspace presentation. */
+.armWorld .examplePicker,.armWorld #trafficControls,.armWorld #trafficMap{display:none!important}
+.armWorld .stage{background:radial-gradient(ellipse at 38% 18%,#486879,transparent 55%),linear-gradient(#263d50,#162c32)}
+.armWorld .projectArea{border-color:#485d70}

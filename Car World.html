@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car World</title>
+<link rel="icon" type="image/png" href="Images/Website-Guide.png">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.31">
+<link rel="stylesheet" href="css/car-world.css?v=1.5.31">
+</head>
+<body>
+<header class="workbenchHeader">
+  <div><small>EDITOR V1 · INTERMEDIATE</small><h1>Car World</h1></div>
+  <button type="button" onclick="history.back()">Back to editor</button>
+</header>
+<main class="workbenchLayout">
+  <section class="projectArea" aria-label="Project world">
+    <div class="projectHeader">
+      <div><small>PROJECT WORLD</small><h2>3D scene</h2></div>
+      <div class="examplePicker"><label for="exampleChoice">Project example</label>
+        <select id="exampleChoice"></select><button type="button" id="loadExampleButton">Load</button>
+      </div>
+    </div>
+    <p id="exampleStatus" class="exampleStatus" role="status"></p>
+    <div id="trafficControls" class="trafficControls" hidden>
+      <label for="controlTarget">Control target</label>
+      <select id="controlTarget">
+        <option value="car">Player car</option>
+        <option value="train">Train · manual override</option>
+      </select>
+      <span id="signalState" role="status">Traffic signals · automatic</span>
+      <button id="handbrakeButton" type="button" aria-pressed="false">Hold handbrake · Space</button>
+    </div>
+    <select id="modelChoice" hidden aria-hidden="true">
+      <option value="car">Car</option><option value="rover">Rover</option>
+      <option value="arm">Arm</option><option value="lights">Lights</option><option value="train">Train</option>
+    </select>
+    <div class="stage">
+      <canvas id="projectCanvas" aria-label="Live animated 3D project scene"></canvas>
+      <div class="stageBadge"><span></span> <output id="worldClock">Day · 12:00</output></div>
+      <details id="trafficMap" class="trafficMap" hidden open>
+        <summary>World map</summary>
+        <canvas id="trafficMapCanvas" width="220" height="220" aria-label="World map showing the player, autonomous car, train and signals"></canvas>
+        <p><span>● You</span> <span>● Auto car</span> <span>● Train</span></p>
+      </details>
+      <div id="gameStatus" class="gameStatus" aria-label="Game status" hidden></div>
+      <div class="sensorHUD" aria-label="Live sensor readings">
+        <small>SENSORS</small>
+        <div id="cargoReadout" hidden><span>Grip range</span><output id="cargoRange">—</output></div>
+        <div><span>Distance</span><output id="sensorDistance">—</output></div>
+        <div><span>Light</span><output id="sensorLight">—</output></div>
+        <div id="rightLightRow" hidden><span>Right light</span><output id="sensorRightLight">—</output></div>
+        <div><span>Soil</span><output id="sensorSoil">—</output></div>
+        <div><span>Temperature</span><output id="sensorTemperature">—</output></div>
+        <div><span>Humidity</span><output id="sensorHumidity">—</output></div>
+        <div id="fieldLegend" class="fieldLegend" hidden><span id="fieldLow"></span><i></i><span id="fieldHigh"></span></div>
+      </div>
+      <details class="controlsOverlay" id="controlsOverlay" open>
+        <summary><span>Controls</span><span class="overlayChevron" aria-hidden="true">▴</span></summary>
+        <div class="overlayBody">
+          <div class="overlayStick"><div id="joystickPad" tabindex="0" role="group" aria-label="Joystick. Use arrow keys or WASD."><span class="stick"></span></div><span>Arrow keys</span></div>
+          <div class="overlayButtons" aria-label="Three project buttons">
+            <button type="button" data-control="1" aria-label="Button 1, key 1">1</button>
+            <button type="button" data-control="2" aria-label="Button 2, key 2">2</button>
+            <button type="button" data-control="3" aria-label="Button 3, key 3">3</button>
+          </div>
+        </div>
+        <p id="controlHint" class="overlayHint"></p>
+        <p class="overlayDial">Dial <output id="dialValue">512</output></p>
+      </details>
+    </div>
+    <div class="stageFooter">
+      <p id="worldPosition" class="worldPosition" aria-label="Project state"></p>
+      <div class="stageActions">
+        <div class="cameraTools" aria-label="Camera controls">
+          <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          <button id="resetCamera" type="button">Reset view</button>
+        </div>
+        <button id="pauseStage" type="button">Pause world</button>
+        <button id="resetStage" type="button">Reset position</button>
+        <label for="cameraMode">Camera</label>
+        <select id="cameraMode"><option value="follow">Follow</option><option value="free">Free</option></select>
+      </div>
+    </div>
+    <p class="sceneHint">Drag to look around. In free camera use I J K L to move and U / O to rise or descend. Arrow keys or WASD move the joystick. 1, 2, 3 press the buttons.</p>
+  </section>
+  <section class="diagnostics" aria-label="Board diagnostics">
+    <details class="mapping"><summary>Boards and consoles</summary>
+      <div class="diagnosticGrid">
+        <article class="controlCard"><div class="boardHeading"><h3 id="boardOneTitle">Arduino Uno · A</h3><span id="status1" class="boardStatus">Loading</span></div>
+          <div class="ledRow" id="boardALeds"><span>LEDs</span><i data-led="1:13" title="D13"></i><i data-led="1:12" title="D12"></i><i data-led="1:11" title="D11"></i></div>
+          <details class="consolePanel"><summary>Console A</summary><pre id="console1"></pre></details></article>
+        <article class="controlCard"><div class="boardHeading"><h3 id="boardTwoTitle">Board B</h3><span id="status2" class="boardStatus">Loading</span></div>
+          <div class="ledRow"><span>LEDs</span><i data-led="2:13" title="D13"></i><i data-led="2:12" title="D12"></i><i data-led="2:11" title="D11"></i></div>
+          <details class="consolePanel"><summary>Console B</summary><pre id="console2"></pre></details></article>
+      </div>
+    </details>
+    <details class="mapping"><summary>Sensor connections</summary>
+      <p>The joystick feeds board A A1 and A2. The dial feeds A0. Buttons 1, 2 and 3 feed D7, D8 and D12 on Uno boards, or GPIO 32, 33 and 27 on the ESP32.</p>
+      <p>Distance uses pulseIn. Light, soil and temperature use A3, A4 and A5 on the Uno. DHT temperature and humidity readings also follow the rover position. The ESP32 analog equivalents are GPIO 35, 36 and 39. In the light-following project A3 and A4 are the left and right light sensors.</p>
+      <p id="bridgeStatus" role="status">Virtual serial bridge ready.</p>
+      <label><input id="serialBridgeToggle" type="checkbox" checked> Enable virtual serial bridge</label>
+    </details>
+    <details class="mapping"><summary>About the simulation</summary>
+      <p>Sensor readings come from the shared bounded world. Distance measures obstacles ahead, light comes from the beacon, and soil and temperature vary by location. Driving includes traction, braking and air resistance. The day and night cycle lasts three minutes. In the traffic world, 1 boosts, 2 brakes and 3 toggles headlights. Hold Space or the handbrake button while turning to drift. Traffic signals run automatically.</p>
+      <p>In Cargo handling, move the arm toward a box, hold 1 to open or 2 to close the gripper, and hold 3 while moving the joystick to adjust the elbow and wrist. Place boxes in the marked zone.</p>
+    </details>
+  </section>
+  <div class="runtimeFrames" aria-hidden="true">
+    <iframe id="boardOne" title="Board A simulator" tabindex="-1"></iframe>
+    <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
+  </div>
+</main>
+<script src="js/workbench-world.js?v=1.5.31"></script>
+<script src="js/workbench-game.js?v=1.5.31"></script>
+<script src="js/workbench-templates.js?v=1.5.31"></script>
+<script src="js/ide-projects.js?v=1.5.31"></script>
+<script src="js/workbench-scene.js?v=1.5.31"></script>
+<script src="js/car-world.js?v=1.5.31"></script>
+<script src="js/workbench-projects.js?v=1.5.31"></script>
+</body>
+</html>

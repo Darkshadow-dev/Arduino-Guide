@@ -584,6 +584,7 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.31">
 </head>
 <body>
 
@@ -591,16 +592,32 @@ header::-webkit-scrollbar{
 
   <div id="brand">Arduino IDE Web</div>
 
-  <button onclick="newProject()">New</button>
-  <button onclick="document.getElementById('fileInput').click()">Open</button>
-  <button onclick="saveFile()">Save</button>
+  <div class="ideFileMenu">
+    <label for="filename">Project name</label>
+    <input id="filename" value="project" aria-label="Project name">
+    <details class="ideMenu"><summary>File</summary>
+      <div class="ideMenuItems">
+        <button type="button" onclick="IDEBuilder.newFile()">New project</button>
+        <button type="button" onclick="document.getElementById('fileInput').click()">Open sketch</button>
+        <button type="button" onclick="saveFile()">Save sketch</button>
+        <button type="button" onclick="IDEBuilder.openFile()">Open project</button>
+        <button type="button" onclick="IDEBuilder.saveFile()">Save project</button>
+      </div>
+    </details>
+  </div>
 <button onclick="openCodeBlocks()">Code Blocks</button>
   <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
 
   <div class="nav-separator"></div>
 
-  <button class="primary online-only" id="editorCompileButton" onclick="compileCode()">Compile</button>
-  <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Run Simulator</button>
+  <details class="ideMenu"><summary>Run</summary>
+    <div class="ideMenuItems">
+      <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile</button>
+      <button type="button" onclick="IDEBuilder.open()">Build project</button>
+      <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Simulator</button>
+    </div>
+  </details>
+  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()">Build</button>
 
   <label class="level-control" for="projectLevel">Project level</label>
   <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
@@ -646,7 +663,6 @@ header::-webkit-scrollbar{
     <option value="oled-multiple">Two OLED Displays</option>
   </select>
 
-  <input id="filename" value="project">
 
   <div class="nav-separator"></div>
 
@@ -665,6 +681,22 @@ header::-webkit-scrollbar{
   </div>
 
 </header>
+<dialog id="ideBuilderDialog" aria-labelledby="ideBuilderTitle">
+  <form id="ideBuilderForm">
+    <div class="builderHeading"><div><small>PROJECT BUILDER</small><h2 id="ideBuilderTitle">Build your workspace</h2></div>
+      <button type="button" id="builderClose" aria-label="Close builder">×</button></div>
+    <p>Choose a workspace and assign each connection to a board pin. Creating sketches replaces the editor contents. Save your project first if you need the current code.</p>
+    <div class="builderChoices">
+      <label>Workspace <select id="builderType"><option value="breadboard">Two-board breadboard</option><option value="car">Car world</option><option value="arm">Arm world</option></select></label>
+      <label>Board B <select id="builderBoard"><option value="esp">ESP32</option><option value="uno">Arduino Uno</option></select></label>
+    </div>
+    <div id="builderPins" class="builderPins"></div>
+    <p id="builderWiring" class="builderWiring"></p>
+    <p id="builderError" role="status"></p>
+    <div class="builderActions"><button type="button" id="builderCancel">Cancel</button><button type="submit">Create sketches</button></div>
+  </form>
+</dialog>
+<input type="file" id="ideProjectInput" accept=".json,.arduinoproject" hidden>
 <div id="levelHint" role="status" aria-live="polite">Basic keeps one Arduino, simple code, and the working sensors easy to find.</div>
 <input
   type="file"
@@ -754,7 +786,9 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js?v=1.5.30"></script>
+<script src="js/workbench-templates.js?v=1.5.31"></script>
+<script src="js/ide-projects.js?v=1.5.31"></script>
+<script src="js/ide-builder.js?v=1.5.31"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -814,7 +848,7 @@ function boardType(node){
 function boardLabel(node){return boardType(node) === "esp32:esp32:esp32" ? "ESP32" : "Arduino Uno";}
 function updateBoardControls(){
   const pair=document.getElementById("boardPair");
-  if(pair){pair.hidden=projectLevel!=="intermediate";pair.value=boardPair;}
+  if(pair){pair.hidden=projectLevel!=="intermediate"||!!window.IDEBuilder?.current();pair.value=boardPair;}
   const tab=document.getElementById("boardTabButton");
   if(tab){
     tab.hidden=projectLevel!=="intermediate";
@@ -823,12 +857,12 @@ function updateBoardControls(){
   }
   const worldSelect=document.getElementById("worldProjectSelect");
   if(worldSelect){
-    worldSelect.hidden=projectLevel!=="intermediate";
+    worldSelect.hidden=projectLevel!=="intermediate"||!!window.IDEBuilder?.current();
     worldSelect.value=["traffic-world","arm-cargo"].includes(selectedWorkbenchExample)?selectedWorkbenchExample:"";
   }
   const target=document.getElementById("editorControlTarget");
   if(target){
-    target.hidden=projectLevel!=="intermediate"||selectedWorkbenchExample!=="traffic-world";
+    target.hidden=projectLevel!=="intermediate"||selectedWorkbenchExample!=="traffic-world"||!!window.IDEBuilder?.current();
     target.value=localStorage.getItem("workbench_control_target")||"car";
   }
 }
@@ -3740,6 +3774,7 @@ function downloadHex(){
 ========================= */
 
 function setProjectLevel(level, persist=true){
+  if(level!=="intermediate")window.IDEBuilder?.clear();
   if(editor && activeBoard) boardSketches[activeBoard] = editor.value;
   projectLevel = ["beginner","intermediate","advanced"].includes(level) ? level : "beginner";
   if(projectLevel !== "intermediate" && activeBoard === 2){
@@ -3819,7 +3854,7 @@ async function runSimulator(){
 
 
   try{
-    boardSketches[activeBoard]=code;
+    boardSketches[activeBoard]=getExpandedEditorCode();
     const boardName=filename.value || "project";
     if(projectLevel === "intermediate"){
       const codeOne=boardSketches[1] || defaultSketch();
@@ -3828,13 +3863,16 @@ async function runSimulator(){
         createGSEProgram(codeOne,boardType(1),boardName+"-board-1"),
         createGSEProgram(codeTwo,boardType(2),boardName+"-board-2")
       ]);
-      const multiURL=new URL("Arduino Multi Board.html",window.location.href);
+      const built=window.IDEBuilder?.current();
+      const page=built?({car:"Car World.html",arm:"Arm World.html",breadboard:"Two Board Breadboard.html"}[built.type]):"Arduino Multi Board.html";
+      const multiURL=new URL(page,window.location.href);
       multiURL.searchParams.set("gse1",tokenOne);
       multiURL.searchParams.set("gse2",tokenTwo);
       multiURL.searchParams.set("board2",boardType(2));
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
-      multiURL.searchParams.set("simVersion","1.5.30");
+      if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
+      multiURL.searchParams.set("simVersion","1.5.31");
       window.location.href=multiURL.href;
       return;
     }
@@ -3889,6 +3927,7 @@ async function runSimulator(){
 
 // Two-board examples use the workbench's default output connections.
 function loadWorkbenchProject(id){
+  window.IDEBuilder?.clear();
   const template=WorkbenchTemplates.get(id,boardPair==="uno-esp32");
   setProjectLevel("beginner");
   setProjectLevel("intermediate");
@@ -3913,6 +3952,7 @@ function loadWorkbenchProject(id){
 }
 
 function loadExample(name){
+  if(name)window.IDEBuilder?.clear();
   if(name==="board-sensor"){
     const esp=boardType(activeBoard)==="esp32:esp32:esp32";
     editor.value=`const int sensorPin = ${esp?"34":"A0"};
@@ -4762,7 +4802,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.30";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.31";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

@@ -1,10 +1,24 @@
 (() => {
 "use strict";
 const params=new URLSearchParams(location.search);
+if(window.WorkbenchPageType&&!params.get("gse1")){
+ document.querySelector(".exampleStatus").textContent="Open this workspace from the editor after creating and simulating a project.";
+ document.querySelector(".stage").hidden=true;
+ document.querySelector(".stageFooter").hidden=true;
+ document.querySelector(".diagnostics").hidden=true;
+ document.querySelector(".sceneHint").hidden=true;
+ document.querySelector(".examplePicker").hidden=true;
+ document.querySelector(".workbenchHeader button").onclick=()=>{location.href=new URL("Arduino Code.html",location.href).href;};
+ return;
+}
+let built=null;
+try{if(params.has("cfg")&&window.IDEProjects)built=IDEProjects.normalize(JSON.parse(params.get("cfg")));}catch(_error){}
+const mapped=(node,pin)=>built?IDEProjects.pin(built,node,pin):pin;
 const board2=params.get("board2")==="esp32:esp32:esp32"?"esp32:esp32:esp32":"arduino:avr:uno";
 const esp=board2.startsWith("esp32");
 const frames={1:document.getElementById("boardOne"),2:document.getElementById("boardTwo")};
 const outputs={1:{},2:{}};
+const pwm=(node,pin)=>outputs[node]["pwm:"+mapped(node,pin)]??0;
 const example=WorkbenchTemplates.get(params.get("example")||params.get("model"),esp);
 const choice=document.getElementById("modelChoice");choice.value=example.model;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -47,7 +61,7 @@ function drawTrafficMap(){
  marker(game.autoTrain,"#74adf0",controlTarget==="train");
  marker({x,z},"#65e6c4",controlTarget==="car");
 }
-let controlTarget=["car","train","signal"].includes(localStorage.getItem("workbench_control_target"))
+let controlTarget=["car","train"].includes(localStorage.getItem("workbench_control_target"))
  ?localStorage.getItem("workbench_control_target"):"car";
 targetSelect.value=controlTarget;
 targetSelect.addEventListener("change",()=>{
@@ -57,7 +71,6 @@ targetSelect.addEventListener("change",()=>{
  targetSelect.blur();
 });
 handbrakeButton.disabled=controlTarget!=="car";
-let cargoAngles=[90,90,90,40,90];
 const buttons=[0,0,0],sources=[new Set(),new Set(),new Set()];
 const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade"]);
 let dial=["car-cruise","rover-speed"].includes(example.id)?0:512;
@@ -80,15 +93,23 @@ function sendInputs(node,force=false){
    if(controlTarget==="signal")analog.A2=a(512);
   }
   if(cargoMode){
-   analog.A1=a(cargoAngles[0]/180*1023);analog.A2=a(cargoAngles[1]/180*1023);
-   analog.A3=a(cargoAngles[2]/180*1023);analog.A4=a(cargoAngles[4]/180*1023);
    analog.A5=a(game.cargoRange(joints)/4*1023);
   }
  }
  const pins=node===2&&esp?[32,33,27]:[7,8,12];
  const digital=Object.fromEntries(pins.map((pin,i)=>[pin,buttons[i]]));
  if(node===1&&trafficMode)digital[9]=Number(handbrake&&controlTarget==="car");
- const message={type:"GSE_WORKBENCH_INPUTS",analog,digital,distance:sensorState.distance,temperature:sensorState.temperature/1023*60-10,humidity:sensorState.humidity};
+ let wiredAnalog=analog,wiredDigital=digital;
+ if(built&&node===1){
+  const used=IDEProjects.roles(built.type,built.esp).filter(r=>r.node===1);
+  wiredAnalog={};wiredDigital={};
+  for(const r of used){
+   const source=String(r.pin),dest=built.pins[r.key];
+   if(Object.prototype.hasOwnProperty.call(analog,source))wiredAnalog[dest]=analog[source];
+   if(Object.prototype.hasOwnProperty.call(digital,source))wiredDigital[dest]=digital[source];
+  }
+ }
+ const message={type:"GSE_WORKBENCH_INPUTS",analog:wiredAnalog,digital:wiredDigital,distance:sensorState.distance,temperature:sensorState.temperature/1023*60-10,humidity:sensorState.humidity};
  const signature=JSON.stringify(message);
  if(force||lastInputs[node]!==signature){
   frames[node].contentWindow?.postMessage(message,location.origin);lastInputs[node]=signature;
@@ -182,7 +203,7 @@ const projectHints={
  "lights-buttons":"Buttons 1, 2 and 3 control the three lights.",
  "car-game":"1 boosts, 2 brakes and drifts, 3 toggles headlights. Follow the green gates.",
  "train-rail":"Use the stick to drive. 1 boosts, 2 brakes and 3 toggles the train lights.",
- "traffic-world":"Choose a control target. Use the stick for the car or train. Buttons 1, 2 and 3 set red, yellow and green. Hold 1 and 3 together for automatic signals.",
+ "traffic-world":"1 boosts, 2 brakes and 3 toggles lights. Traffic signals run automatically. Use the stick to drive.",
  "arm-cargo":"Move the stick to turn the base and shoulder. Hold 3 to move the elbow and wrist. 1 opens, 2 closes."
 };
 hint.textContent=projectHints[example.id]||(example.id==="car-speed"?"Hold 3 and move the stick up or down to set the dial."
@@ -197,7 +218,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.30"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?"arduino:avr:uno":board2,node,embed:"1",simVersion:"1.5.31"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -208,11 +229,12 @@ document.querySelectorAll("[data-led]").forEach((led,i)=>{led.style.setProperty(
 if(trafficMode){
  const leds=[...document.querySelectorAll("#boardALeds i")];
  [10,11,13].forEach((pin,i)=>{
+  pin=mapped(1,pin);
   leds[i].dataset.led="1:"+pin;
-  leds[i].title=["Red · D10","Yellow · D11","Green · D13"][i];
-  leds[i].style.setProperty("--led",["#f0584c","#f2b94b","#47d58c"][i]);
+  leds[i].title=["Boost","Brake","Lights"][i]+" · D"+pin;
+  leds[i].style.setProperty("--led",["#f3b45f","#f0584c","#47d58c"][i]);
  });
- document.querySelector("#boardALeds span").textContent="Signal LEDs";
+ document.querySelector("#boardALeds span").textContent="Drive outputs";
 }
 const bridge=document.getElementById("serialBridgeToggle"),bridgeStatus=document.getElementById("bridgeStatus");
 bridge.addEventListener("change",()=>{bridgeStatus.textContent=bridge.checked?"Virtual serial bridge ready.":"Virtual serial bridge paused.";});
@@ -272,9 +294,10 @@ let bindings=[];
 function resolveBindings(){return configs[choice.value];}
 function readBinding([kind,node,pin,dir]){
  const v=outputs[node];
- if(kind==="servo")return v[kind+":"+pin]??(cargoMode&&node===2&&pin===(esp?21:12)?40:90);
- const speed=v[kind+":"+pin]??0;
- return dir!==undefined&&(v["pwm:"+dir]??0)>0?-speed:speed;
+ const actual=mapped(node,pin);
+ if(kind==="servo")return v[kind+":"+actual]??(cargoMode&&node===2&&pin===(esp?21:12)?40:90);
+ const speed=v[kind+":"+actual]??0;
+ return dir!==undefined&&(v["pwm:"+mapped(node,dir)]??0)>0?-speed:speed;
 }
 let renderedAt=0,paused=false,last=0,cycle=45;
 let x=game.x,z=game.z,heading=game.heading,wheel=0;
@@ -320,7 +343,7 @@ window.addEventListener("blur",()=>freeKeys.clear());
 document.getElementById("pauseStage").addEventListener("click",e=>{paused=!paused;e.target.textContent=paused?"Resume world":"Pause world";});
 function reset(){
  game.reset();x=game.x;z=game.z;heading=game.heading;wheel=0;
- joints=[90,90,90,cargoMode?40:90,90];cargoAngles=[90,90,90,40,90];trail=[];
+ joints=[90,90,90,cargoMode?40:90,90];trail=[];
  if(!follow.checked)initFree();
 }
 document.getElementById("resetStage").addEventListener("click",reset);
@@ -328,11 +351,11 @@ let canvas=document.getElementById("projectCanvas");
 let sceneRenderer=window.WorkbenchScene?.create(canvas)||null;
 if(!sceneRenderer){const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;}
 const ctx=sceneRenderer?null:canvas.getContext("2d");
-if(!sceneRenderer)document.querySelector(".stageBadge").textContent="2D map";
+if(!sceneRenderer){const badge=document.querySelector(".stageBadge");badge.title="2D map view";badge.classList.add("mapFallback");}
 if(sceneRenderer){
  const badge=document.querySelector(".stageBadge");
- canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();badge.textContent="3D view paused";});
- canvas.addEventListener("webglcontextrestored",()=>{sceneRenderer=window.WorkbenchScene.create(canvas);badge.innerHTML="<span></span> Live scene";});
+ canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();badge.title="3D view paused";badge.classList.add("mapFallback");});
+ canvas.addEventListener("webglcontextrestored",()=>{sceneRenderer=window.WorkbenchScene.create(canvas);badge.title="Live scene";badge.classList.remove("mapFallback");});
 }
 let width=0,height=0,faces=[],pixelRatio=0,renderScale=1,qualityTime=0,qualityFrames=0;
 function dolly(amount){
@@ -561,21 +584,11 @@ function draw(time){
     moveFree(dt);
     if(!paused){
       cycle=(cycle+Math.min(rawDt,1))%180;
-      if(cargoMode){
-       const speed=55*dt;
-       if(buttons[2]){
-        cargoAngles[2]=clamp(cargoAngles[2]+joyY/25*speed,0,180);
-        cargoAngles[4]=clamp(cargoAngles[4]+joyX/25*speed*1.5,0,180);
-       }else{
-        cargoAngles[0]=clamp(cargoAngles[0]+joyX/25*speed,0,180);
-        cargoAngles[1]=clamp(cargoAngles[1]+joyY/25*speed,0,180);
-       }
-      }
       if(arm){
        joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
        if(cargoMode)game.stepCargo(dt,joints);
       }else if(moving){
-       const flags=trafficMode?{boost:false,brake:outputs[1]["pwm:6"]>0,handbrake:outputs[1]["pwm:6"]>0,lights:true}
+       const flags=trafficMode?{boost:pwm(1,10)>0,brake:pwm(1,11)>0||pwm(1,6)>0,handbrake:pwm(1,6)>0,lights:pwm(1,13)>0}
         :{boost:outputs[1]["pwm:10"]>0,brake:outputs[1]["pwm:11"]>0,lights:outputs[1]["pwm:13"]>0};
        const steps=Math.max(1,Math.ceil(dt/.02));
        const signal=outputs[1]["pwm:10"]>0?1:outputs[1]["pwm:11"]>0?2:outputs[1]["pwm:13"]>0?3:0;
@@ -602,10 +615,9 @@ function draw(time){
       status.hidden=!["traffic-world","car-game","train-rail","arm-cargo"].includes(example.id);
       if(trafficMode){
        const name=["Automatic","Red","Yellow","Green"][game.signal];
-       const manual=outputs[1]["pwm:10"]>0||outputs[1]["pwm:11"]>0||outputs[1]["pwm:13"]>0;
-       document.getElementById("signalState").textContent=(manual?"Manual":"Automatic")+" · "+name;
+       document.getElementById("signalState").textContent="Automatic signals · "+name;
       }
-      if(!status.hidden)status.textContent=trafficMode?"Car "+Math.abs(game.speed*3.6).toFixed(1)+" km/h · Train "+Math.abs(game.autoTrain.speed*3.6).toFixed(1)+" km/h · Drift "+Math.abs(game.slip).toFixed(0)+"°"+(game.brake?" · Handbrake":"")
+      if(!status.hidden)status.textContent=trafficMode?"Car "+Math.abs(game.speed*3.6).toFixed(1)+" km/h · Train "+Math.abs(game.autoTrain.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Drive")+" · Lights "+(game.lights?"on":"off")
        :cargoMode?"Cargo "+game.delivered+" / 3 · "+(game.held>=0?"Holding box":"Gripper empty")
        :Math.abs(game.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Coasting / drive")+" · Lights "+(game.lights?"on":"off")+(example.id==="car-game"?" · Drift "+Math.abs(game.slip).toFixed(0)+"° · Gate "+game.nextCheckpoint+" · Laps "+game.laps:"");
       document.getElementById("worldPosition").textContent=arm

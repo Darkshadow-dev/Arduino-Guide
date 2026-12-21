@@ -1,0 +1,28 @@
+/* Project menus and pin assignment dialog. */
+.ideFileMenu{display:grid;gap:3px;min-width:112px}
+.ideFileMenu label,#ideBuilderDialog small{color:#83cfc2;font-size:10px;font-weight:700;letter-spacing:.09em}
+.ideFileMenu #filename{width:100%;min-width:105px;padding:5px 8px}
+.ideMenu{position:relative;align-self:end}
+.ideMenu summary{list-style:none;cursor:pointer;border:1px solid #314766;border-radius:7px;background:#18283d;color:#e8f8ff;padding:8px 12px;font-weight:650}
+.ideMenu summary::-webkit-details-marker{display:none}
+.ideMenu summary::after{content:" ▾";color:#65d6c4}
+.ideMenuItems{position:absolute;top:calc(100% + 5px);left:0;z-index:30;display:grid;gap:4px;min-width:150px;padding:6px;background:#122137;border:1px solid #3b526d;border-radius:9px;box-shadow:0 10px 24px #0006}
+.ideMenuItems button{text-align:left;white-space:nowrap}
+#ideBuildButton{background:#087e76;color:white;font-weight:700}
+#ideBuilderDialog{width:min(760px,94vw);max-height:88vh;overflow:auto;background:#101d2d;color:#e6f4fa;border:1px solid #38566a;border-radius:16px;padding:clamp(14px,3vw,25px);box-shadow:0 20px 60px #0008}
+#ideBuilderDialog::backdrop{background:#030a13aa;backdrop-filter:blur(3px)}
+#ideBuilderForm{display:grid;gap:14px}
+.builderHeading,.builderActions,.builderChoices{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.builderHeading h2{font-size:1.5rem;margin:3px 0}
+#ideBuilderForm p{font-size:.9rem;color:#a8bdcc;line-height:1.45}
+.builderChoices label{display:grid;gap:5px;flex:1;min-width:140px;font-size:.85rem}
+.builderPins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.builderPins fieldset{display:grid;gap:7px;align-content:start;min-width:0;border:1px solid #30485c;border-radius:10px;padding:10px}
+.builderPins legend{color:#70dbca;font-size:.8rem;font-weight:700;padding:0 5px}
+.builderPins label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:.8rem}
+#ideBuilderDialog select{background:#15263a;color:#edf7ff;border:1px solid #37536a;border-radius:6px;padding:5px;max-width:115px}
+.builderActions{justify-content:flex-end}
+.builderActions button[type=submit]{background:#087e76;color:#fff}
+#builderError{min-height:1.3em}
+#ideBuilderForm .builderWiring{padding:10px;border-radius:8px;background:#182c3b;color:#bed6df}
+@media(max-width:540px){.builderPins{grid-template-columns:1fr}.ideMenuItems{position:fixed;top:80px;left:10px}}

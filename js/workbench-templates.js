@@ -5,7 +5,7 @@ const catalog=[
  ["car-stick","car","Cars","Joystick drive","Steer and accelerate the car with the joystick or arrow keys."],
  ["car-buttons","car","Cars","Button drive","Use the two buttons to move forward and reverse."],
  ["car-boost","car","Cars","Joystick boost","Hold button 3 for extra speed while steering."],
- ["traffic-world","car","Shared worlds","Traffic and drift world","Drive a car through the road network, watch the autonomous car and train, and control the traffic lights."],
+ ["traffic-world","car","Shared worlds","Traffic and drift world","Drive the car with boost, brake and lights. The traffic signals run automatically."],
  ["car-speed","car","Cars","Speed and steering","Set the maximum speed with the potentiometer and steer with the joystick."],
  ["car-route","car","Cars","Square route","Drive straight and turn repeatedly around a square."],
  ["car-park","car","Cars","Reverse and park","Practice a forward, reverse and turn sequence."],
@@ -44,7 +44,7 @@ function get(id,esp){
   const setup=(pin,dir)=>"  pinMode("+pin+", OUTPUT);\n  pinMode("+dir+", OUTPUT);\n  link.begin(9600);";
   let body;
   if(id2==="traffic-world"){
-   body="  if(digitalRead(7) && digitalRead(12)) signal = 0;\n  else if(digitalRead(7)) signal = 1;\n  else if(digitalRead(8)) signal = 2;\n  else if(digitalRead(12)) signal = 3;\n  digitalWrite(10, signal == 1);\n  digitalWrite(11, signal == 2);\n  digitalWrite(13, signal == 3);\n  digitalWrite(6, digitalRead(9));\n  int throttle = map(analogRead(A2), 0, 1023, 235, -235);\n  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(throttle) < 25) throttle = 0;\n  if(abs(turn) < 12) turn = 0;\n  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
+   body="  int boost = digitalRead(7);\n  int brake = digitalRead(8);\n  int lightButton = digitalRead(12);\n  if(lightButton && !lastLight) lightsOn = 1 - lightsOn;\n  lastLight = lightButton;\n  digitalWrite(10, boost);\n  digitalWrite(11, brake);\n  digitalWrite(13, lightsOn);\n  digitalWrite(6, digitalRead(9));\n  int throttle = map(analogRead(A2), 0, 1023, 235, -235);\n  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(throttle) < 25) throttle = 0;\n  if(abs(turn) < 12) turn = 0;\n  if(!boost) throttle = constrain(throttle, -155, 155);\n  if(brake) throttle = 0;\n  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
   }else if(id2==="car-game"||id2==="train-rail"){
    body="  int boost = digitalRead(7);\n  int brake = digitalRead(8);\n  int lightButton = digitalRead(12);\n  if(lightButton && !lastLight) lightsOn = 1 - lightsOn;\n  lastLight = lightButton;\n  digitalWrite(10, boost);\n  digitalWrite(11, brake);\n  digitalWrite(13, lightsOn);\n  int distance = pulseIn(9, HIGH) / 58;\n  digitalWrite(6, distance < 25 ? HIGH : LOW);\n  int throttle = map(analogRead(A2), 0, 1023, 235, -235);\n  if(abs(throttle) < 25) throttle = 0;\n  if(!boost) throttle = constrain(throttle, -155, 155);\n  if(brake) throttle = 0;\n";
    body+=id2==="train-rail"?"  int left = throttle;\n  int right = throttle;":"  int turn = map(analogRead(A1), 0, 1023, -90, 90);\n  if(abs(turn) < 12) turn = 0;\n  int left = constrain(throttle + turn, -255, 255);\n  int right = constrain(throttle - turn, -255, 255);";
@@ -75,7 +75,7 @@ function get(id,esp){
   if(!["car-route","car-park","rover-patrol"].includes(id2))
    body+="\n  drive(left);\n  link.write(right < 0 ? 1 : 0);\n  link.write(abs(right));\n  delay(40);";
   const game=id2==="car-game"||id2==="train-rail",traffic=id2==="traffic-world";
-  const header=traffic?serialA+"int signal = 0;\n":game?serialA+"int lightsOn = 0;\nint lastLight = 0;\n":id2==="rover-climate"?"#include <DHT.h>\nDHT climate(7, DHT22);\n"+serialA:serialA;
+  const header=traffic||game?serialA+"int lightsOn = 0;\nint lastLight = 0;\n":id2==="rover-climate"?"#include <DHT.h>\nDHT climate(7, DHT22);\n"+serialA:serialA;
   const setupA=setup(5,4)+(traffic?"\n  pinMode(6, OUTPUT);\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(13, OUTPUT);":game?"\n  pinMode(6, OUTPUT);\n  pinMode(10, OUTPUT);\n  pinMode(11, OUTPUT);\n  pinMode(13, OUTPUT);":id2==="rover-climate"?"\n  climate.begin();":"");
   a=sketch(header,setupA,body,motor(5,4));
   b=sketch(serialB,setup(esp?25:6,esp?26:4),"  if(link.available() >= 2){\n    int reverse = link.read();\n    int speed = link.read();\n    drive(reverse ? -speed : speed);\n  }\n  delay(10);",motor(esp?25:6,esp?26:4));
@@ -117,8 +117,8 @@ function get(id,esp){
     "  if(link.available() >= 2){\n    int joint = link.read();\n    int angle = link.read();\n    if(joint == 181) shoulder.write(angle);\n    if(joint == 182) elbow.write(angle);\n    if(joint == 183) gripper.write(angle);\n  }\n  delay(10);");
   }
   if(id2==="arm-cargo"){
-   a=sketch(baseHeader,"  base.attach(9);\n  pinMode(13, OUTPUT);\n  link.begin(9600);",
-    "  digitalWrite(13, analogRead(A5) < 200 ? HIGH : LOW);\n  base.write(map(analogRead(A1), 0, 1023, 0, 180));\n  link.write(181);\n  link.write(map(analogRead(A2), 0, 1023, 0, 180));\n  link.write(182);\n  link.write(map(analogRead(A3), 0, 1023, 0, 180));\n  link.write(184);\n  link.write(map(analogRead(A4), 0, 1023, 0, 180));\n  if(digitalRead(7)){\n    link.write(183);\n    link.write(40);\n  }\n  if(digitalRead(8)){\n    link.write(183);\n    link.write(140);\n  }\n  delay(60);");
+   a=sketch(baseHeader+"int baseAngle = 90;\nint shoulderAngle = 90;\nint elbowAngle = 90;\nint wristAngle = 90;\n","  base.attach(9);\n  pinMode(13, OUTPUT);\n  link.begin(9600);",
+    "  int rawX = analogRead(A1);\n  int rawY = analogRead(A2);\n  int dx = 0;\n  int dy = 0;\n  if(rawX < 440 || rawX > 580) dx = map(rawX, 0, 1023, -3, 3);\n  if(rawY < 440 || rawY > 580) dy = map(rawY, 0, 1023, -3, 3);\n  if(digitalRead(12)){\n    elbowAngle = constrain(elbowAngle + dy, 0, 180);\n    wristAngle = constrain(wristAngle + dx, 0, 180);\n  }else{\n    baseAngle = constrain(baseAngle + dx, 0, 180);\n    shoulderAngle = constrain(shoulderAngle + dy, 0, 180);\n  }\n  digitalWrite(13, analogRead(A5) < 200 ? HIGH : LOW);\n  base.write(baseAngle);\n  link.write(181);\n  link.write(shoulderAngle);\n  link.write(182);\n  link.write(elbowAngle);\n  link.write(184);\n  link.write(wristAngle);\n  if(digitalRead(7)){\n    link.write(183);\n    link.write(40);\n  }\n  if(digitalRead(8)){\n    link.write(183);\n    link.write(140);\n  }\n  delay(60);");
    b=sketch(jointHeader+"Servo wrist;\n","  shoulder.attach("+pins[0]+");\n  elbow.attach("+pins[1]+");\n  gripper.attach("+pins[2]+");\n  wrist.attach("+(esp?22:13)+");\n  link.begin(9600);",
     "  if(link.available() >= 2){\n    int joint = link.read();\n    int angle = link.read();\n    if(joint == 181) shoulder.write(angle);\n    if(joint == 182) elbow.write(angle);\n    if(joint == 183) gripper.write(angle);\n    if(joint == 184) wrist.write(angle);\n  }\n  delay(5);");
   }
