@@ -1866,7 +1866,7 @@ let workspacePending = false;
 let workspacePreparation = null;
 let workspaceNoticeTimer = null;
 let workspaceHeaderObserver = null;
-const GUIDE_OFFLINE_CACHE_VERSION = "1.5.32";
+const GUIDE_OFFLINE_CACHE_VERSION = "1.5.33";
 const WORKSPACE_NOTICE_SEEN_KEY = "arduino-offline-notice-seen";
 
 // Preferences are available before the header and Workspace initialize.

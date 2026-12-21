@@ -27,6 +27,8 @@ CLI_CANDIDATES = [
 ]
 CLI = next((candidate for candidate in CLI_CANDIDATES if candidate and (os.path.isfile(candidate) or shutil.which(candidate))), "arduino-cli")
 os.environ["ARDUINO_DATA_DIR"] = ARDUINO_DATA_DIR
+os.environ["ARDUINO_DIRECTORIES_DATA"] = ARDUINO_DATA_DIR
+os.environ.setdefault("ARDUINO_DIRECTORIES_USER", ARDUINO_DATA_DIR)
 os.environ["PATH"] = LOCAL_BIN + os.pathsep + os.environ.get("PATH", "")
 
 # ============================================================
@@ -54,7 +56,7 @@ SIMULATOR_URL = (
 # ============================================================
 # COMMAND RUNNER
 # ============================================================
-def run_cmd(cmd):
+def run_cmd(cmd, timeout=180):
     try:
         env = os.environ.copy()
 
@@ -74,7 +76,7 @@ def run_cmd(cmd):
             capture_output=True,
             text=True,
             env=env,
-            timeout=180
+            timeout=timeout
         )
 
         return {
@@ -83,7 +85,7 @@ def run_cmd(cmd):
         }
 
     except subprocess.TimeoutExpired:
-        return {"success": False, "output": "Arduino CLI command timed out after 180 seconds."}
+        return {"success": False, "output": f"Arduino CLI command timed out after {timeout} seconds."}
     except Exception as e:
         return {
             "success": False,
@@ -202,7 +204,7 @@ def compile_code():
         "--output-dir",
         build_path,
         project_path
-    ])
+    ], timeout=600)
 
     # --------------------------------------------------------
     # If compilation failed, return immediately.
@@ -231,31 +233,32 @@ def compile_code():
     # Find generated HEX file.
     # --------------------------------------------------------
 
-    hex_path = None
+    extension = ".bin" if board == "esp32:esp32:esp32" else ".hex"
+    artifact_path = None
 
     for root, _, files in os.walk(build_path):
         for filename in files:
-            if filename.lower().endswith(".hex"):
-                hex_path = os.path.join(
+            if filename.lower().endswith(extension) and not filename.lower().endswith((".bootloader.bin", ".partitions.bin", ".merged.bin")):
+                artifact_path = os.path.join(
                     root,
                     filename
                 )
                 break
 
-        if hex_path:
+        if artifact_path:
             break
 
     # --------------------------------------------------------
     # No HEX found.
     # --------------------------------------------------------
 
-    if not hex_path:
+    if not artifact_path:
         return jsonify({
             "success": False,
             "output": (
                 result["output"]
                 + "\n\nCompilation succeeded, "
-                "but no HEX file was found."
+                f"but no {extension} file was found."
             ),
             "libraries": library_check["output"],
             "hex_url": None
@@ -269,10 +272,10 @@ def compile_code():
 
     public_hex_path = os.path.join(
         HEX_BASE,
-        hex_token + ".hex"
+        hex_token + extension
     )
 
-    with open(hex_path, "rb") as source:
+    with open(artifact_path, "rb") as source:
         with open(public_hex_path, "wb") as destination:
             destination.write(source.read())
 
@@ -287,6 +290,7 @@ def compile_code():
         "output": result["output"],
         "libraries": library_check["output"],
         "hex_path": public_hex_path,
+        "artifact_type": extension[1:].upper(),
         "hex_url": hex_url
     })
 
@@ -499,22 +503,18 @@ def download_hex(token):
             "error": "Invalid HEX token."
         }), 400
 
-    filename = token + ".hex"
-
-    path = os.path.join(
-        HEX_BASE,
-        filename
-    )
+    extension = next((ext for ext in (".hex", ".bin") if os.path.isfile(os.path.join(HEX_BASE, token + ext))), None)
+    path = os.path.join(HEX_BASE, token + extension) if extension else ""
 
     if not os.path.isfile(path):
         return jsonify({
-            "error": "HEX file not found."
+            "error": "Compiled file not found."
         }), 404
 
     return send_file(
         path,
         as_attachment=True,
-        download_name="Arduino.hex",
+        download_name="Arduino" + extension,
         mimetype="application/octet-stream"
     )
 

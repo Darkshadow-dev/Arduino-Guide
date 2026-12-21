@@ -584,8 +584,8 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
-<link rel="stylesheet" href="css/ide-builder.css?v=1.5.32">
-<link rel="stylesheet" href="css/board-pins.css?v=1.5.32">
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.33">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.33">
 </head>
 <body>
 
@@ -817,11 +817,11 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/workbench-templates.js?v=1.5.32"></script>
-<script src="js/ide-projects.js?v=1.5.32"></script>
-<script src="js/board-pins.js?v=1.5.32"></script>
-<script src="js/ide-builder.js?v=1.5.32"></script>
-<script src="js/ide-menus.js?v=1.5.32"></script>
+<script src="js/workbench-templates.js?v=1.5.33"></script>
+<script src="js/ide-projects.js?v=1.5.33"></script>
+<script src="js/board-pins.js?v=1.5.33"></script>
+<script src="js/ide-builder.js?v=1.5.33"></script>
+<script src="js/ide-menus.js?v=1.5.33"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -2729,8 +2729,9 @@ async function compileCode(){
 
       if(data.hex_url){
 
+        downloadHexButton.textContent="Download "+(data.artifact_type||"HEX");
         output +=
-          "\n\n=== HEX FILE ===\n" +
+          "\n\n=== "+(data.artifact_type||"HEX")+" FILE ===\n" +
           data.hex_url;
 
 
@@ -3789,7 +3790,7 @@ function downloadHex(){
   if(!lastHexUrl){
 
     consoleBox.textContent +=
-      "\n\nNo HEX file is available.";
+      "\n\nNo compiled file is available.";
 
     return;
 
@@ -3908,7 +3909,7 @@ async function runSimulator(){
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
       if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
-      multiURL.searchParams.set("simVersion","1.5.32");
+      multiURL.searchParams.set("simVersion","1.5.33");
       window.location.href=multiURL.href;
       return;
     }
@@ -3928,7 +3929,7 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
-    simulatorURL.searchParams.set("simVersion", "1.5.32");
+    simulatorURL.searchParams.set("simVersion", "1.5.33");
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -4482,6 +4483,11 @@ void loop(){
   editor.value =
     ex[name];
 
+  if(boardType(activeBoard)==="esp32:esp32:esp32"){
+    if(name==="servo")editor.value=editor.value.replace("<Servo.h>","<ESP32Servo.h>").replace("arm.attach(9)","arm.attach(18)");
+    if(name==="software-serial")editor.value=editor.value.replace("radio(10, 11)","radio(16, 17)");
+  }
+
   boardSketches[activeBoard]=editor.value;
   if(activeBoard===2)localStorage.setItem("arduino_code_board2",editor.value);
   if(name==="two-board"){
@@ -4839,7 +4845,7 @@ window.addEventListener("message", function(event) {
 ></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.32";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.33";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

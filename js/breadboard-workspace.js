@@ -42,7 +42,7 @@ function send(){
 frames.forEach((frame,i)=>{
  frame.addEventListener("load",send);
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+(i+1))||"",board:(i?config.esp:config.espA)?"esp32:esp32:esp32":"arduino:avr:uno",node:String(i+1),embed:"1",simVersion:"1.5.32"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+(i+1))||"",board:(i?config.esp:config.espA)?"esp32:esp32:esp32":"arduino:avr:uno",node:String(i+1),embed:"1",simVersion:"1.5.33"}))url.searchParams.set(k,v);
  frame.src=url.href;
 });
 window.addEventListener("message",e=>{

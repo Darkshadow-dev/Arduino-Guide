@@ -20,7 +20,7 @@ class WorkbenchGame{
   this.cargo=W.cargoStart.map(p=>({...p,y:W.height(p.x,p.z)+.305,yaw:0,vy:0,delivered:false}));
  }
  // The background vehicles run on their own even while the player edits a signal.
- stepTraffic(dt,manualSignal,trainControl=null){
+ stepTraffic(dt,manualSignal,trainControl=null,trainFlags=null){
   this.trafficTime+=dt;
   const phase=this.trafficTime%24;
   this.signal=manualSignal|| (phase<10?1:phase<13?2:3);
@@ -37,8 +37,9 @@ class WorkbenchGame{
   this.aiDistance+=this.aiSpeed*dt;
   this.aiCar={...W.aiRoute.at(this.aiDistance),wheel:p.wheel+this.aiSpeed*dt*4,lights:true};
   const t=this.autoTrain;
-  const target=trainControl===null?8:clamp(trainControl,-12,16);
-  const change=clamp(target-t.speed,-8*dt,5*dt);
+  const target=trainControl===null?8:trainFlags?.brake?0:clamp(trainControl,-12,trainFlags?.boost?16:12);
+  const change=clamp(target-t.speed,-(trainFlags?.brake?20:8)*dt,(trainFlags?.boost?9:5)*dt);
+  t.lights=trainFlags?!!trainFlags.lights:true;
   t.speed+=change;
   t.railDistance+=t.speed*dt;t.wheel+=t.speed*dt*3;
   Object.assign(t,W.railAt(t.railDistance));

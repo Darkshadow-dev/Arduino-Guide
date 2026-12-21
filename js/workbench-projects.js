@@ -27,6 +27,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const world=window.WorkbenchWorld,game=new window.WorkbenchGame(example.id,choice.value);
 const cargoMode=example.id==="arm-cargo",moving=["car","rover","train"].includes(choice.value),worldMode=moving||cargoMode;
 const trafficMode=example.id==="traffic-world";
+const armMission=document.getElementById("armMission");
+if(armMission)armMission.hidden=!cargoMode;
+document.body.classList.toggle("cargoWorld",cargoMode);
 let handbrake=false;
 const handbrakeButton=document.getElementById("handbrakeButton");
 const targetSelect=document.getElementById("controlTarget");
@@ -88,7 +91,8 @@ function sendInputs(node,force=false){
   :{A0:a(dial),A3:a(sensorState.light),A4:a(example.id==="rover-light"?sensorState.rightLight:sensorState.soil),A5:a(sensorState.temperature)};
  if(node===1){
   const neutral=dialOnly.has(example.id)||(example.id==="car-speed"&&buttons[2]);
-  analog.A1=a(neutral?512:512+joyX/25*511);
+  // The world joystick is mounted with its X axis facing the viewer.
+  analog.A1=a(neutral?512:512-joyX/25*511);
   analog.A2=a(neutral?512:512+joyY/25*511);
   if(trafficMode&&controlTarget!=="car"){
    analog.A1=a(512);
@@ -220,7 +224,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.32"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.33"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -263,7 +267,8 @@ window.addEventListener("message",event=>{
  }
 });
 const picker=document.getElementById("exampleChoice"),exampleStatus=document.getElementById("exampleStatus");
-const pickerCatalog=trafficMode||cargoMode?WorkbenchTemplates.catalog.filter(e=>e.group==="Shared worlds"):WorkbenchTemplates.catalog;
+const pickerCatalog=window.WorkbenchPageType==="arm"?WorkbenchTemplates.catalog.filter(e=>e.model==="arm"):
+ window.WorkbenchPageType==="car"||trafficMode?WorkbenchTemplates.catalog.filter(e=>["car","rover","train"].includes(e.model)):WorkbenchTemplates.catalog;
 for(const group of [...new Set(pickerCatalog.map(e=>e.group))]){
  const opt=document.createElement("optgroup");opt.label=group;
  for(const item of pickerCatalog.filter(e=>e.group===group)){
@@ -287,6 +292,8 @@ document.getElementById("loadExampleButton").addEventListener("click",async e=>{
    return data.token;
   }));
   const url=new URL(location.href);
+  // Catalog sketches use the default Uno connections on board A.
+  url.searchParams.delete("cfg");url.searchParams.set("board1","arduino:avr:uno");
   url.searchParams.set("gse1",tokens[0]);url.searchParams.set("gse2",tokens[1]);url.searchParams.set("model",template.model);url.searchParams.set("example",template.id);
   location.replace(url.href);
  }catch(error){exampleStatus.textContent="Could not load example: "+error.message;button.disabled=false;}
@@ -593,7 +600,7 @@ function draw(time){
     if(!paused){
       cycle=(cycle+Math.min(rawDt,1))%180;
       if(arm){
-       joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*8));
+       joints=values.map((v,i)=>joints[i]+(v-joints[i])*Math.min(1,dt*18));
        if(cargoMode)game.stepCargo(dt,joints);
       }else if(moving){
        const flags=trafficMode?{boost:pwm(1,10)>0,brake:pwm(1,11)>0||pwm(1,6)>0,handbrake:pwm(1,6)>0,lights:pwm(1,13)>0}
@@ -601,7 +608,8 @@ function draw(time){
        const steps=Math.max(1,Math.ceil(dt/.02));
        const signal=outputs[1]["pwm:10"]>0?1:outputs[1]["pwm:11"]>0?2:outputs[1]["pwm:13"]>0?3:0;
        for(let i=0;i<steps;i++){
-        if(trafficMode)game.stepTraffic(dt/steps,signal,controlTarget==="train"?values[0]/255*12:null);
+        if(trafficMode)game.stepTraffic(dt/steps,signal,controlTarget==="train"?values[0]/255*12:null,
+         controlTarget==="train"?flags:null);
         const drive=!trafficMode||controlTarget==="car";
         if(drive)game.stepVehicle(dt/steps,values[0],values[1],flags);
         else{game.vx=game.vz=game.speed=game.slip=0;}
@@ -628,6 +636,12 @@ function draw(time){
       if(!status.hidden)status.textContent=trafficMode?"Car "+Math.abs(game.speed*3.6).toFixed(1)+" km/h · Train "+Math.abs(game.autoTrain.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Drive")+" · Lights "+(game.lights?"on":"off")
        :cargoMode?"Cargo "+game.delivered+" / 3 · "+(game.held>=0?"Holding box":"Gripper empty")
        :Math.abs(game.speed*3.6).toFixed(1)+" km/h · "+(game.brake?"Braking":game.boost?"Boost":"Coasting / drive")+" · Lights "+(game.lights?"on":"off")+(example.id==="car-game"?" · Drift "+Math.abs(game.slip).toFixed(0)+"° · Gate "+game.nextCheckpoint+" · Laps "+game.laps:"");
+      if(cargoMode&&armMission){
+       const target=game.cargo.findIndex(c=>!c.delivered),tip=world.armTip(joints);
+       const goal=game.held>=0?world.drop:game.cargo[target];
+       document.getElementById("armObjective").textContent=game.delivered===game.cargo.length?"Challenge complete · reset to replay":game.held>=0?"Move the box to the green zone; press 1 to release":"Reach the highlighted box; press 2 to grab";
+       document.getElementById("armDistance").textContent=goal?"Distance to target · "+Math.hypot(tip.x-goal.x,tip.y-(goal.y??world.height(goal.x,goal.z)+.305),tip.z-goal.z).toFixed(1)+" m":"3 / 3 delivered";
+      }
       document.getElementById("worldPosition").textContent=arm
         ?"Base "+Math.round(joints[0])+"° · Shoulder "+Math.round(joints[1])+"° · Elbow "+Math.round(joints[2])+"° · Gripper "+Math.round(joints[3])+"°"+(cargoMode?" · Wrist "+Math.round(joints[4])+"°":"")
         :lights?"LED levels · "+values.map(v=>Math.round(v)).join(" / ")
@@ -636,13 +650,13 @@ function draw(time){
     if(!sceneRenderer&&worldMode){drawWorldMap();requestAnimationFrame(draw);return;}
     if(sceneRenderer){
       const armIdle=cargoMode&&joints.every((v,i)=>Math.abs(v-values[i])<.2);
-      if(time-renderedAt<(armIdle?100:33)){requestAnimationFrame(draw);return;}
+      if(time-renderedAt<(armIdle?100:arm?16:33)){requestAnimationFrame(draw);return;}
       renderedAt=time;
       const phase=cycle/180*2*Math.PI,sun=Math.sin(phase),daylight=clamp((sun+.12)/.4,0,1);
       const focus=viewPosition();
       sceneRenderer.render({model:choice.value,x,z,heading,wheel,joints,values,follow:follow.checked,
        yaw:moving?focus.heading+Math.PI+(cameraYaw-.72):cameraYaw,zoom,sensor:sensorState,exampleId:example.id,
-       worldMode,beacon:world.beacon,beaconPosition:world.beacon,cargo:game.cargo,railDistance:game.railDistance,
+       worldMode,beacon:world.beacon,beaconPosition:world.beacon,cargo:game.cargo,cargoTarget:game.held<0?game.cargo.findIndex(c=>!c.delivered):-1,railDistance:game.railDistance,
        aiCar:game.aiCar,autoTrain:game.autoTrain,signal:game.signal,viewTarget:focus,controlTarget,
        cameraFocus:follow.checked?[focus.x,focus.z]:[freeCamera.x,freeCamera.z],
        nextCheckpoint:game.nextCheckpoint,lights:game.lights,camera:follow.checked?null:freeView(),

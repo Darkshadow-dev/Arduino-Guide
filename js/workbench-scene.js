@@ -141,7 +141,8 @@ const shadowVertex="attribute vec3 aPos; uniform mat4 uModel,uLight; void main()
 const shadowFragment="precision highp float; vec4 pack(float d){vec4 c=fract(d*vec4(1.0,255.0,65025.0,16581375.0));c-=c.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);return c;} void main(){gl_FragColor=pack(gl_FragCoord.z);}";
 function create(canvas){
  let gl;
- try{gl=canvas.getContext("webgl",{antialias:true,alpha:true,powerPreference:"high-performance"});}catch(_e){return null;}
+ const armPage=window.WorkbenchPageType==="arm";
+ try{gl=canvas.getContext("webgl",{antialias:!armPage,alpha:true,powerPreference:"high-performance"});}catch(_e){return null;}
  if(!gl)return null;
  function program(v,f){
   function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
@@ -343,7 +344,11 @@ function create(canvas){
   const w=window.WorkbenchWorld,d=w.drop,h=w.height(d.x,d.z);
   cyl(I,[d.x,h+.035,d.z],d.radius,.035,"#409c7e",I,.7,0,.3,48);
   add(mesh("drop-ring",()=>ring(d.radius,.035)),move(d.x,h+.07,d.z),"#7bf5c8",.35,.25,1);
-  for(const boxItem of s.cargo){
+  for(const [index,boxItem] of s.cargo.entries()){
+   if(index===s.cargoTarget){
+    const y=w.height(boxItem.x,boxItem.z)+.07;
+    add(mesh("cargo-target-ring",()=>ring(.62,.035)),move(boxItem.x,y,boxItem.z),gold,.4,.1,1);
+   }
    const base=chain(move(boxItem.x,boxItem.y,boxItem.z),rotY(boxItem.yaw||0));
    box(base,[0,0,0],[.61,.61,.61],boxItem.delivered?"#4aa981":"#b47b44",.045,.82);
    box(base,[0,.307,0],[.12,.018,.61],"#e5b66b",.008,.85);
@@ -419,7 +424,7 @@ function create(canvas){
   if(s.model==="arm")arm(s);else if(s.model==="lights")lights(s);else if(s.model==="train")train(s);else vehicle(s);
   if(s.exampleId==="traffic-world"){
    vehicle({...s,...s.aiCar,model:"car",lights:true,background:true});
-   train({...s,...s.autoTrain,lights:true});
+   train({...s,...s.autoTrain,lights:s.autoTrain.lights??true});
   }
   if(s.exampleId==="rover-distance")sensorRay(s.sensor.hit);
   const moving=["car","rover","train"].includes(s.model);
@@ -439,7 +444,8 @@ function create(canvas){
    if(normals){const n=attr(p,"aNormal");gl.bindBuffer(gl.ARRAY_BUFFER,m.normal);gl.enableVertexAttribArray(n);gl.vertexAttribPointer(n,3,gl.FLOAT,false,0,0);}
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);
   }
-  if(shadowOK){
+  const useShadows=shadowOK&&!armPage;
+  if(useShadows){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,512,512);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(depth);gl.uniformMatrix4fv(loc(depth,"uLight"),false,light);
    for(const o of items){if(o.grid||o.matrix===I)continue;gl.uniformMatrix4fv(loc(depth,"uModel"),false,o.matrix);bind(depth,o.m,false);gl.drawElements(gl.TRIANGLES,o.m.count,gl.UNSIGNED_SHORT,0);}
@@ -452,7 +458,7 @@ function create(canvas){
   gl.uniform1f(loc(main,"uLampOn"),s.lights&&moving?1:0);
   gl.uniform3fv(loc(main,"uLampPos"),[s.x+Math.sin(s.heading)*1.05,window.WorkbenchWorld.height(s.x,s.z)+.75,s.z+Math.cos(s.heading)*1.05]);
   gl.uniform3fv(loc(main,"uLampDir"),[Math.sin(s.heading),-.12,Math.cos(s.heading)]);gl.uniform3fv(loc(main,"uLightDir"),ld);
-  gl.uniform1f(loc(main,"uShadowOn"),shadowOK?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(loc(main,"uShadow"),0);
+  gl.uniform1f(loc(main,"uShadowOn"),useShadows?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(loc(main,"uShadow"),0);
   for(const o of items){
    gl.uniformMatrix4fv(loc(main,"uModel"),false,o.matrix);gl.uniform3fv(loc(main,"uColor"),color(o.col));
    gl.uniform1f(loc(main,"uRough"),o.rough);gl.uniform1f(loc(main,"uMetal"),o.metal);

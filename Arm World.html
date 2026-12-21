@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arm World</title>
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
-<link rel="stylesheet" href="css/workbench.css?v=1.5.32">
-<link rel="stylesheet" href="css/arm-world.css?v=1.5.32">
+<link rel="stylesheet" href="css/workbench.css?v=1.5.33">
+<link rel="stylesheet" href="css/arm-world.css?v=1.5.33">
 </head>
 <body>
 <header class="workbenchHeader">
@@ -44,6 +44,10 @@
         <p><span>● You</span> <span>● Auto car</span> <span>● Train</span></p>
       </details>
       <div id="gameStatus" class="gameStatus" aria-label="Game status" hidden></div>
+      <aside class="armMission" id="armMission" aria-label="Cargo challenge" hidden>
+        <small>CARGO CHALLENGE</small><strong id="armObjective">Pick up a marked box</strong>
+        <output id="armDistance" aria-live="off"></output>
+      </aside>
       <div class="sensorHUD" aria-label="Live sensor readings">
         <small>SENSORS</small>
         <div id="cargoReadout" hidden><span>Grip range</span><output id="cargoRange">—</output></div>
@@ -113,12 +117,12 @@
     <iframe id="boardTwo" title="Board B simulator" tabindex="-1"></iframe>
   </div>
 </main>
-<script src="js/workbench-world.js?v=1.5.32"></script>
-<script src="js/workbench-game.js?v=1.5.32"></script>
-<script src="js/workbench-templates.js?v=1.5.32"></script>
-<script src="js/ide-projects.js?v=1.5.32"></script>
-<script src="js/workbench-scene.js?v=1.5.32"></script>
-<script src="js/arm-world.js?v=1.5.32"></script>
-<script src="js/workbench-projects.js?v=1.5.32"></script>
+<script src="js/workbench-world.js?v=1.5.33"></script>
+<script src="js/workbench-game.js?v=1.5.33"></script>
+<script src="js/workbench-templates.js?v=1.5.33"></script>
+<script src="js/ide-projects.js?v=1.5.33"></script>
+<script src="js/workbench-scene.js?v=1.5.33"></script>
+<script src="js/arm-world.js?v=1.5.33"></script>
+<script src="js/workbench-projects.js?v=1.5.33"></script>
 </body>
 </html>

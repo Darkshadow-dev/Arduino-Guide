@@ -9,21 +9,25 @@ DATA_DIR="$ROOT/.arduino"
 mkdir -p "$BIN_DIR" "$DATA_DIR"
 export PATH="$BIN_DIR:$PATH"
 export ARDUINO_DATA_DIR="$DATA_DIR"
+export ARDUINO_DIRECTORIES_DATA="$DATA_DIR"
+export ARDUINO_DIRECTORIES_USER="$DATA_DIR"
+ESP32_INDEX="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
 
 if ! command -v arduino-cli >/dev/null 2>&1; then
   curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$BIN_DIR" sh -s 1.5.1
 fi
 
-arduino-cli config init --overwrite
-arduino-cli config set directories.data "$DATA_DIR"
-arduino-cli config set directories.user "$DATA_DIR"
-arduino-cli core update-index
+arduino-cli core update-index --additional-urls "$ESP32_INDEX"
 arduino-cli core install arduino:avr
+arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$ESP32_INDEX"
 arduino-cli lib update-index
 arduino-cli lib install Servo
+arduino-cli lib install "ESP32Servo@3.0.9"
+arduino-cli lib install "EspSoftwareSerial@8.1.0"
 arduino-cli lib install "Adafruit BusIO"
 arduino-cli lib install "Adafruit GFX Library"
 arduino-cli lib install "Adafruit SSD1306"
+arduino-cli lib install "DHT sensor library"
 
 printf '\nArduino CLI: '; arduino-cli version
 printf '\nInstalled cores:\n'; arduino-cli core list

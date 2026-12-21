@@ -1,5 +1,9 @@
 /* Arm workspace presentation. */
-.armWorld .examplePicker,.armWorld #trafficControls,.armWorld #trafficMap{display:none!important}
+.armWorld #trafficControls,.armWorld #trafficMap{display:none!important}
 .armWorld .stage{background:radial-gradient(ellipse at 38% 18%,#486879,transparent 55%),linear-gradient(#263d50,#162c32)}
 .armWorld .projectArea{border-color:#485d70}
 #wireWarning{color:#ffc578;border-left:3px solid #df9c44;padding-left:10px}
+.armMission{position:absolute;top:14px;left:14px;z-index:2;display:grid;gap:5px;max-width:min(270px,55%);padding:12px 15px;background:#142731ed;border:1px solid #4d7780;border-radius:12px;color:#e5f7f2;pointer-events:none}
+.armMission[hidden]{display:none}.armMission small{font-size:10px;letter-spacing:.12em;color:#6ce1c7}.armMission output{font:12px monospace;color:#b0d1d0}
+.cargoWorld .sensorHUD{display:none}
+@media(max-width:600px){.armMission{padding:8px;max-width:58%;font-size:12px}}
