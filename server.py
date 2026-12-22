@@ -5,11 +5,64 @@ import os
 import json
 import secrets
 import shutil
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import GSE
 
 app = Flask(__name__)
 CORS(app)
+
+# Keep long Arduino builds outside the HTTP request lifetime.
+compile_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="arduino-build")
+compile_jobs = {}
+compile_jobs_lock = threading.Lock()
+
+
+@app.post("/compile-jobs")
+def start_compile_job():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get("code"), str) or not data["code"].strip():
+        return jsonify(error="No Arduino source code provided."), 400
+    if data.get("board", "arduino:avr:uno") not in ("arduino:avr:uno", "esp32:esp32:esp32"):
+        return jsonify(error="Unsupported board."), 400
+    host = request.url_root
+    job_id = secrets.token_urlsafe(18)
+    now = time.time()
+    with compile_jobs_lock:
+        for key in list(compile_jobs):
+            job = compile_jobs[key]
+            if job["status"] in ("done", "error") and now - job["created"] > 1800:
+                del compile_jobs[key]
+        if sum(job["status"] in ("queued", "running") for job in compile_jobs.values()) >= 8:
+            return jsonify(error="The compiler queue is full. Please try again later."), 503
+        compile_jobs[job_id] = {"status": "queued", "created": now}
+
+    def run_job():
+        with compile_jobs_lock:
+            compile_jobs[job_id]["status"] = "running"
+        try:
+            with app.test_request_context("/compile", method="POST", json=data, base_url=host):
+                response = app.make_response(compile_code())
+                result = response.get_json() or {"success": False, "output": "Empty compiler response."}
+            with compile_jobs_lock:
+                compile_jobs[job_id].update(status="done", result=result)
+        except Exception as error:
+            with compile_jobs_lock:
+                compile_jobs[job_id].update(status="error", result={"success": False, "output": str(error)})
+
+    compile_pool.submit(run_job)
+    return jsonify(job_id=job_id, status="queued"), 202
+
+
+@app.get("/compile-jobs/<job_id>")
+def get_compile_job(job_id):
+    with compile_jobs_lock:
+        job = compile_jobs.get(job_id)
+        if job is None:
+            return jsonify(error="Build job expired or the compiler service restarted."), 404
+        return jsonify(status=job["status"], result=job.get("result"))
 
 # ============================================================
 # ARDUINO CLI CONFIG

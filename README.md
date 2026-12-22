@@ -4,7 +4,7 @@ This folder contains the Arduino Code editor page, Arduino Uno simulator, and si
 
 ## The two execution paths
 
-- **Compile** (`POST /compile`) uses the real Arduino CLI toolchain. A successful build must produce an actual `.hex` file; library/compiler errors are returned to the editor.
+- **Compile** (`POST /compile`) uses the real Arduino CLI toolchain. Uno builds produce `.hex` files and ESP32 builds produce application `.bin` files. Library and compiler errors are returned to the editor.
 - **Run Simulator** (`POST /create`) translates the supported Arduino sketch subset into GSE instructions. The simulator loads the returned token from `GET /gse/<token>` and executes those instructions against the browser components.
 
 GSE is not a full C++ compiler. Arduino CLI remains the authority for whether a sketch is valid Arduino C++ and whether its libraries compile. The simulator can only execute syntax and APIs represented in GSE and the browser runtime.
@@ -20,16 +20,23 @@ GSE is not a full C++ compiler. Arduino CLI remains the authority for whether a 
 
 The editor and simulator automatically use the local API when the page is opened on `localhost` or `127.0.0.1`. On the published GitHub Pages site they use `https://arduino-guide-6.onrender.com`.
 
-Before the first real compile on a local machine, install the Uno AVR core and libraries in Arduino CLI:
+Before the first real compile on Windows, install the cores and libraries in the same directory used by the API. Run these PowerShell commands from the guide folder.
 
 ```text
-arduino-cli core update-index
+$env:ARDUINO_DIRECTORIES_DATA = Join-Path (Get-Location) '.arduino'
+$env:ARDUINO_DIRECTORIES_USER = $env:ARDUINO_DIRECTORIES_DATA
+$espIndex = 'https://espressif.github.io/arduino-esp32/package_esp32_index.json'
+arduino-cli core update-index --additional-urls $espIndex
 arduino-cli core install arduino:avr
+arduino-cli core install esp32:esp32@3.3.5 --additional-urls $espIndex
 arduino-cli lib update-index
 arduino-cli lib install Servo
+arduino-cli lib install "ESP32Servo@3.0.9"
+arduino-cli lib install "EspSoftwareSerial@8.1.0"
 arduino-cli lib install "Adafruit BusIO"
 arduino-cli lib install "Adafruit GFX Library"
 arduino-cli lib install "Adafruit SSD1306"
+arduino-cli lib install "DHT sensor library"
 ```
 
 ## Offline Workspace and exports
@@ -44,7 +51,7 @@ On the Feedback page, select chapters and create a PDF, Word document or plain t
 - Start command: `python server.py`
 - Health check: `/health`
 
-The build script installs Arduino CLI, the AVR core, Servo, and the Adafruit SSD1306 dependencies. If a Servo build reports a missing `Servo.h`, rerun `arduino-cli core install arduino:avr` and `arduino-cli lib install Servo` in the same CLI data directory used by the API. If the API hostname changes, update the API constants in `Arduino Code.html` and `Arduino Uno.html`.
+The build script installs Arduino CLI, the AVR and ESP32 cores, and the sketch libraries into the API's `.arduino` directory. Redeploy the Render service with `bash build.sh` after changing the script. If the API hostname changes, update the API constants in `Arduino Code.html` and `Arduino Uno.html`.
 
 ## Simulator component support
 
