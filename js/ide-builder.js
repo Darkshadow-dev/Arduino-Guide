@@ -108,10 +108,9 @@ async function compile(){
  const codes=sketches();consoleBox.textContent="Compiling both boards…";setStatus("running");
  try{
   const results=await Promise.all(codes.map(async(code,i)=>{
-   const response=await fetch(API+"/compile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name:(filename.value||"project")+"-board-"+(i+1),board:boardType(i+1)})});
-   const result=await response.json();
-   if(!response.ok&&!result.output&&!result.error)throw Error("Board "+(i+1)+" compilation request failed.");
-   return result;
+   return GuideCompile.run(API,{code,name:(filename.value||"project")+"-board-"+(i+1),board:boardType(i+1)},message=>{
+    consoleBox.textContent="Board "+(i+1)+" - "+message;
+   });
   }));
   consoleBox.textContent=results.map((r,i)=>"Board "+(i+1)+" · "+(r.success?"Success":"Failed")+"\n"+(formatCompilerOutput(r.output||r.error||"")||"No compiler output.")).join("\n\n");
   const ok=results.every(r=>r.success);setStatus(ok?"success":"error");compileInfo.textContent=ok?"Both boards compiled":"Compilation failed";
