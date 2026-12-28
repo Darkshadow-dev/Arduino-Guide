@@ -26,3 +26,27 @@
 #builderError{min-height:1.3em}
 #ideBuilderForm .builderWiring{padding:10px;border-radius:8px;background:#182c3b;color:#bed6df}
 @media(max-width:540px){.builderPins{grid-template-columns:1fr}.ideMenuItems{position:fixed;top:80px;left:10px}}
+
+#compileArtifacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #101a28;
+  border-top: 1px solid #263a51;
+}
+#compileArtifacts[hidden] { display: none; }
+.compileArtifactLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 11px;
+  color: #dffcf7;
+  background: #12685f;
+  border: 1px solid #2aa897;
+  border-radius: 7px;
+  font: 600 12px system-ui, sans-serif;
+  text-decoration: none;
+}
+.compileArtifactLink:hover { background: #198174; }
+.compileArtifactLink:focus-visible { outline: 2px solid #73e2d3; outline-offset: 2px; }

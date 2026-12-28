@@ -6,6 +6,7 @@ const catalog=[
  ["car-buttons","car","Cars","Button drive","Use the two buttons to move forward and reverse."],
  ["car-boost","car","Cars","Joystick boost","Hold button 3 for extra speed while steering."],
  ["traffic-world","car","Shared worlds","Traffic and drift world","Drive the car with boost, brake and lights. The traffic signals run automatically."],
+ ["train-rail","train","Trains","Train rail route","Drive the train around the rail loop. Buttons 1, 2 and 3 boost, brake and toggle the train lights."],
  ["car-speed","car","Cars","Speed and steering","Set the maximum speed with the potentiometer and steer with the joystick."],
  ["car-route","car","Cars","Square route","Drive straight and turn repeatedly around a square."],
  ["car-park","car","Cars","Reverse and park","Practice a forward, reverse and turn sequence."],
@@ -28,9 +29,10 @@ const catalog=[
  ["arm-base","arm","Arms","Base rotation","Rotate the base with the potentiometer."],
  ["lights-buttons","lights","Lighting","Button lights","Switch two remote LEDs using the buttons."],
  ["lights-fade","lights","Lighting","LED brightness","Adjust the remote LED brightness with the potentiometer."],
+ ["lights-sensor","lights","Lighting","Two-board sensor relay","Board A streams the dial reading to Board B, which drives two LEDs."],
  ["lights-sequence","lights","Lighting","Light sequence","Run a repeating three-light sequence."]
 ].map(([id,model,group,name,description])=>({id,model,group,name,description}));
-const aliases={"car-game":"traffic-world","train-rail":"traffic-world","car-joystick":"car-stick",car:"car-route","car-parking":"car-park",rover:"rover-patrol","rover-joystick":"rover-stick",arm:"arm-sequence","arm-joystick":"arm-stick"};
+const aliases={"car-game":"traffic-world","car-joystick":"car-stick",car:"car-route","car-parking":"car-park",rover:"rover-patrol","rover-joystick":"rover-stick",arm:"arm-sequence","arm-joystick":"arm-stick"};
 function get(id,esp){
  const entry=catalog.find(e=>e.id===(aliases[id]||id))||catalog[0];
  const serialA="#include <SoftwareSerial.h>\nSoftwareSerial link(2, 3);\n";
@@ -124,9 +126,10 @@ function get(id,esp){
   }
 
  }else{
-  const p=esp?[22,23]:[12,11];
+  const p=esp?[22,23]:id2==="lights-fade"||id2==="lights-sensor"?[10,11]:[12,11];
   let body;
   if(id2==="lights-buttons")body="  int first = digitalRead(7);\n  int second = digitalRead(8);\n  digitalWrite(13, digitalRead(12) ? HIGH : LOW);\n  link.write(first ? 255 : 0);\n  link.write(second ? 255 : 0);\n  delay(30);";
+  else if(id2==="lights-sensor")body="  int level = map(analogRead(A0), 0, 1023, 0, 255);\n  link.write(level);\n  link.write(level > 127 ? 255 : 0);\n  delay(30);";
   else if(id2==="lights-fade")body="  int level = map(analogRead(A0), 0, 1023, 0, 255);\n  analogWrite(5, level);\n  link.write(level);\n  link.write(255 - level);\n  delay(30);";
   else body="  digitalWrite(13, HIGH);\n  link.write(0);\n  link.write(0);\n  delay(500);\n  digitalWrite(13, LOW);\n  link.write(255);\n  link.write(0);\n  delay(500);\n  link.write(0);\n  link.write(255);\n  delay(500);";
   a=sketch(serialA,"  pinMode("+ (id2==="lights-fade"?5:13) +", OUTPUT);\n  link.begin(9600);",body);

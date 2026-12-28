@@ -4,14 +4,16 @@
 document.addEventListener("DOMContentLoaded",()=>{
  const id=name=>document.getElementById(name);
  const projects=id("ideProjectsMenu"),examples=id("ideExamplesMenu");
- projects.querySelectorAll("[data-project], [data-level]").forEach(button=>button.addEventListener("click",()=>{
-  if(button.dataset.project)IDEBuilder.open(button.dataset.project);
+ projects.querySelectorAll("[data-project], [data-level], [data-workbench-example]").forEach(button=>button.addEventListener("click",()=>{
+  if(button.dataset.workbenchExample)loadWorkbenchProject(button.dataset.workbenchExample);
+  else if(button.dataset.project)IDEBuilder.open(button.dataset.project);
   else{setProjectLevel(button.dataset.level);updateBoardHint();}
  }));
  function renderExamples(){
   const query=id("exampleSearch").value.trim().toLowerCase(),groups=new Map();
   for(const option of id("examples").options){
-   if(!option.value||!option.textContent.toLowerCase().includes(query))continue;
+   if(!option.value||option.hidden||option.disabled||!option.textContent.toLowerCase().includes(query))continue;
+   if(option.parentElement.tagName==="OPTGROUP"&&option.parentElement.hidden)continue;
    const group=option.parentElement.tagName==="OPTGROUP"?option.parentElement.label:"Sketches";
    if(!groups.has(group))groups.set(group,[]);groups.get(group).push(option);
   }
@@ -27,7 +29,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   if(!groups.size){const p=document.createElement("p");p.textContent="No matching examples.";list.append(p);}
  }
- id("exampleSearch").addEventListener("input",renderExamples);renderExamples();
+ id("exampleSearch").addEventListener("input",renderExamples);
+ window.addEventListener("ide-example-availability-changed",renderExamples);
+ renderExamples();
  const dialog=id("pinReferenceDialog"),board=id("pinReferenceBoard");
  const renderPins=()=>BoardPins.render(id("referencePinMap"),{board:board.value});
  id("pinReferenceButton").addEventListener("click",()=>{

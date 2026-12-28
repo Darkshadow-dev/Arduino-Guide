@@ -77,7 +77,7 @@ targetSelect.addEventListener("change",()=>{
 });
 handbrakeButton.disabled=controlTarget!=="car";
 const buttons=[0,0,0],sources=[new Set(),new Set(),new Set()];
-const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade"]);
+const dialOnly=new Set(["car-cruise","rover-speed","arm-shoulder","arm-base","lights-fade","lights-sensor"]);
 let dial=["car-cruise","rover-speed"].includes(example.id)?0:512;
 const dialDefault=dial;
 let joyX=0,joyY=0;
@@ -207,6 +207,7 @@ const projectHints={
  "arm-buttons":"Hold 1 to raise the shoulder or 2 to lower it.",
  "arm-gripper":"Hold 1 or 2 to move the gripper.",
  "lights-buttons":"Buttons 1, 2 and 3 control the three lights.",
+ "lights-sensor":"Move the dial to send an analog reading from Board A to the two LEDs on Board B.",
  "car-game":"1 boosts, 2 brakes and drifts, 3 toggles headlights. Follow the green gates.",
  "train-rail":"Use the stick to drive. 1 boosts, 2 brakes and 3 toggles the train lights.",
  "traffic-world":"1 boosts, 2 brakes and 3 toggles lights. Traffic signals run automatically. Use the stick to drive.",
@@ -224,7 +225,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.33"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.37"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -283,7 +284,7 @@ document.getElementById("loadExampleButton").addEventListener("click",async e=>{
  const button=e.currentTarget;
  if(!navigator.onLine||localStorage.getItem("workspace")==="on"){exampleStatus.textContent="Loading a new simulation requires an online workspace.";return;}
  const template=WorkbenchTemplates.get(picker.value,esp);
- const api=["localhost","127.0.0.1"].includes(location.hostname)?"http://127.0.0.1:5000":"https://arduino-guide-6.onrender.com";
+  const api=GSEConfig.apiBase;
  button.disabled=true;exampleStatus.textContent="Preparing both sketches…";
  try{
   const tokens=await Promise.all(template.sketches.map(async(code,i)=>{
@@ -306,7 +307,7 @@ const configs={
  lights:[["pwm",1,example.id==="lights-fade"?5:13],["pwm",2,esp?22:12],["pwm",2,esp?23:11]]
 };
 let bindings=[];
-function resolveBindings(){return configs[choice.value];}
+function resolveBindings(){return ["lights-fade","lights-sensor"].includes(choice.value)?(esp?[["pwm",2,22],["pwm",2,23]]:[["pwm",2,10],["pwm",2,11]]):configs[choice.value];}
 function readBinding([kind,node,pin,dir]){
  const v=outputs[node];
  const actual=mapped(node,pin);

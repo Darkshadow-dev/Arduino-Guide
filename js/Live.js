@@ -103,7 +103,7 @@ onValue(onlineUsersRef, (snapshot) => {
     const data = snapshot.val();
 
     const count = data
-        ? Object.keys(data).length
+        ? Object.values(data).filter(isOnline => isOnline === true).length
         : 0;
 
     updateCounter("onlineCount", count);
@@ -118,7 +118,7 @@ onValue(workspaceUsersRef, (snapshot) => {
     const data = snapshot.val();
 
     const count = data
-        ? Object.keys(data).length
+        ? Object.values(data).filter(isOnline => isOnline === true).length
         : 0;
 
     updateCounter("workspaceCount", count);

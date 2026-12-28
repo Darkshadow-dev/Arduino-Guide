@@ -82,6 +82,24 @@
                     </button>
                 </div>
 
+                <div class="offline-setting">
+                    <div>
+                        <strong>Special downloads</strong>
+                        <small>Show the GSE server pack and Arduino CLI links.</small>
+                    </div>
+                    <button class="example-switch"
+                            data-setting="offline_special_downloads"
+                            data-label="OFF"
+                            onclick="toggleOfflineSetting(this)"
+                            aria-label="Show special downloads"
+                            aria-pressed="false">
+                    </button>
+                </div>
+                <div id="offlineSpecialDownloads" class="offline-special-downloads" hidden>
+                    <a href="../GSE%20and%20Arduino%20CLI.html#downloads">Open downloads and API links</a>
+                    <a href="../Downloads/GSE-Local-API.zip" download>Download GSE local server ZIP</a>
+                </div>
+
                 <div class="offline-settings-divider"></div>
 
                 <div class="offline-setting">

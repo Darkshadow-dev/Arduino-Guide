@@ -105,13 +105,18 @@ function newFile(){clear();setProjectLevel("beginner");newProject();}
 async function compile(){
  if(!current()||projectLevel!=="intermediate"){compileCode();return;}
  if(!navigator.onLine||localStorage.getItem("workspace")==="on"){consoleBox.textContent="Compilation requires an online workspace.";setStatus("error");return;}
- const codes=sketches();consoleBox.textContent="Compiling both boards…";setStatus("running");
+ const codes=sketches();window.renderCompileArtifacts?.([]);lastHexUrl=null;downloadHexButton.disabled=true;downloadHexButton.textContent="Download HEX";consoleBox.textContent="Compiling both boards…";setStatus("running");
  try{
   const results=await Promise.all(codes.map(async(code,i)=>{
    return GuideCompile.run(API,{code,name:(filename.value||"project")+"-board-"+(i+1),board:boardType(i+1)},message=>{
     consoleBox.textContent="Board "+(i+1)+" - "+message;
    });
   }));
+  const artifacts=results.map((result,index)=>result.success&&result.hex_url?{label:"Board "+(index===0?"A":"B")+" · "+boardLabel(index+1),type:result.artifact_type||"HEX",url:result.hex_url}:null).filter(Boolean);
+  window.renderCompileArtifacts?.(artifacts);
+  lastHexUrl=artifacts[0]?.url||null;
+  downloadHexButton.disabled=!lastHexUrl;
+  downloadHexButton.textContent=artifacts[0]?"Download "+artifacts[0].type:"Download HEX";
   consoleBox.textContent=results.map((r,i)=>"Board "+(i+1)+" · "+(r.success?"Success":"Failed")+"\n"+(formatCompilerOutput(r.output||r.error||"")||"No compiler output.")).join("\n\n");
   const ok=results.every(r=>r.success);setStatus(ok?"success":"error");compileInfo.textContent=ok?"Both boards compiled":"Compilation failed";
  }catch(error){consoleBox.textContent=error.message;setStatus("error");}

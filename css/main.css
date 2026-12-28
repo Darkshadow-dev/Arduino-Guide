@@ -2647,6 +2647,21 @@ button:disabled{
     );
 }
 
+.offline-special-downloads { display: grid; gap: 7px; padding: 1px 3px 9px; }
+.offline-special-downloads[hidden] { display: none; }
+.offline-special-downloads a {
+    display: block;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    border-radius: 9px;
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.offline-special-downloads a:hover { border-color: var(--accent); }
+
 /* Compact switch */
 
 .offline-setting .example-switch {

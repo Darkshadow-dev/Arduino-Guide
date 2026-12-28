@@ -1863,7 +1863,7 @@ let workspacePending = false;
 let workspacePreparation = null;
 let workspaceNoticeTimer = null;
 let workspaceHeaderObserver = null;
-const GUIDE_OFFLINE_CACHE_VERSION = "1.5.33";
+const GUIDE_OFFLINE_CACHE_VERSION = "1.5.37";
 const WORKSPACE_NOTICE_SEEN_KEY = "arduino-offline-notice-seen";
 
 // Preferences are available before the header and Workspace initialize.
@@ -1871,6 +1871,7 @@ const OFFLINE_SETTINGS_DEFAULTS = {
     offline_auto_workspace: false,
     offline_auto_restore: false,
     offline_auto_cache: false,
+    offline_special_downloads: false,
     offline_community_online: true,
     offline_disable_online_links: true,
     offline_remember_workspace: true,
@@ -2541,6 +2542,10 @@ function updateOfflineSettingsSwitches() {
         button.dataset.label = enabled ? "ON" : "OFF";
         button.setAttribute("aria-pressed", String(enabled));
     });
+    const specialDownloads = document.getElementById("offlineSpecialDownloads");
+    if (specialDownloads) {
+        specialDownloads.hidden = !getOfflineSetting("offline_special_downloads");
+    }
 }
 
 function toggleOfflineSetting(button) {
