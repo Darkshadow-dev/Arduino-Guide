@@ -23,21 +23,30 @@ compile_jobs_lock = threading.Lock()
 @app.post("/compile-jobs")
 def start_compile_job():
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="Invalid compile request."), 400
     if not isinstance(data.get("code"), str) or not data["code"].strip():
         return jsonify(error="No Arduino source code provided."), 400
     if data.get("board", "arduino:avr:uno") not in ("arduino:avr:uno", "esp32:esp32:esp32"):
         return jsonify(error="Unsupported board."), 400
+    request_id = data.get("request_id")
+    if request_id is not None and (not isinstance(request_id, str) or not request_id or len(request_id) > 128):
+        return jsonify(error="Invalid build request ID."), 400
     host = request.url_root
     job_id = secrets.token_urlsafe(18)
     now = time.time()
     with compile_jobs_lock:
+        if request_id:
+            for existing_id, existing in compile_jobs.items():
+                if existing.get("request_id") == request_id:
+                    return jsonify(job_id=existing_id, status=existing["status"]), 202
         for key in list(compile_jobs):
             job = compile_jobs[key]
             if job["status"] in ("done", "error") and now - job["created"] > 1800:
                 del compile_jobs[key]
         if sum(job["status"] in ("queued", "running") for job in compile_jobs.values()) >= 8:
             return jsonify(error="The compiler queue is full. Please try again later."), 503
-        compile_jobs[job_id] = {"status": "queued", "created": now}
+        compile_jobs[job_id] = {"status": "queued", "created": now, "request_id": request_id}
 
     def run_job():
         with compile_jobs_lock:
@@ -69,7 +78,7 @@ def get_compile_job(job_id):
 # ============================================================
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-ARDUINO_DATA_DIR = os.environ.get("ARDUINO_DATA_DIR", os.path.join(APP_DIR, ".arduino"))
+ARDUINO_DATA_DIR = os.environ.get("ARDUINO_DATA_DIR") or os.environ.get("ARDUINO_DIRECTORIES_DATA") or os.path.join(APP_DIR, ".arduino")
 LOCAL_BIN = os.path.join(APP_DIR, "bin")
 CLI_CANDIDATES = [
     os.environ.get("ARDUINO_CLI"),
@@ -81,7 +90,7 @@ CLI_CANDIDATES = [
 CLI = next((candidate for candidate in CLI_CANDIDATES if candidate and (os.path.isfile(candidate) or shutil.which(candidate))), "arduino-cli")
 os.environ["ARDUINO_DATA_DIR"] = ARDUINO_DATA_DIR
 os.environ["ARDUINO_DIRECTORIES_DATA"] = ARDUINO_DATA_DIR
-os.environ.setdefault("ARDUINO_DIRECTORIES_USER", ARDUINO_DATA_DIR)
+os.environ["ARDUINO_DIRECTORIES_USER"] = os.environ.get("ARDUINO_DIRECTORIES_USER", ARDUINO_DATA_DIR)
 os.environ["PATH"] = LOCAL_BIN + os.pathsep + os.environ.get("PATH", "")
 
 # ============================================================
@@ -114,6 +123,8 @@ def run_cmd(cmd, timeout=180):
         env = os.environ.copy()
 
         env["ARDUINO_DATA_DIR"] = ARDUINO_DATA_DIR
+        env["ARDUINO_DIRECTORIES_DATA"] = ARDUINO_DATA_DIR
+        env["ARDUINO_DIRECTORIES_USER"] = os.environ.get("ARDUINO_DIRECTORIES_USER", ARDUINO_DATA_DIR)
 
         env["PATH"] = LOCAL_BIN + os.pathsep + env.get("PATH", "")
 
@@ -171,6 +182,8 @@ def compile_code():
     code = data.get("code", "")
     name = clean_name(data.get("name", "project"))
     board = data.get("board", "arduino:avr:uno")
+    if board not in ("arduino:avr:uno", "esp32:esp32:esp32"):
+        return jsonify({"success": False, "output": "Unsupported board: " + str(board), "hex_url": None}), 400
 
     if not code.strip():
         return jsonify({
@@ -275,6 +288,16 @@ def compile_code():
                 "then confirm it appears in `arduino-cli core list`. The simulator's "
                 "Servo shim does not replace the library needed for a hardware build."
             )
+        if "platform not installed" in compile_output.lower() or "platform 'esp32:esp32' not found" in compile_output.lower():
+            core_id = "esp32:esp32" if board.startswith("esp32:") else "arduino:avr"
+            install_hint = (
+                "arduino-cli core install esp32:esp32@3.3.5 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+                if core_id == "esp32:esp32" else "arduino-cli core install arduino:avr"
+            )
+            compile_output += (
+                f"\n\nThe build service is missing {core_id} board support. "
+                f"Check the Render build log for the core-install step. To install it locally, run: {install_hint}"
+            )
         return jsonify({
             "success": False,
             "output": compile_output,
@@ -342,7 +365,6 @@ def compile_code():
         "success": True,
         "output": result["output"],
         "libraries": library_check["output"],
-        "hex_path": public_hex_path,
         "artifact_type": extension[1:].upper(),
         "hex_url": hex_url
     })
@@ -595,8 +617,24 @@ def download_exe():
 @app.route("/health", methods=["GET"])
 def health():
     cli_ok = os.path.isfile(CLI) or shutil.which(CLI) is not None
-    return jsonify({"success": True, "status": "ok", "arduino_cli_available": bool(cli_ok), "gse_available": hasattr(GSE, "compile_gse")})
-
+    core_check_ok = False
+    installed_cores = []
+    if cli_ok:
+        core_result = run_cmd([CLI, "core", "list"], timeout=20)
+        core_check_ok = core_result["success"]
+        if core_check_ok:
+            for line in core_result["output"].splitlines():
+                fields = line.split()
+                if fields and fields[0] in ("arduino:avr", "esp32:esp32") and fields[0] not in installed_cores:
+                    installed_cores.append(fields[0])
+    return jsonify({
+        "success": True,
+        "status": "ok",
+        "arduino_cli_available": bool(cli_ok),
+        "core_check_ok": core_check_ok,
+        "installed_cores": installed_cores,
+        "gse_available": hasattr(GSE, "compile_gse")
+    })
 
 @app.route("/session")
 def session():

@@ -18,7 +18,7 @@ GSE is not a full C++ compiler. Arduino CLI remains the authority for whether a 
 5. In a second terminal, run `python -m http.server 8000`.
 6. Open `http://127.0.0.1:8000/Arduino%20Code.html`.
 
-The editor and simulator automatically use the local API when the page is opened on `localhost` or `127.0.0.1`. On the published GitHub Pages site they use `https://arduino-guide-6.onrender.com`.
+The editor, simulator, workbenches and quiz use the shared endpoint map in `js/gse-config.js`: local pages select `http://127.0.0.1:5000`, while the published site selects `https://arduino-guide-6.onrender.com`. See `GSE and Arduino CLI.html` for API routes, source entry points and official download links.
 
 Before the first real compile on Windows, install the cores and libraries in the same directory used by the API. Run these PowerShell commands from the guide folder.
 
@@ -51,10 +51,10 @@ On the Feedback page, select chapters and create a PDF, Word document or plain t
 - Start command: `python server.py`
 - Health check: `/health`
 
-The build script installs Arduino CLI, the AVR and ESP32 cores, and the sketch libraries into the API's `.arduino` directory. Redeploy the Render service with `bash build.sh` after changing the script. If the API hostname changes, update the API constants in `Arduino Code.html` and `Arduino Uno.html`.
+The build script installs Arduino CLI, the AVR and ESP32 cores, and the sketch libraries into the API's `.arduino` directory. Redeploy the Render service with `bash build.sh` after changing the script. If the API hostname changes, update `js/gse-config.js`.
 
 ## Simulator component support
 
-The current GSE/runtime supports common digital and PWM LED output, push/toggle input (including `INPUT_PULLUP`), serial output, `SoftwareSerial` TX in the Serial Monitor (RX is an empty input), delays, common control flow, numeric casts/suffixes and bitwise expressions, Servo `attach`/`write`/`writeMicroseconds`/`detach`/`read`/`attached`, EEPROM read/write/update/put/get, Wire/SPI initialization, and common Adafruit SSD1306-style OLED operations: initialization, clear, text, pixels, lines, rectangles, circles and basic display settings. The 4-pin and 16-pin OLED components keep separate framebuffers; I2C/first display objects map to the 4-pin panel, while SPI or a second display object maps to the 16-pin panel. Hardware scrolling is reported but not animated. GSE reports included headers that it cannot emulate; unsupported C++ constructs and APIs must use **Compile** for real compiler validation and may still need a dedicated GSE implementation before they can run in the simulator.
+The current GSE/runtime supports common digital and PWM LED output, push/toggle input (`INPUT_PULLUP` and ESP32-style `INPUT_PULLDOWN`), serial output and command input (`available`, `read`, `peek`, `parseInt`, `readString`, and `readStringUntil`), `SoftwareSerial` TX and two-board RX, delays, common control flow, numeric casts/suffixes and bitwise expressions, Servo `attach`/`write`/`writeMicroseconds`/`detach`/`read`/`attached`, EEPROM read/write/update/put/get, Wire/SPI initialization, and common Adafruit SSD1306-style OLED operations: initialization, clear, text, pixels, lines, rectangles, circles and basic display settings. The 4-pin and 16-pin OLED components keep separate framebuffers; I2C/first display objects map to the 4-pin panel, while SPI or a second display object maps to the 16-pin panel. Hardware scrolling is reported but not animated. GSE reports included headers that it cannot emulate; unsupported C++ constructs and APIs must use **Compile** for real compiler validation and may still need a dedicated GSE implementation before they can run in the simulator.
 
 The simulator is an educational model, not cycle-accurate hardware emulation. Cloud-hosted `/ports` and `/upload` cannot access a USB Arduino plugged into a user's own computer; use a local API for physical USB upload.

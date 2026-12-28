@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Quiz Hub</title>
+<script src="js/gse-config.js?v=1.5.37"></script>
 
 <style>
 :root{
@@ -2234,7 +2235,7 @@ async function startCodeChallenge(id){
 
         const res =
             await fetch(
-                "https://arduino-guide-6.onrender.com/compile",
+                GSEConfig.apiBase + "/compile",
                 {
                     method:"POST",
 

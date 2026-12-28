@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
+<script src="js/gse-config.js?v=1.5.37"></script>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
 <link rel="stylesheet" href="css/uno.css?v=1.5.33">
 <style>
@@ -419,13 +420,41 @@ const statusBox=document.getElementById("simulatorStatus");
 const consoleBox=document.getElementById("simulatorConsole");
 const gseVariables = {};
 const gseFunctionScopes = [];
-const GSE_SERVER=(location.hostname==="localhost"||location.hostname==="127.0.0.1")?"http://127.0.0.1:5000":"https://arduino-guide-6.onrender.com";
+const GSE_SERVER=GSEConfig.apiBase;
 let gse=null;
 const token=new URLSearchParams(window.location.search).get("gse");
 const simulatorNode=new URLSearchParams(window.location.search).get("node")||"standalone";
 const softwareSerialReceive=Object.create(null);
 const softwareSerialPending=[];
 const serialInputQueue=[];
+
+function serialQueueFor(objectName){
+    if(objectName==="Serial")return serialInputQueue;
+    return gse?.library_objects?.[objectName]==="SoftwareSerial"
+        ?(softwareSerialReceive[objectName]||(softwareSerialReceive[objectName]=[]))
+        :null;
+}
+
+function serialReadUntil(queue,terminator="\n"){
+    let output="";
+    while(queue.length){
+        const character=String(queue.shift());
+        if(character===terminator)break;
+        output+=character;
+    }
+    return output;
+}
+
+function serialParseInt(queue){
+    while(queue.length&&!/[+\-\d]/.test(String(queue[0])))queue.shift();
+    let token="";
+    if(queue[0]==="-"||queue[0]==="+")token=String(queue.shift());
+    while(queue.length&&/^\d$/.test(String(queue[0])))token+=String(queue.shift());
+    while(queue.length&&queue[0]!=="\n"&&queue[0]!=="\r")queue.shift();
+    if(queue[0]==="\r")queue.shift();
+    if(queue[0]==="\n")queue.shift();
+    return token&&token!=="+"&&token!=="-"?Number(token):0;
+}
 
 const simulatorState={
     board:"arduino:avr:uno",
@@ -836,6 +865,17 @@ async function resolveGSEValue(value){
                 );
             }
 
+const serialMethod=value.function.match(/^(Serial|[A-Za-z_]\w*)\.(parseInt|readString|readStringUntil)$/);
+if(serialMethod){
+    const queue=serialQueueFor(serialMethod[1]);
+    if(queue){
+        if(serialMethod[2]==="parseInt")return serialParseInt(queue);
+        if(serialMethod[2]==="readString")return serialReadUntil(queue,"\u0000");
+        let terminator=args[0]??"\n";
+        if(typeof terminator==="number")terminator=String.fromCharCode(terminator);
+        return serialReadUntil(queue,String(terminator).slice(0,1)||"\n");
+    }
+}
 if(value.function==="F")return args.length?args[0]:"";
 if(value.function==="String")return args.length?formatSerialValue(args[0],args[1]):"";
 if(value.function==="sizeof"){
@@ -1402,6 +1442,7 @@ function executeDigitalRead(instruction){
     if(window.parent!==window&&["1","2"].includes(simulatorNode)&&pin.mode!=="OUTPUT")
         return 0;
     if(pin.mode==="INPUT_PULLUP")return pin.input?0:1;
+    if(pin.mode==="INPUT_PULLDOWN")return pin.input?1:0;
     return pin.input?1:0;
 }
 
@@ -3249,6 +3290,7 @@ async function executeLibraryCall(functionName,args=[],rawArgs=[]){
     const scopes=[...gseFunctionScopes].reverse();
     const instance=scopes.find(scope=>Object.prototype.hasOwnProperty.call(scope,objectName))?.[objectName]??gseVariables[objectName];
     const type=gse?.library_objects?.[objectName]||instance?.__gseType||"";
+    if(objectName==="Serial"&&(method==="flush"||method==="setTimeout"))return;
     if(type==="OLED"){
         if(method==="width")return OLED_WIDTH;
         if(method==="height")return OLED_HEIGHT;

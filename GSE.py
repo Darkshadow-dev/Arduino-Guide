@@ -11,7 +11,7 @@ SUPPORTED_HEADERS = {
     'Arduino.h': 'Arduino core basics',
     'Servo.h': 'Servo attach/write/detach/read',
     'ESP32Servo.h': 'ESP32 servo attach/write/detach/read',
-    'SoftwareSerial.h': 'software serial TX in the Serial Monitor; RX reads as empty',
+    'SoftwareSerial.h': 'serial TX in the monitor and RX in the two-board virtual bridge',
     'Wire.h': 'I2C initialization and SSD1306 transport',
     'SPI.h': 'SPI initialization',
     'EEPROM.h': 'EEPROM read/write/update/put/get',
@@ -31,7 +31,7 @@ SUPPORTED_HEADERS = {
     'WiFi.h': 'basic ESP32 network setup stubs',
     'esp_now.h': 'ESP-NOW setup stubs; radio delivery is not simulated',
 }
-CONSTANTS = {'HIGH':1,'LOW':0,'INPUT':'INPUT','OUTPUT':'OUTPUT','INPUT_PULLUP':'INPUT_PULLUP','LED_BUILTIN':13,'A0':'A0','A1':'A1','A2':'A2','A3':'A3','A4':'A4','A5':'A5','true':True,'false':False,'PI':3.141592653589793,'TWO_PI':6.283185307179586,'LSBFIRST':0,'MSBFIRST':1,'RISING':'RISING','FALLING':'FALLING','CHANGE':'CHANGE','SSD1306_WHITE':1,'SSD1306_BLACK':0,'SSD1306_INVERSE':2,'SSD1306_SWITCHCAPVCC':2,'SSD1306_EXTERNALVCC':1,'SSD1306_DISPLAYON':1,'SSD1306_DISPLAYOFF':0,'WHITE':1,'BLACK':0,'INVERSE':2,'FILE_WRITE':1,'ESP_OK':0,'MCP_ANY':0,'CAN_500KBPS':500,'MCP_8MHZ':8,'MCP_NORMAL':0,'CAN_MSGAVAIL':1,'DHT11':11,'DHT22':22,'HEX':16,'DEC':10,'OCT':8,'BIN':2}
+CONSTANTS = {'HIGH':1,'LOW':0,'INPUT':'INPUT','OUTPUT':'OUTPUT','INPUT_PULLUP':'INPUT_PULLUP','INPUT_PULLDOWN':'INPUT_PULLDOWN','LED_BUILTIN':13,'A0':'A0','A1':'A1','A2':'A2','A3':'A3','A4':'A4','A5':'A5','true':True,'false':False,'PI':3.141592653589793,'TWO_PI':6.283185307179586,'LSBFIRST':0,'MSBFIRST':1,'RISING':'RISING','FALLING':'FALLING','CHANGE':'CHANGE','SSD1306_WHITE':1,'SSD1306_BLACK':0,'SSD1306_INVERSE':2,'SSD1306_SWITCHCAPVCC':2,'SSD1306_EXTERNALVCC':1,'SSD1306_DISPLAYON':1,'SSD1306_DISPLAYOFF':0,'WHITE':1,'BLACK':0,'INVERSE':2,'FILE_WRITE':1,'ESP_OK':0,'MCP_ANY':0,'CAN_500KBPS':500,'MCP_8MHZ':8,'MCP_NORMAL':0,'CAN_MSGAVAIL':1,'DHT11':11,'DHT22':22,'HEX':16,'DEC':10,'OCT':8,'BIN':2}
 
 class GSEError(ValueError): pass
 
@@ -362,6 +362,7 @@ class Parser:
         if n=='digitalWrite': return [{'op':'DIGITAL_WRITE','pin':v(0),'value':v(1)}]
         if n=='analogWrite': return [{'op':'ANALOG_WRITE','pin':v(0),'value':v(1)}]
         if n=='Serial.begin': return [{'op':'SERIAL_BEGIN','baud':v(0)}]
+        if n in ('Serial.flush','Serial.setTimeout'): return [{'op':'LIBRARY_CALL','function':n,'args':a}]
         if n in ('Serial.print','Serial.println','Serial.write'):
             op={'Serial.print':'SERIAL_PRINT','Serial.println':'SERIAL_PRINTLN','Serial.write':'SERIAL_WRITE'}[n]
             return [{'op':op,'value':a[0] if a else {'type':'VALUE','value':''},'format':a[1] if len(a)>1 else None}]

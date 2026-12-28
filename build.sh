@@ -5,7 +5,7 @@ set -euo pipefail
 # depend on a preinstalled binary or write into a hard-coded system directory.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_DIR="$ROOT/bin"
-DATA_DIR="$ROOT/.arduino"
+DATA_DIR="${ARDUINO_DATA_DIR:-${ARDUINO_DIRECTORIES_DATA:-$ROOT/.arduino}}"
 mkdir -p "$BIN_DIR" "$DATA_DIR"
 export PATH="$BIN_DIR:$PATH"
 export ARDUINO_DATA_DIR="$DATA_DIR"
@@ -18,8 +18,27 @@ if ! command -v arduino-cli >/dev/null 2>&1; then
 fi
 
 arduino-cli core update-index --additional-urls "$ESP32_INDEX"
-arduino-cli core install arduino:avr
-arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$ESP32_INDEX"
+
+core_is_installed() {
+  arduino-cli core list 2>/dev/null | awk -v package="$1" '$1 == package { found = 1 } END { exit !found }'
+}
+
+core_version_is_installed() {
+  arduino-cli core list 2>/dev/null | awk -v package="$1" -v version="$2" '$1 == package && $2 == version { found = 1 } END { exit !found }'
+}
+
+if core_is_installed "arduino:avr"; then
+  echo "Arduino AVR core is already installed."
+else
+  arduino-cli core install arduino:avr
+fi
+
+if core_version_is_installed "esp32:esp32" "3.3.5"; then
+  echo "ESP32 core 3.3.5 is already installed."
+else
+  echo "Installing ESP32 core 3.3.5. A fresh build downloads the ESP32 compiler toolchains."
+  arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$ESP32_INDEX"
+fi
 arduino-cli lib update-index
 arduino-cli lib install Servo
 arduino-cli lib install "ESP32Servo@3.0.9"

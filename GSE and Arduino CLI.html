@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GSE simulator server downloads, API routes, Arduino CLI downloads, and project source links.">
+  <title>GSE and Arduino CLI | Arduino Guide</title>
+  <link rel="icon" type="image/png" href="Images/Website-Guide.png">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .tool-links { max-width: 1120px; margin: 24px auto 60px; padding: 0 20px; }
+    .tool-links .info-card { margin: 0 0 18px; }
+    .tool-links h2 { margin: 0 0 10px; }
+    .tool-links h3 { margin: 18px 0 8px; }
+    .tool-links p, .tool-links li { line-height: 1.6; }
+    .tool-links ul { padding-left: 22px; }
+    .tool-links .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .tool-links .tool-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px; border: 1px solid #cde1e9; border-radius: 14px; background: #fff; }
+    .tool-links .tool-card p { margin: 0; color: #526779; }
+    .tool-links .tool-card a, .tool-links a { color: #007b80; font-weight: 700; text-underline-offset: 3px; }
+    .tool-links .tool-card .tool-action { display: inline-flex; align-self: flex-start; align-items: center; min-height: 42px; padding: 9px 13px; border-radius: 9px; background: #00979d; color: #fff; text-decoration: none; }
+    .tool-links .tool-card .tool-secondary { background: #eaf5f7; color: #125d64; }
+    .tool-links .tool-table-wrap { overflow-x: auto; }
+    .tool-links table { width: 100%; border-collapse: collapse; min-width: 660px; }
+    .tool-links th, .tool-links td { padding: 10px 12px; border: 1px solid #d5e3e8; text-align: left; vertical-align: top; }
+    .tool-links th { background: #eaf5f7; }
+    .tool-links code { overflow-wrap: anywhere; }
+    @media (max-width: 760px) { .tool-links .tool-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+  <main class="tool-links">
+    <section id="downloads" class="info-card">
+      <h2>Special downloads</h2>
+      <p>These links cover the browser simulator service and the real Arduino compiler. The GSE server runs the guide’s simulator. Arduino CLI compiles sketches for actual boards; the simulator does not need Arduino CLI.</p>
+      <div class="tool-grid">
+        <article class="tool-card">
+          <h3>GSE local server</h3>
+          <p>Run the simulator API on this computer. The ZIP contains the server, GSE translator, startup command and setup notes. Python dependencies are installed from the included requirements file.</p>
+          <a class="tool-action" href="Downloads/GSE-Local-API.zip" download>Download GSE server ZIP</a>
+          <a class="tool-action tool-secondary" href="#local-setup">Read local setup</a>
+        </article>
+        <article class="tool-card">
+          <h3>Arduino CLI releases</h3>
+          <p>Download the current official Arduino CLI release for Windows, macOS or Linux.</p>
+          <a class="tool-action" data-online-only href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener noreferrer">Open official releases</a>
+          <a class="tool-action tool-secondary" data-online-only href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener noreferrer">Installation guide</a>
+        </article>
+        <article class="tool-card">
+          <h3>ESP32 board support</h3>
+          <p>The ESP32 core is installed separately through Arduino CLI. The index below is the official Espressif package source used by the build setup.</p>
+          <a class="tool-action" data-online-only href="https://espressif.github.io/arduino-esp32/package_esp32_index.json" target="_blank" rel="noopener noreferrer">Espressif board index</a>
+          <a class="tool-action tool-secondary" href="ESP32%20Guide/ESP32%20Basics.html#esp32-5">Open the ESP32 setup guide</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="local-setup" class="info-card">
+      <h2>Run the GSE simulator locally</h2>
+      <ol>
+        <li>Install Python 3.10 or newer and extract the GSE server ZIP.</li>
+        <li>Open a terminal in the extracted folder and run <code>py -3 -m pip install -r requirements.txt</code>.</li>
+        <li>Run <code>Start GSE API.cmd</code>. The local API listens at <code>http://127.0.0.1:5000</code>.</li>
+        <li>In the full guide folder, start a local page server with <code>py -3 -m http.server 8000</code>, then open <code>http://127.0.0.1:8000/Arduino%20Code.html</code>. The editor selects the local API automatically.</li>
+      </ol>
+      <p>GSE projects run without Arduino CLI. Real sketch compilation needs Arduino CLI plus the relevant board core and libraries. Cloud-hosted compilation uses the Render API and cannot upload to a USB board connected to your own computer.</p>
+    </section>
+
+    <section id="api" class="info-card">
+      <h2>GSE server addresses and routes</h2>
+      <div class="tool-table-wrap">
+        <table>
+          <thead><tr><th>Use</th><th>Address</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Local API</td><td><a href="http://127.0.0.1:5000/health">http://127.0.0.1:5000</a></td><td>Local simulator, local compilation and USB access.</td></tr>
+            <tr><td>Published API</td><td><a data-online-only href="https://arduino-guide-6.onrender.com/health" target="_blank" rel="noopener noreferrer">https://arduino-guide-6.onrender.com</a></td><td>Render health status and online simulator/compile service.</td></tr>
+            <tr><td>Create GSE</td><td><code>POST /create</code></td><td>Translate a supported Arduino sketch to a GSE token.</td></tr>
+            <tr><td>Load GSE</td><td><code>GET /gse/&lt;token&gt;</code></td><td>Return the saved executable for the simulator.</td></tr>
+            <tr><td>Compile</td><td><code>POST /compile</code> or <code>POST /compile-jobs</code></td><td>Run Arduino CLI; long builds use a job and polling endpoint.</td></tr>
+            <tr><td>Compile status</td><td><code>GET /compile-jobs/&lt;job_id&gt;</code></td><td>Return queued, running or finished build state.</td></tr>
+            <tr><td>Hardware port access</td><td><code>GET /ports</code> and <code>POST /upload</code></td><td>Available from the local API only for hardware plugged into this computer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="source-links" class="info-card">
+      <h2>Source and guide links</h2>
+      <p>The editor, simulator, project workbenches and quiz compiler now read the shared API address from <a href="js/gse-config.js">js/gse-config.js</a>.</p>
+      <ul>
+        <li><a href="server.py">server.py</a> — Flask API, GSE routes and Arduino CLI compile endpoints.</li>
+        <li><a href="GSE.py">GSE.py</a> — Arduino-to-GSE parser and supported instruction generation.</li>
+        <li><a href="Arduino%20Code.html">Arduino Code editor</a> and <a href="js/compile-client.js">compile-client.js</a> — editor simulator and compile requests.</li>
+        <li><a href="js/ide-builder.js">ide-builder.js</a> and <a href="js/ide-projects.js">ide-projects.js</a> — editor build actions and saved project setup.</li>
+        <li><a href="Arduino%20Uno.html">Arduino Uno simulator</a> — GSE execution, component models and serial console.</li>
+        <li><a href="Arduino%20Quiz.html">Arduino Quiz</a> — online challenge compilation.</li>
+        <li><a href="Arduino%20Multi%20Board.html">Two-board workbench</a>, <a href="js/workbench-projects.js">workbench-projects.js</a>, <a href="js/workbench-templates.js">workbench-templates.js</a>, <a href="js/workbench-world.js">workbench-world.js</a> and <a href="js/workbench-game.js">workbench-game.js</a> — paired board projects, sketch templates and world controls.</li>
+        <li><a href="Two%20Board%20Breadboard.html">Two-board breadboard</a> and <a href="js/breadboard-workspace.js">breadboard-workspace.js</a> — shared breadboard and paired inputs.</li>
+        <li><a href="Car%20World.html">Car World</a>, <a href="Arm%20World.html">Arm World</a> and <a href="js/workbench-scene.js">workbench-scene.js</a> — 3D workbench scenes and project visualization.</li>
+        <li><a href="build.sh">build.sh</a> — Render setup for Arduino CLI, AVR/ESP32 cores and libraries.</li>
+        <li><a href="Start%20GSE%20API.cmd">Start GSE API.cmd</a> — Windows local API launcher.</li>
+        <li><a href="Arduino-CLI-Help.py">Arduino-CLI-Help.py</a> and <a href="Arduino%20Download.html#download">CLI download page</a> — local installer helper and instructions.</li>
+        <li><a href="Arduino%20Tutorial.html#ide/cli-install">Arduino CLI tutorial</a> — setup and command examples.</li>
+        <li><a href="Arduino%20Guide.html">Arduino Guide</a>, <a href="Examples.html">Examples</a>, <a href="Important.html">Error help</a>, <a href="ESP32%20Guide/ESP32%20Basics.html#esp32-5">ESP32 Basics</a> and <a href="ESP32%20Guide/ESP32%20Mini%20Guide.html">ESP32 Mini Guide</a> — CLI installation, commands and board support.</li>
+        <li><a href="js/Examples.js">Examples.js</a> and <a href="ESP32%20Guide/js/Examples.js">ESP32 Examples.js</a> — CLI command examples in the guide snippets.</li>
+        <li><a href="Legal.html">Legal notes</a> — Arduino CLI license, redistribution and dependency notes.</li>
+        <li><a href="Feedback.html#feedback">Feedback page</a> — historic notes about CLI downloads and setup.</li>
+      </ul>
+      <p>Official Arduino CLI links: <a data-online-only href="https://github.com/arduino/arduino-cli" target="_blank" rel="noopener noreferrer">source repository</a>, <a data-online-only href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener noreferrer">releases</a> and <a data-online-only href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener noreferrer">installation docs</a>.</p>
+    </section>
+  </main>
+  <div id="footer"></div>
+  <script src="js/main.js"></script>
+  <script type="module" src="js/Live.js"></script>
+  <script src="js/components.js"></script>
+</body>
+</html>

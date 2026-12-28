@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="Images/Website-Guide.png">
 
-<title>Arduino Guide Extended</title>
+<title>Extended Guide · Arduino Guide</title>
+<meta name="description" content="Explore the Arduino Guide, learn about how it was made, and find related projects.">
+<link rel="stylesheet" href="css/extended-guide.css?v=1.5.34">
 
 <link rel="stylesheet" href="css/main.css">
 
 </head>
-<body>
+<body class="extended-guide">
 <div id="header"></div>
 <div id="rotateWarning">
   <div class="rotate-box">
@@ -20,264 +22,146 @@
 </div>
 <main>
 
-<section id="Start" class="page active">
-<!-- GUIDE OVERVIEW START -->
-<h2>This page will be solely focused on an overview of the entire guide.</h2><br>
-<h3>On its development and what each page and link is about.</h3><br>
+<section id="Start" class="page active" aria-labelledby="extended-overview-title">
+  <header class="extended-hero">
+    <p class="extended-kicker">EXTENDED GUIDE · OVERVIEW</p>
+    <h1 id="extended-overview-title">A map of the Arduino Guide</h1>
+    <p class="extended-lede">This guide brings explanations, wiring diagrams, code examples and an editor together. Use this page to find the part that fits what you want to learn next.</p>
+  </header>
 
-<p>Home page is intro to the whole guide but dosen't paint a picture for the quality of stuff in the guide, with its simple layout and learning path it sets a straight 'Learn Arduino visually — even without owning one' and the whole guide is focused on that single line.</p>
+  <section class="extended-section" aria-labelledby="guide-path-title">
+    <h2 id="guide-path-title">Choose where to start</h2>
+    <p>You can follow the learning path from the beginning or open a topic directly. The pages build on one another, while the examples and editor let you try ideas as you learn.</p>
+    <div class="extended-card-grid">
+      <article class="extended-card">
+        <span class="extended-step">01 · ORIENT</span>
+        <h3>Home and learning path</h3>
+        <p>Get the purpose of the guide and a quick route through the main topics.</p>
+        <a href="Arduino%20Guide.html#home">Open the Home page <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">02 · UNDERSTAND</span>
+        <h3>Boards and hardware</h3>
+        <p>Learn what an Arduino board is, what its pins do, and how common components connect.</p>
+        <a href="Arduino%20Guide.html#board">Explore the board and hardware <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">03 · SEE IT</span>
+        <h3>3D board and visual wiring</h3>
+        <p>Inspect the Uno model and follow diagrams that connect a circuit to its code.</p>
+        <a href="Arduino%20Guide.html#uno">Open the 3D board <span aria-hidden="true">→</span></a>
+        <a href="Arduino%20Guide.html#hardwarevi">Open Visual Hardware <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">04 · LOOK UP</span>
+        <h3>Arduino Explained</h3>
+        <p>Use the component reference for fuller explanations, pin details and related diagrams.</p>
+        <a href="Arduino%20Guide.html#more">Open Arduino Explained <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">05 · TRY IT</span>
+        <h3>Examples and tutorials</h3>
+        <p>Start with small sketches, then work through the guided lessons and quizzes.</p>
+        <a href="Examples.html#examples">Browse code examples <span aria-hidden="true">→</span></a>
+        <a href="Arduino%20Tutorial.html#home">Open tutorials <span aria-hidden="true">→</span></a>
+        <a href="Arduino%20Quiz.html">Try a quiz <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">06 · BUILD</span>
+        <h3>Editor and ESP32</h3>
+        <p>Write and save sketches in the editor, or use the ESP32 mini guide for board-specific basics.</p>
+        <a href="Arduino%20Code.html">Open the code editor <span aria-hidden="true">→</span></a>
+        <a href="ESP32%20Guide/ESP32%20Basics.html#esp32-basics">Open the ESP32 mini guide <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">07 · SHARE</span>
+        <h3>Feedback and downloads</h3>
+        <p>Send feedback and export selected guide chapters as PDF, Word or plain text.</p>
+        <a href="Feedback.html#about">Open Feedback and downloads <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </section>
 
-<p>In the dropdown first link leads you to the Board page there you learn a bit about arduino and what arduino's are in its family with a simple table explaning them</p>
-<p>Below it is the 3d model 1/2 in the whole guide and its there to give you visual show of arduino even if you don't have one and the image above it is a click pin image where you click a pin or grup them by 3 and get explanation for it.</p>
-
-<p>Following that is the Hardware page where you're intruduced to basic arduino hardware and its works and warnings you shuold follow, summary's, components but there is more on the rest of the guide in the more dropdown and arduino explained page.</p>
-
-<p>At the end of the dropdown is the Hardware visual page where there are some simple component explanations on the left and on the right image card's showing you animated, breadboard animated and circuit conection diagrams with real wiring, the last card holds the link to the more page.</p>
-<p>Hardware visual more page is a simple textbook page showing more visual diagrams following most of the Examples code.</p>
-
-<p>Arduino Explained page contains a Huge Text explanation of all basic and some advanced hardware components with download links and much more of warnings, download, explanations it is just a Text Documentation.</p>
-
-<p>And the last "Basic" Part of the guide is the Examples page where you get code examples filtered by levels of understanding not by total lines of code where each example has a commented explained toggle of each line of code where most of them work fully in the Editor.</p>
-
-<!-- End Of "Basic Guide" -->
-
-<!-- GUIDE OVERVIEW END -->
-
+  <aside class="extended-note" aria-label="Offline access note">
+    <h2>Using the guide offline</h2>
+    <p>Open the guide while connected and prepare the Workspace cache before going offline. Cached pages and learning materials remain available. Community, cloud compilation, the online simulator and challenge submissions need an internet connection.</p>
+  </aside>
 </section>
 
+<section id="Talk" class="page" aria-labelledby="extended-story-title">
+  <header class="extended-hero extended-hero-quiet">
+    <p class="extended-kicker">WHY I MADE IT</p>
+    <h1 id="extended-story-title">Talking about the guide</h1>
+    <p class="extended-lede">This project began as a small set of pages in Notepad and grew as I learned how to explain Arduino in a way I wanted to learn it.</p>
+  </header>
 
-<section id="Talk" class="page">
-//Needs rewrite!!
-<h1>
-
-  <h1>Talking About The Guide</h1>
-
-  <p>
-    This guide started as a simple project in Notepad
-    and slowly became a full Arduino learning website.
-  </p>
-
-</h1>
-
-
-  <h3><b>Why I Made This:</b><br>
-  I wanted a guide that explains Arduino in a simpler way
-  without forcing users to read huge documentation pages.
-</h3>
-<br>
-
-
-<div class="info-card">
-  <h3>Learning Style</h3>
-  <p>
-    I prefer visual tutorials and interactive examples.
-  </p>
-
-  <ul>
-    <li>I personally think that showing how something works and why together is much better</li>
-    <li>Than showing just how or why something works</li>
-  </ul>
-
-  <p>
-    The focus of the guide is to help you so you can leave it behind.
-  </p>
-
-  <p>
-    If a Guide or a Website taught you so much that you forget or need to go back to it all the time.
-  </p>
-
-  <ul>
-    <li>Then you learned nothing</li>
-    <li>Guide/Website is using your time to earn money</li>
-    <li>You'll barely get anything out of it</li>
-  </ul>
-
-  <p>
-    I wanted and I think I made a guide that teaches you and doesn't need you to come back almost at all
-  </p>
-</div>
-<div style="height:5vh"></div>
-<div class="info-card">
-
-  <h3>Why Notepad?</h3>
-
-  <p>
-    I wanted everything understandable and editable.
-  </p>
-
-  <p>
-    I learned how to use Notepad and I like to make my stuff only revolve around itself without any external help
-  </p>
-
-  <p>
-    And for that reason the whole guide uses only 4 libraries and one Python server and one downloadable Python script
-  </p>
-
-  <p>
-    Really it's my own stubbornness that made me make this guide how I did.
-  </p>
-
-</div>
-<div style="height:5vh"></div>
-<div class="info-card">
-
-  <h3>How I feel about it?</h3>
-
-  <p>
-    Great, never better, but a bit sad as I ran out of ideas and also am about to finish it after so long.
-  </p>
-
-  <p>
-    To answer one question that I got asked a few times:
-  </p>
-
-  <p>
-    What if nobody uses your website, would you be sad?
-  </p>
-
-  <p>
-    I feel not everything needs to be seen and used, especially if we go to talk about art.
-  </p>
-
-  <p>
-    I personally have a sketch book where I made many great and many bad drawings, but nobody will see any of them.
-  </p>
-
-  <p>
-    But I still made them, why? Because I learned something new or made old things better.
-  </p>
-
-  <p>
-    Same as with this guide website, the first 3 were as bad as possible, yet they are mine, but this one in this much time got this far.
-  </p>
-
-  <p>
-    I learned multi-page, 3D render, gallery, stylesheet, and so much more that I can use and reuse for future projects.
-  </p>
-
-  <p>
-    I'm happy knowing I did it.
-  </p>
-
-  <p>
-    Now if someone would use it I would be as happy as possible, and if somehow some people would use it at times I would, idk, be over the moon.
-  </p>
-
-  <p>
-    I'm just happy that I did it. If nobody sees it, idc.
-  </p>
-
-</div>
-
-
-</section>
-
-
-<section id="home" class="page">
-//Fix and add more and rewrite summary's
-  <h2>Hello and Welcome to seeing more of our websites and projects!!</h2>
-<div class="info-block">
-
-  <b>Here you'll see:</b>
-  <p>All of our projects and guide, websites, games and more.</p>
-
-  <b>What to expect:</b>
-  <p>Broken CSS, bad visuals, Not working and much much more .</p>
-
-  <b>How will it be showen?</b>
-  <p>Same way as many other parts of the Guide.</p>
-  <p>Each card will have Title, Link and short description.</p>
-</div>
-
-<div style="height:5vh;"></div>
-  <div class="info-card">
-
-    <h2>CMD Guide</h2>
-    <a class="next-link nl-blue nl-nounderline" href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/MS-DOS_main.html">MS-DOS Guide</a>
-<details>
-    <summary>Description about the Guide</summary>
-<p>
-  This guide is a complete beginner-friendly way to learn MS-DOS through simple explanations, visual examples, and interactive pages.
-</p>
-
-<p>
-  Instead of only showing commands, the guide explains what they do, why they exist, and how they work together inside the system.
-</p>
-
-<p>
-  The built-in simulator lets you safely test commands directly in the browser, making it easier to learn through experimentation and practice.
-</p>
-
-<p>
-  The guide focuses on keeping everything understandable, lightweight, and easy to follow without requiring advanced tools or complicated setups.
-</p>
-
-<p>
-  It is designed to help people actually understand MS-DOS rather than memorize commands without context.
-</p>
-</details>
-  </div>
-<div style="height:5vh"></div>
-  <div class="info-card">
-    <h3>CMD Guide Sanke game</h3>
-    <a class="next-link nl-blue nl-nounderline" href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/snake.html">MS-DOS Guide Sanke Game</a>
-<details>
-    <summary>Description about the Sanke Game</summary>
-<p>
-  This page recreates the classic MS-DOS Snake game directly inside the browser while keeping the retro terminal-style feeling of the original versions.
-</p>
-
-<p>
-  The game is made to be simple, lightweight, and easy to understand, matching the style and philosophy of the main MS-DOS Guide.
-</p>
-
-<p>
-  It helps show how old DOS-style games looked and behaved while also giving users something interactive and fun to experiment with.
-</p>
-
-<p>
-  The project focuses on recreating the feel of classic keyboard-controlled DOS games using modern web technologies without losing the old-school atmosphere.
-</p>
-</details>
-  </div>
-<div style="height:5vh"></div>
-  <div class="info-card">
-    <h3>CMD Guide Tetris game</h3>
-    <a class="next-link nl-blue nl-nounderline" href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/tetris.html">MS-DOS Guide Sanke Game</a>
-<details>
-    <summary>Description about the CMD Tetris Game</summary>
-<p>
-  This page recreates the classic MS-DOS style version of Tetris directly inside the browser while keeping the retro look and simple gameplay feeling of older DOS games.
-</p>
-
-<p>
-  The project focuses on making the game lightweight, responsive, and easy to play while still matching the overall style of the MS-DOS Guide website.
-</p>
-
-<p>
-  It helps demonstrate how classic block-based games worked and gives users an interactive way to experience old-school DOS-inspired gameplay.
-</p>
-
-<p>
-  The game was made to keep the original arcade-style challenge while using modern web technologies to recreate the retro atmosphere.
-</p>
-</details>
-  </div>
-
-
-<div style="height:5vh"></div>
-  <div class="info-card">
-    <h3>Online Duals Game</h3>
-    <a class="next-link nl-blue nl-nounderline" href="https://neon-xgjq.onrender.com">Duals Game</a>
-<details>
-    <summary>Description about the Online Duals Game not now</summary>
-
-
-</details>
+  <div class="extended-story-grid">
+    <article class="extended-story-card">
+      <h2>Learning by seeing and trying</h2>
+      <p>I wanted the explanations to show how the parts fit together. A pin, a wire and a line of code make more sense when you can connect them to the same small project.</p>
+      <p>The guide combines written explanations with diagrams, examples and interactive tools. You can move between them when one explanation leaves you with another question.</p>
+    </article>
+    <article class="extended-story-card">
+      <h2>Making something I could understand</h2>
+      <p>I started with Notepad because it was familiar and let me see the files I was changing. As the project grew, I learned to build the pages, styles and JavaScript that support the guide, along with the Python service used for online tools.</p>
+      <p>Building the site became part of the learning. I got to practice organizing pages, fixing navigation, making visuals and improving the editor.</p>
+    </article>
+    <article class="extended-story-card extended-story-wide">
+      <h2>What the project means to me</h2>
+      <p>My first versions were rough. I kept working on them, and every revision taught me something I can use again. Along the way I learned about multi-page sites, CSS, JavaScript, interactive diagrams, 3D scenes and the work involved in keeping a project usable.</p>
+      <p>I’m proud of how far the guide has come. I hope it helps someone understand a component or finish a first project. If you find something confusing or broken, feedback helps me improve it.</p>
+      <a class="extended-inline-link" href="Feedback.html#feedback">Send feedback <span aria-hidden="true">→</span></a>
+    </article>
   </div>
 </section>
 
+<section id="home" class="page" aria-labelledby="extended-projects-title">
+  <header class="extended-hero">
+    <p class="extended-kicker">MORE FROM US</p>
+    <h1 id="extended-projects-title">Other guides and projects</h1>
+    <p class="extended-lede">Here are a few other projects. Each opens a separate site and has its own instructions, features and availability.</p>
+  </header>
 
+  <div class="extended-project-grid">
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">⌨</div>
+      <div><p class="extended-step">GUIDE</p><h2>MS-DOS Guide</h2>
+        <p>A beginner-focused guide to DOS commands, with explanations and a browser-based command simulator.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/MS-DOS_main.html" target="_blank" rel="noopener noreferrer">Visit the MS-DOS Guide <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">▣</div>
+      <div><p class="extended-step">GAME</p><h2>MS-DOS Snake</h2>
+        <p>A browser Snake game presented as part of the MS-DOS project.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/snake.html" target="_blank" rel="noopener noreferrer">Open Snake <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">▦</div>
+      <div><p class="extended-step">GAME</p><h2>MS-DOS Tetris</h2>
+        <p>A browser Tetris game with a retro, DOS-inspired presentation.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/tetris.html" target="_blank" rel="noopener noreferrer">Open Tetris <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">✦</div>
+      <div><p class="extended-step">COMMUNITY</p><h2>The Commonroom</h2>
+        <p>A separate community project with its own pages and features. It requires an internet connection.</p>
+        <a href="https://darkshadow-dev.github.io/community/Community.html" data-online-only target="_blank" rel="noopener noreferrer">Visit The Commonroom <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">⚔</div>
+      <div><p class="extended-step">ONLINE GAME</p><h2>Duals Game</h2>
+        <p>An online game project hosted separately from the Arduino Guide.</p>
+        <a href="https://neon-xgjq.onrender.com" data-online-only target="_blank" rel="noopener noreferrer">Open Duals Game <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </div>
+
+  <p class="extended-project-note">These projects are independent of the Arduino Guide. Links and services may change over time.</p>
+</section>
 
 </main>
 
@@ -293,6 +177,8 @@
 <script src="js/components.js"></script>
 </body>
 </html>
+
+
 
 
 
