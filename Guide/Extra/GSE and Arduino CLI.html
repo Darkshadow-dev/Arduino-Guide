@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="guide-root" content="../../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GSE simulator server downloads, API routes, Arduino CLI downloads, and project source links.">
+  <title>GSE and Arduino CLI | Arduino Guide</title>
+  <link rel="icon" type="image/png" href="../../Assets/Images/Website-Guide.png">
+  <link rel="stylesheet" href="../Assets/css/main.css">
+  <style>
+    .tool-links { max-width: 1120px; margin: 24px auto 60px; padding: 0 20px; }
+    .tool-links .info-card { margin: 0 0 18px; }
+    .tool-links h2 { margin: 0 0 10px; }
+    .tool-links h3 { margin: 18px 0 8px; }
+    .tool-links p, .tool-links li { line-height: 1.6; }
+    .tool-links ul { padding-left: 22px; }
+    .tool-links .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .tool-links .tool-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px; border: 1px solid #cde1e9; border-radius: 14px; background: #fff; }
+    .tool-links .tool-card p { margin: 0; color: #526779; }
+    .tool-links .tool-card a, .tool-links a { color: #007b80; font-weight: 700; text-underline-offset: 3px; }
+    .tool-links .tool-card .tool-action { display: inline-flex; align-self: flex-start; align-items: center; min-height: 42px; padding: 9px 13px; border-radius: 9px; background: #00979d; color: #fff; text-decoration: none; }
+    .tool-links .tool-card .tool-secondary { background: #eaf5f7; color: #125d64; }
+    .tool-links .tool-table-wrap { overflow-x: auto; }
+    .tool-links table { width: 100%; border-collapse: collapse; min-width: 660px; }
+    .tool-links th, .tool-links td { padding: 10px 12px; border: 1px solid #d5e3e8; text-align: left; vertical-align: top; }
+    .tool-links th { background: #eaf5f7; }
+    .tool-links code { overflow-wrap: anywhere; }
+    @media (max-width: 760px) { .tool-links .tool-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+  <main class="tool-links">
+    <section id="downloads" class="info-card">
+      <h2>Offline editor and simulator downloads</h2>
+      <p>These links cover the local editor bundle, GSE simulator service, and real Arduino compiler. The full editor ZIP includes the guide files, local API, offline Python wheels, and Windows launch scripts. Arduino CLI and its board cores are prepared separately.</p>
+      <div class="tool-grid">
+        <article class="tool-card">
+          <h3>Full offline editor</h3>
+          <p>Download the complete guide and editor for Windows. GSE simulation runs locally without internet once extracted. Private legal drafts, protected files, and local CLI test binaries are excluded.</p>
+          <a class="tool-action" href="Downloads/Arduino-Guide-Offline-Editor.zip" download>Download full editor ZIP</a>
+          <a class="tool-action tool-secondary" href="#local-setup">Read local setup</a>
+        </article>
+        <article class="tool-card">
+          <h3>GSE local server</h3>
+          <p>Run the simulator API on this computer. The ZIP contains the server, GSE translator, startup command and setup notes. Python dependencies are installed from the included requirements file.</p>
+          <a class="tool-action" href="Downloads/GSE-Local-API.zip" download>Download GSE server ZIP</a>
+          <a class="tool-action tool-secondary" href="#local-setup">Read local setup</a>
+        </article>
+        <article class="tool-card">
+          <h3>Arduino CLI releases</h3>
+          <p>Download the current official Arduino CLI release for Windows, macOS or Linux.</p>
+          <a class="tool-action" data-online-only href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener noreferrer">Open official releases</a>
+          <a class="tool-action tool-secondary" data-online-only href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener noreferrer">Installation guide</a>
+        </article>
+        <article class="tool-card">
+          <h3>ESP32 board support</h3>
+          <p>The ESP32 core is installed separately through Arduino CLI. The index below is the official Espressif package source used by the build setup.</p>
+          <a class="tool-action" data-online-only href="https://espressif.github.io/arduino-esp32/package_esp32_index.json" target="_blank" rel="noopener noreferrer">Espressif board index</a>
+          <a class="tool-action tool-secondary" href="../../Work/ESP32%20Guide/ESP32%20Basics.html#esp32-5">Open the ESP32 setup guide</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="local-setup" class="info-card">
+      <h2>Run the GSE simulator locally</h2>
+      <ol>
+        <li>Install 64-bit Python 3.10 to 3.14 and extract the full offline editor ZIP to a writable folder.</li>
+        <li>Run <code>Start Offline Editor.cmd</code>. It installs the included Python wheels locally, starts the page server and GSE API, and opens the editor at <code>http://127.0.0.1:3581/Work/Arduino%20Code.html</code>.</li>
+        <li>Run Simulator uses the local API at <code>http://127.0.0.1:5000</code>. The service binds to loopback and does not accept connections from other network computers.</li>
+        <li>For real offline Compile and USB Upload, run <code>Prepare Arduino CLI Offline.cmd</code> once while connected. It downloads Arduino CLI, Uno/ESP32 cores, and libraries into this extracted folder. Those compile tools can then run locally without Render.</li>
+        <li>When finished, run <code>Stop Offline Editor.cmd</code>.</li>
+      </ol>
+      <p>GSE projects run without Arduino CLI. The full local editor ZIP contains the guide, editor, GSE source, Python wheels, models, and local launch scripts. Real compilation and USB upload work offline after the one-time CLI/core/library setup. The separate GSE-only ZIP is for running the API beside an existing guide copy.</p>
+    </section>
+
+    <section id="api" class="info-card">
+      <h2>GSE server addresses and routes</h2>
+      <div class="tool-table-wrap">
+        <table>
+          <thead><tr><th>Use</th><th>Address</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Local API</td><td><a href="http://127.0.0.1:5000/health">http://127.0.0.1:5000</a></td><td>Local simulator, local compilation and USB access when the local toolchain is installed.</td></tr>
+            <tr><td>Published API</td><td><a data-online-only href="https://arduino-guide-6.onrender.com/health" target="_blank" rel="noopener noreferrer">https://arduino-guide-6.onrender.com</a></td><td>Render health status and online simulator/compile service.</td></tr>
+            <tr><td>Create GSE</td><td><code>POST /create</code></td><td>Translate a supported Arduino sketch to a GSE token.</td></tr>
+            <tr><td>Load GSE</td><td><code>GET /gse/&lt;token&gt;</code></td><td>Return the saved executable for the simulator.</td></tr>
+            <tr><td>Compile</td><td><code>POST /compile</code> or <code>POST /compile-jobs</code></td><td>Run Arduino CLI; long builds use a job and polling endpoint.</td></tr>
+            <tr><td>Compile status</td><td><code>GET /compile-jobs/&lt;job_id&gt;</code></td><td>Return queued, running or finished build state.</td></tr>
+            <tr><td>Hardware port access</td><td><code>GET /ports</code> and <code>POST /upload</code></td><td>Available from the local API only for hardware plugged into this computer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="source-links" class="info-card">
+      <h2>Source and guide links</h2>
+      <p>The editor, simulator, project workbenches and quiz compiler now read the shared API address from <a href="../../Work/js/gse-config.js">Work/js/gse-config.js</a>.</p>
+      <ul>
+        <li><a href="../../server.py">server.py</a> — Flask API, GSE routes and Arduino CLI compile endpoints.</li>
+        <li><a href="../../GSE.py">GSE.py</a> — Arduino-to-GSE parser and supported instruction generation.</li>
+        <li><a href="../../Work/Arduino%20Code.html">Arduino Code editor</a> and <a href="../../Work/js/compile-client.js">compile-client.js</a> — editor simulator and compile requests.</li>
+        <li><a href="../../Work/js/ide-builder.js">ide-builder.js</a> and <a href="../../Work/js/ide-projects.js">ide-projects.js</a> — editor build actions and saved project setup.</li>
+        <li><a href="../../Work/Arduino%20Uno.html">Arduino Uno simulator</a> — GSE execution, component models and serial console.</li>
+        <li><a href="../Learn/Arduino%20Quiz.html">Arduino Quiz</a> — online challenge compilation.</li>
+        <li><a href="../../Work/Arduino%20Multi%20Board.html">Two-board workbench</a>, <a href="../../Work/js/workbench-projects.js">workbench-projects.js</a>, <a href="../../Work/js/workbench-templates.js">workbench-templates.js</a>, <a href="../../Work/js/workbench-world.js">workbench-world.js</a> and <a href="../../Work/js/workbench-game.js">workbench-game.js</a> — paired board projects, sketch templates and world controls.</li>
+        <li><a href="../../Work/Two%20Board%20Breadboard.html">Two-board breadboard</a> and <a href="../../Work/js/breadboard-workspace.js">breadboard-workspace.js</a> — shared breadboard and paired inputs.</li>
+        <li><a href="../../Work/Car%20World.html">Car World</a>, <a href="../../Work/Arm%20World.html">Arm World</a> and <a href="../../Work/js/workbench-scene.js">workbench-scene.js</a> — 3D workbench scenes and project visualization.</li>
+        <li><a href="../../build.sh">build.sh</a> — Render setup for Arduino CLI, AVR/ESP32 cores and libraries.</li>
+        <li><a href="../../Start%20GSE%20API.cmd">Start GSE API.cmd</a> — Windows local API launcher.</li>
+        <li><a href="../../Start%20Offline%20Editor.cmd">Start Offline Editor.cmd</a>, <a href="../../Stop%20Offline%20Editor.cmd">Stop Offline Editor.cmd</a>, and <a href="../../Prepare%20Arduino%20CLI%20Offline.cmd">Prepare Arduino CLI Offline.cmd</a> — Windows local editor and toolchain controls.</li>
+        <li><a href="../../Offline%20Editor%20README.md">Offline editor setup notes</a> — local requirements, data locations, and compile preparation.</li>
+        <li><a href="../../Arduino-CLI-Help.py">Arduino-CLI-Help.py</a> and <a href="Arduino%20Download.html#download">CLI download page</a> — local installer helper and instructions.</li>
+        <li><a href="../Learn/Arduino%20Tutorial.html#ide/cli-install">Arduino CLI tutorial</a> — setup and command examples.</li>
+        <li><a href="../Basic/Arduino%20Guide.html">Arduino Guide</a>, <a href="../Basic/Examples.html">Examples</a>, <a href="Important.html">Error help</a>, and <a href="../../Work/ESP32%20Guide/ESP32%20Basics.html#esp32-5">ESP32 Basics</a> — CLI installation, commands and board support.</li>
+        <li><a href="../Assets/js/Examples.js">Examples.js</a> — shared guide examples and CLI command snippets, including the ESP32 setup references.</li>
+        <li><a href="../Social/Feedback.html#feedback">Feedback page</a> — historic notes about CLI downloads and setup.</li>
+      </ul>
+      <p>Official Arduino CLI links: <a data-online-only href="https://github.com/arduino/arduino-cli" target="_blank" rel="noopener noreferrer">source repository</a>, <a data-online-only href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener noreferrer">releases</a> and <a data-online-only href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener noreferrer">installation docs</a>.</p>
+    </section>
+  </main>
+  <div id="footer"></div>
+  <script src="../Assets/js/main.js"></script>
+  <script type="module" src="../Assets/js/Live.js"></script>
+  <script src="../Assets/js/components.js"></script>
+</body>
+</html>

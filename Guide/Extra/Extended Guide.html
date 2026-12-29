@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="guide-root" content="../../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../../Assets/Images/Website-Guide.png">
+
+<title>Extended Guide · Arduino Guide</title>
+<meta name="description" content="Explore the Arduino Guide, learn about how it was made, and find related projects.">
+<link rel="stylesheet" href="../Assets/css/extended-guide.css?v=1.5.34">
+
+<link rel="stylesheet" href="../Assets/css/main.css">
+
+</head>
+<body class="extended-guide">
+<div id="header"></div>
+<div id="rotateWarning">
+  <div class="rotate-box">
+    <h2>🔄 Rotate Device</h2>
+    <p>Only use in landscape mode!</p>
+  </div>
+</div>
+<main>
+
+<section id="Start" class="page active" aria-labelledby="extended-overview-title">
+  <header class="extended-hero">
+    <p class="extended-kicker">EXTENDED GUIDE · OVERVIEW</p>
+    <h1 id="extended-overview-title">A map of the Arduino Guide</h1>
+    <p class="extended-lede">This guide brings explanations, wiring diagrams, code examples and an editor together. Use this page to find the part that fits what you want to learn next.</p>
+  </header>
+
+  <section class="extended-section" aria-labelledby="guide-path-title">
+    <h2 id="guide-path-title">Choose where to start</h2>
+    <p>You can follow the learning path from the beginning or open a topic directly. The pages build on one another, while the examples and editor let you try ideas as you learn.</p>
+    <div class="extended-card-grid">
+      <article class="extended-card">
+        <span class="extended-step">01 · ORIENT</span>
+        <h3>Home and learning path</h3>
+        <p>Get the purpose of the guide and a quick route through the main topics.</p>
+        <a href="../Basic/Arduino%20Guide.html#home">Open the Home page <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">02 · UNDERSTAND</span>
+        <h3>Boards and hardware</h3>
+        <p>Learn what an Arduino board is, what its pins do, and how common components connect.</p>
+        <a href="../Basic/Arduino%20Guide.html#board">Explore the board and hardware <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">03 · SEE IT</span>
+        <h3>3D board and visual wiring</h3>
+        <p>Inspect the Uno model and follow diagrams that connect a circuit to its code.</p>
+        <a href="../Basic/Arduino%20Guide.html#uno">Open the 3D board <span aria-hidden="true">→</span></a>
+        <a href="../Basic/Arduino%20Guide.html#hardwarevi">Open Visual Hardware <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">04 · LOOK UP</span>
+        <h3>Arduino Explained</h3>
+        <p>Use the component reference for fuller explanations, pin details and related diagrams.</p>
+        <a href="../Basic/Arduino%20Guide.html#more">Open Arduino Explained <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">05 · TRY IT</span>
+        <h3>Examples and tutorials</h3>
+        <p>Start with small sketches, then work through the guided lessons and quizzes.</p>
+        <a href="../Basic/Examples.html#examples">Browse code examples <span aria-hidden="true">→</span></a>
+        <a href="../Learn/Arduino%20Tutorial.html#home">Open tutorials <span aria-hidden="true">→</span></a>
+        <a href="../Learn/Arduino%20Quiz.html">Try a quiz <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">06 · BUILD</span>
+        <h3>Editor and ESP32</h3>
+        <p>Write and save sketches in the editor, or use the ESP32 mini guide for board-specific basics.</p>
+        <a href="../../Work/Arduino%20Code.html">Open the code editor <span aria-hidden="true">→</span></a>
+        <a href="../../Work/ESP32%20Guide/ESP32%20Basics.html#esp32-basics">Open the ESP32 mini guide <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="extended-card">
+        <span class="extended-step">07 · SHARE</span>
+        <h3>Feedback and downloads</h3>
+        <p>Send feedback and export selected guide chapters as PDF, Word or plain text.</p>
+        <a href="../Social/Feedback.html#about">Open Feedback and downloads <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </section>
+
+  <aside class="extended-note" aria-label="Offline access note">
+    <h2>Using the guide offline</h2>
+    <p>Open the guide while connected and prepare the Workspace cache before going offline. Cached pages and learning materials remain available. Community, cloud compilation, the online simulator and challenge submissions need an internet connection.</p>
+  </aside>
+</section>
+
+<section id="Talk" class="page" aria-labelledby="extended-story-title">
+  <header class="extended-hero extended-hero-quiet">
+    <p class="extended-kicker">WHY I MADE IT</p>
+    <h1 id="extended-story-title">Talking about the guide</h1>
+    <p class="extended-lede">This project began as a small set of pages in Notepad and grew as I learned how to explain Arduino in a way I wanted to learn it.</p>
+  </header>
+
+  <div class="extended-story-grid">
+    <article class="extended-story-card">
+      <h2>Learning by seeing and trying</h2>
+      <p>I wanted the explanations to show how the parts fit together. A pin, a wire and a line of code make more sense when you can connect them to the same small project.</p>
+      <p>The guide combines written explanations with diagrams, examples and interactive tools. You can move between them when one explanation leaves you with another question.</p>
+    </article>
+    <article class="extended-story-card">
+      <h2>Making something I could understand</h2>
+      <p>I started with Notepad because it was familiar and let me see the files I was changing. As the project grew, I learned to build the pages, styles and JavaScript that support the guide, along with the Python service used for online tools.</p>
+      <p>Building the site became part of the learning. I got to practice organizing pages, fixing navigation, making visuals and improving the editor.</p>
+    </article>
+    <article class="extended-story-card extended-story-wide">
+      <h2>What the project means to me</h2>
+      <p>My first versions were rough. I kept working on them, and every revision taught me something I can use again. Along the way I learned about multi-page sites, CSS, JavaScript, interactive diagrams, 3D scenes and the work involved in keeping a project usable.</p>
+      <p>I’m proud of how far the guide has come. I hope it helps someone understand a component or finish a first project. If you find something confusing or broken, feedback helps me improve it.</p>
+      <a class="extended-inline-link" href="../Social/Feedback.html#feedback">Send feedback <span aria-hidden="true">→</span></a>
+    </article>
+  </div>
+</section>
+
+<section id="home" class="page" aria-labelledby="extended-projects-title">
+  <header class="extended-hero">
+    <p class="extended-kicker">MORE FROM US</p>
+    <h1 id="extended-projects-title">Other guides and projects</h1>
+    <p class="extended-lede">Here are a few other projects. Each opens a separate site and has its own instructions, features and availability.</p>
+  </header>
+
+  <div class="extended-project-grid">
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">⌨</div>
+      <div><p class="extended-step">GUIDE</p><h2>MS-DOS Guide</h2>
+        <p>A beginner-focused guide to DOS commands, with explanations and a browser-based command simulator.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/MS-DOS_main.html" target="_blank" rel="noopener noreferrer">Visit the MS-DOS Guide <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">▣</div>
+      <div><p class="extended-step">GAME</p><h2>MS-DOS Snake</h2>
+        <p>A browser Snake game presented as part of the MS-DOS project.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/snake.html" target="_blank" rel="noopener noreferrer">Open Snake <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">▦</div>
+      <div><p class="extended-step">GAME</p><h2>MS-DOS Tetris</h2>
+        <p>A browser Tetris game with a retro, DOS-inspired presentation.</p>
+        <a href="https://darkshadow-dev.github.io/MS_DOS_GUIDE/tetris.html" target="_blank" rel="noopener noreferrer">Open Tetris <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">✦</div>
+      <div><p class="extended-step">COMMUNITY</p><h2>The Commonroom</h2>
+        <p>A separate community project with its own pages and features. It requires an internet connection.</p>
+        <a href="https://darkshadow-dev.github.io/community/Community.html" data-online-only target="_blank" rel="noopener noreferrer">Visit The Commonroom <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    <article class="extended-project-card">
+      <div class="extended-project-icon" aria-hidden="true">⚔</div>
+      <div><p class="extended-step">ONLINE GAME</p><h2>Duals Game</h2>
+        <p>An online game project hosted separately from the Arduino Guide.</p>
+        <a href="https://neon-xgjq.onrender.com" data-online-only target="_blank" rel="noopener noreferrer">Open Duals Game <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </div>
+
+  <p class="extended-project-note">These projects are independent of the Arduino Guide. Links and services may change over time.</p>
+</section>
+
+</main>
+
+<div id="footer"></div>
+
+<script src="../Assets/js/main.js"></script>
+
+<script type="module" src="../Assets/js/Live.js"></script>
+<div class="live-counter" id="liveCounter">
+  <span class="dot"></span>
+  Online: <span id="onlineCount">0</span>
+</div>
+<script src="../Assets/js/components.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
