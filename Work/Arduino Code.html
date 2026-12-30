@@ -1,0 +1,5134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="guide-root" content="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../Assets/Images/Website-Guide.png">
+<title>Arduino IDE Web</title>
+<style>
+*{
+  box-sizing:border-box;
+}
+
+html,
+body{
+  width:100%;
+  height:100%;
+  margin:0;
+}
+
+
+body{
+  font-family:monospace;
+  background:#0b0f1a;
+  color:#fff;
+  overflow:hidden;
+}
+
+button,
+select,
+input,
+textarea{
+  font-family:inherit;
+}
+
+button{
+  border:1px solid #263653;
+  background:#172238;
+  color:#fff;
+  padding:7px 12px;
+  border-radius:5px;
+  cursor:pointer;
+  transition:.15s;
+}
+
+button:hover{
+  background:#243657;
+  border-color:#3b5685;
+}
+
+button:active{
+  transform:translateY(1px);
+}
+
+button.primary{
+  background:#087f83;
+  border-color:#0aaeb3;
+}
+
+button.primary:hover{
+  background:#099da2;
+}
+
+button.success{
+  background:#116b42;
+  border-color:#18a865;
+}
+
+button.success:hover{
+  background:#168653;
+}
+
+button.danger{
+  background:#652c35;
+  border-color:#98404c;
+}
+
+button.danger:hover{
+  background:#7b3540;
+}
+
+button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+
+header{
+  height:58px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 10px;
+  background:#111827;
+  border-bottom:1px solid #263044;
+  white-space:nowrap;
+  overflow-x:auto;
+}
+
+header::-webkit-scrollbar{
+  height:0;
+}
+
+#brand{
+  font-weight:bold;
+  color:#00d8c9;
+  padding:0 8px;
+  margin-right:4px;
+}
+
+.level-control{color:#9fb4cb;font:11px Arial,sans-serif;}
+#boardPair{padding:7px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff}
+#boardPair[hidden]{display:none!important}
+#projectLevel{max-width:205px;min-width:180px;padding:7px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff;}
+#boardTabButton{border-color:#158d89;color:#7ff4e7;}
+#projectLevel:focus-visible,#boardPair:focus-visible,#boardTabButton:focus-visible{outline:2px solid #24c7b7;outline-offset:2px;}
+#levelHint{position:fixed;z-index:30;top:64px;left:50%;transform:translateX(-50%);max-width:min(620px,92vw);padding:7px 12px;border:1px solid #28516a;border-radius:0 0 9px 9px;background:#101c2b;color:#c7d7ea;font:12px/1.35 Arial,sans-serif;box-shadow:0 6px 18px #0004;}
+
+#filename{
+  width:125px;
+  padding:7px 9px;
+  border:1px solid #263653;
+  border-radius:5px;
+  background:#0b1220;
+  color:#fff;
+  outline:none;
+}
+
+#filename:focus{
+  border-color:#00aeb3;
+}
+
+.nav-separator{
+  width:1px;
+  height:26px;
+  background:#2a354b;
+  margin:0 3px;
+}
+
+#editorWrap{
+  display:flex;
+  height:calc(100vh - 178px);
+  min-height:180px;
+}
+
+#editorMobileWarning{
+  position:fixed;
+  z-index:1200;
+  top:60px;
+  left:12px;
+  right:12px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  max-width:680px;
+  margin:0 auto;
+  padding:10px 12px;
+  border:1px solid #79d4ca;
+  border-radius:10px;
+  background:#effdfa;
+  color:#173944;
+  box-shadow:0 8px 24px #07152140;
+  font:13px/1.4 Arial,sans-serif;
+}
+
+#editorMobileWarning[hidden]{display:none!important}
+#editorMobileWarning span{flex:1}
+#editorMobileWarning button{min-width:38px;min-height:38px;border:1px solid #b5d9d7;border-radius:8px;background:#fff;color:#24545a;font-size:20px;cursor:pointer}
+#editorMobileWarning button:focus-visible{outline:3px solid #00979d;outline-offset:2px}
+
+#lineNums{
+  width:64px;
+  flex-shrink:0;
+  background:#0d1422;
+  border-right:1px solid #202b3f;
+  padding:10px 14px;
+  color:#58657a;
+  text-align:right;
+  font-size:14px;
+  line-height:1.4;
+  overflow:hidden;
+  user-select:none;
+}
+
+#lineNums .error-line{
+  color:#ff5f67;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#lineNums .warning-line{
+  color:#f5b942;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#lineNums .active-error{
+  background:#51232a;
+  border-radius:3px;
+}
+
+#editorBox{
+  position:relative;
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+}
+
+#editor,
+#highlight{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:10px 14px;
+  border:0;
+  outline:none;
+  font-family:monospace;
+  font-size:14px;
+  line-height:1.4;
+  white-space:pre;
+  overflow:auto;
+  tab-size:2;
+}
+
+#highlight{
+  z-index:1;
+  pointer-events:none;
+  color:#d7e2f2;
+}
+
+#editor{
+  z-index:2;
+  resize:none;
+  background:transparent;
+  color:transparent;
+  caret-color:#00ff99;
+  overflow:auto;
+}
+
+#editor::selection{
+  background:rgba(0,180,255,.25);
+}
+
+#highlight::-webkit-scrollbar,
+#editor::-webkit-scrollbar{
+  width:8px;
+  height:8px;
+}
+
+#highlight::-webkit-scrollbar-thumb,
+#editor::-webkit-scrollbar-thumb{
+  background:#26344d;
+  border-radius:4px;
+}
+
+#highlight::-webkit-scrollbar-track,
+#editor::-webkit-scrollbar-track{
+  background:#0b111d;
+}
+
+#errorMarkers{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.error-marker{
+  position:absolute;
+  left:12px;
+  right:12px;
+  height:20px;
+  border-bottom:2px solid #ff4d5a;
+  background:rgba(255,70,80,.06);
+}
+
+#errorTooltip{
+  position:absolute;
+  z-index:30;
+  display:none;
+  max-width:420px;
+  padding:6px 9px;
+  border:1px solid #7d3942;
+  border-radius:5px;
+  background:#24151a;
+  color:#ffd7da;
+  box-shadow:0 5px 18px rgba(0,0,0,.45);
+  font-size:12px;
+  line-height:1.35;
+  pointer-events:none;
+  white-space:normal;
+}
+/* =========================
+   AUTOCOMPLETE
+========================= */
+
+#autocomplete{
+  position:absolute;
+  z-index:20;
+  display:none;
+  width:260px;
+  max-height:230px;
+  overflow:auto;
+  background:#111827;
+  border:1px solid #344563;
+  border-radius:6px;
+  box-shadow:0 8px 25px rgba(0,0,0,.45);
+  font-size:13px;
+}
+
+#autocomplete.visible{
+  display:block;
+}
+
+.autocomplete-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:6px 9px;
+  cursor:pointer;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected{
+  background:#1d3150;
+}
+
+.autocomplete-name{
+  color:#dce8f8;
+}
+
+.autocomplete-type{
+  color:#7185a3;
+  font-size:11px;
+}
+
+.autocomplete-help{
+  padding:7px 9px;
+  border-top:1px solid #293650;
+  color:#647994;
+  font-size:10px;
+}
+
+/* =========================
+   BOTTOM
+========================= */
+
+#bottomBar{
+  height:140px;
+  display:grid;
+  grid-template-columns:1fr;
+  grid-template-rows:37px minmax(0,1fr);
+  background:#0d1420;
+  border-top:1px solid #263044;
+}
+
+#consoleHeader{
+  grid-column:1 / -1;
+  grid-row:1;
+  height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 10px;
+  background:#111827;
+  border-bottom:1px solid #263044;
+  color:#aab7ca;
+  font-size:13px;
+}
+
+#consoleTitle{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+#statusDot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#64748b;
+}
+
+#statusDot.success{
+  background:#22c55e;
+}
+
+#statusDot.error{
+  background:#ef4444;
+}
+
+#statusDot.running{
+  background:#f59e0b;
+}
+
+#consoleButtons{
+  display:flex;
+  gap:5px;
+}
+
+#consoleButtons button{
+  padding:3px 8px;
+  font-size:12px;
+}
+
+#console{
+  grid-column:1;
+  grid-row:2;
+  min-width:0;
+  min-height:0;
+  margin:0;
+  padding:8px 10px;
+  overflow:auto;
+  color:#b8ffcc;
+  background:#080d15;
+  font-size:13px;
+  line-height:1.4;
+  white-space:pre-wrap;
+}
+
+#errorPanel{
+  grid-column:2;
+  grid-row:2;
+}
+
+#liveCounter{
+  margin-left:auto;
+  color:#8ea0b9;
+  font-size:12px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+#liveCounter.workspace-mode{
+  color:#fff;
+  background:#a51f32;
+  border:1px solid #ff5868;
+  border-radius:8px;
+  padding:5px 8px;
+  box-shadow:0 3px 12px rgba(165,31,50,.35);
+}
+
+#liveCounter.workspace-mode .live-dot{
+  background:#ff6674;
+  box-shadow:0 0 8px rgba(255,102,116,.8);
+}
+
+.workspace-live-label{font-weight:700}
+
+.live-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#22c55e;
+  box-shadow:0 0 7px rgba(34,197,94,.7);
+}
+
+#compileInfo{
+  color:#7890ad;
+  font-size:12px;
+  margin-left:5px;
+}
+
+.output-error{
+  color:#ff7a83;
+}
+
+.output-success{
+  color:#5ee68c;
+}
+
+@media(max-width:900px){
+
+  #brand{
+    display:none;
+  }
+
+  header{
+    gap:5px;
+  }
+
+  #filename{
+    width:105px;
+  }
+}
+
+@media(max-width:650px){
+
+  header{
+    height:52px;
+  }
+
+  #editorWrap{
+    height:calc(100vh - 172px);
+  }
+
+  #bottomBar{
+    height:120px;
+  }
+
+  header button{
+    padding:6px 8px;
+  }
+  .level-control{display:none}
+  #projectLevel{min-width:150px;max-width:175px;font-size:11px}
+
+  #lineNums{
+    width:42px;
+    font-size:12px;
+  }
+
+  #editor,
+  #highlight{
+    font-size:13px;
+  }
+
+  #autocomplete{
+    width:220px;
+  }
+}
+.code-blocks-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+
+    width: min(460px, 36vw);
+    min-width: 300px;
+    height: 100%;
+
+    background: white;
+    border-left: 1px solid #ccc;
+    z-index: 99999;
+
+    display: flex;
+    flex-direction: column;
+
+    transform: translateX(100%);
+    transition: transform 0.3s ease, width 0.3s ease;
+}
+
+.code-blocks-overlay.active {
+    transform: translateX(0);
+}
+
+.code-blocks-overlay.minimized {
+    width: 52px;
+    min-width: 52px;
+}
+.code-blocks-overlay.minimized #codeBlocksFrame,
+.code-blocks-overlay.minimized .code-blocks-header span { display: none; }
+.code-blocks-overlay.minimized .code-blocks-header { justify-content: center; padding: 0; }
+.code-blocks-overlay.minimized .code-blocks-header button:last-child { display: none; }
+.code-blocks-overlay.minimized .code-blocks-header button:first-child { width: 40px; padding: 5px; }
+#editorWorkspaceButton[aria-pressed="true"] { background: #13665c; border-color: #2bc5ad; color: #e7fffa; }
+@media(max-width:700px) { .code-blocks-overlay { width: min(92vw, 460px); min-width: 0; } #lineNums { width: 54px; padding-left: 5px; padding-right: 5px; } .line-row { gap: 2px; } .fold-toggle { width: 12px; font-size: 10px; } }
+
+.code-blocks-header {
+    height: 40px;
+    min-height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 10px;
+    background: #e9f4ff;
+    border-bottom: 1px solid #ccc;
+}
+
+#codeBlocksFrame {
+    width: 100%;
+    flex: 1;
+    border: none;
+}
+
+.line-row{height:19.6px;display:flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap}.fold-toggle{width:13px;height:16px;padding:0;border:0;background:transparent;color:#6f879f;font-size:11px;line-height:14px}.fold-toggle:hover{background:#243657}.fold-toggle.is-folded{color:#43d3bd}.editor-offline .online-only{opacity:.42}
+/* Editor workspace surfaces */
+#editorWrap{background:#0b1220}
+#lineNums{color:#8190a7;border-right-color:#29374e}
+#editorBox:focus-within{box-shadow:inset 0 0 0 1px #238b91}
+#consoleHeader{background:#152237}
+#console{background:#0b1220}
+</style>
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.39">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.39">
+</head>
+<body>
+
+<header class="ideToolbar">
+
+  <div class="ideFileMenu">
+    <label for="filename">Project name</label>
+    <input id="filename" value="project" aria-label="Project name">
+    <details class="ideMenu"><summary>File</summary>
+      <div class="ideMenuItems">
+        <button type="button" onclick="IDEBuilder.newFile()">New project</button>
+        <button type="button" onclick="setProjectLevel('beginner');updateBoardHint()">New Uno sketch</button>
+        <button type="button" onclick="setProjectLevel('advanced');updateBoardHint()">New ESP32 sketch</button>
+        <button type="button" onclick="document.getElementById('fileInput').click()">Open sketch</button>
+        <button type="button" onclick="saveFile()">Save sketch</button>
+        <button type="button" onclick="IDEBuilder.openFile()">Open project</button>
+        <button type="button" onclick="IDEBuilder.saveFile()">Save project</button>
+      </div>
+    </details>
+  </div>
+  <details class="ideMenu" id="ideProjectsMenu"><summary>Projects</summary>
+    <div class="ideMenuItems">
+      <button type="button" data-project="arm">Arm</button>
+      <button type="button" data-project="car">Car</button>
+      <button type="button" data-workbench-example="train-rail">Train</button>
+      <button type="button" data-project="breadboard">New · Two boards</button>
+    </div>
+  </details>
+  <details class="ideMenu" id="ideExamplesMenu"><summary>Examples</summary>
+    <div class="ideMenuItems"><input id="exampleSearch" type="search" placeholder="Find an example" aria-label="Find an example">
+      <div id="exampleMenuItems"></div></div>
+  </details>
+<button onclick="openCodeBlocks()">Code Blocks</button>
+  <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
+
+  <div class="nav-separator"></div>
+
+  <details class="ideMenu" id="ideRunMenu"><summary>Run</summary>
+    <div class="ideMenuItems">
+      <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile</button>
+      <button type="button" onclick="IDEBuilder.open()">Build project</button>
+      <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Simulator</button>
+    </div>
+  </details>
+  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()">Build</button>
+
+  <label class="level-control" for="projectLevel">Project level</label>
+  <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
+    <option value="beginner">Basic · Uno + working sensors</option>
+    <option value="intermediate">2 boards</option>
+    <option value="advanced">Advanced · ESP32 basics</option>
+  </select>
+  <select id="boardPair" aria-label="Choose the two boards" hidden onchange="setBoardPair(this.value)">
+    <option value="uno-esp32">Uno + ESP32</option>
+    <option value="uno-uno">Uno + Uno</option>
+    <option value="esp32-uno" hidden>ESP32 + Uno</option>
+    <option value="esp32-esp32" hidden>ESP32 + ESP32</option>
+  </select>
+  <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Switch</button>
+  <select id="worldProjectSelect" aria-label="Choose a two-board example or project" hidden>
+    <option value="">Current project</option>
+    <option value="traffic-world">Car · traffic and drift</option>
+    <option value="train-rail">Train · rail route</option>
+    <option value="arm-cargo">Arm · cargo handling</option>
+    <option value="lights-buttons">Two-board · LED demo</option>
+    <option value="lights-sensor">Two-board · sensor relay</option>
+  </select>
+  <select id="editorControlTarget" aria-label="Initial workbench control target" hidden>
+    <option value="car">Control · car</option>
+    <option value="train">Control · train</option>
+    
+  </select>
+
+  <select id="examples" onchange="loadExample(this.value)">
+    <option value="">Examples for this project</option>
+    <optgroup label="Arduino Uno sketches" data-example-scope="uno">
+      <option value="blink">Blink</option>
+      <option value="button">Button input</option>
+      <option value="button-led">Button LED</option>
+      <option value="pwm">PWM LED</option>
+      <option value="multi-led">Three LEDs</option>
+      <option value="buzzer">Buzzer</option>
+      <option value="analog">Analog input</option>
+      <option value="voltage-monitor">Solar / 9V voltage monitor</option>
+      <option value="servo">Servo sweep</option>
+      <option value="software-serial">Software Serial</option>
+      <option value="joystick">Joystick</option>
+      <option value="serial">Serial output</option>
+      <option value="timer">GSE full test</option>
+      <option value="oled-multiple">Two OLED displays</option>
+    </optgroup>
+    <option value="board-sensor" data-example-scope="all">Sensor indicator · current board</option>
+    <option value="serial-pwm" data-example-scope="all">Serial PWM command · type 0–255</option>
+    <option value="two-board" data-example-scope="two-board">Two-board Serial Pair</option>
+    <optgroup label="Two-board projects" id="twoBoardExamples" data-example-scope="two-board"></optgroup>
+    <optgroup label="ESP32 DevKit sketches" data-example-scope="esp32">
+      <option value="esp32-blink">Blink · GPIO 2</option>
+      <option value="esp32-adc">ADC sensor + LED</option>
+      <option value="esp32-pwm">PWM fade</option>
+      <option value="esp32-touch">Touch input</option>
+      <option value="esp32-oled">Sensor + OLED</option>
+      <option value="esp32-dht-oled">DHT22 + OLED</option>
+      <option value="esp32-wifi-scan">Wi-Fi scan</option>
+    </optgroup>
+  </select>
+
+
+  <div class="nav-separator"></div>
+
+  <button type="button" id="pinReferenceButton">Pins</button>
+  <details class="ideMenu" id="guideMenu"><summary>Guide</summary><div class="ideMenuItems">
+    <button onclick="go('../Guide/Basic/Arduino%20Guide.html#home')">Home</button>
+    <button onclick="go('../Guide/Basic/Examples.html#examples')">Examples page</button>
+    <button onclick="go('../Guide/Learn/Arduino%20Quiz.html')">Quizzes</button>
+    <button onclick="go('../Guide/Learn/Arduino%20Tutorial.html#home')">Tutorials</button>
+    <button id="editorCommunityButton" data-online-only onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
+    <button onclick="go('../Guide/Extra/Arduino%20Extended.html#home')">Extended guide</button>
+  </div></details>
+
+
+  <div id="liveCounter" title="Counts active online or Workspace presence, not registered anonymous accounts.">
+    <span class="live-dot"></span>
+    Online:
+    <span id="onlineCount">0</span>
+  </div>
+
+</header>
+<dialog id="ideBuilderDialog" aria-labelledby="ideBuilderTitle">
+  <form id="ideBuilderForm">
+    <div class="builderHeading"><div><small>PROJECT BUILDER</small><h2 id="ideBuilderTitle">Build your workspace</h2></div>
+      <button type="button" id="builderClose" aria-label="Close builder">×</button></div>
+    <p>Choose a workspace and assign each connection to a board pin. Creating sketches replaces the editor contents. Save your project first if you need the current code.</p>
+    <div class="builderChoices">
+      <label>Workspace <select id="builderType"><option value="breadboard">Two-board breadboard</option><option value="car">Car world</option><option value="arm">Arm world</option></select></label>
+      <label>Board A <select id="builderBoardA"><option value="uno">Arduino Uno</option><option value="esp">ESP32</option></select></label>
+      <label>Board B <select id="builderBoard"><option value="esp">ESP32</option><option value="uno">Arduino Uno</option></select></label>
+    </div>
+    <section class="builderPinBrowser">
+      <p>Select a connection, then select its pin on the board map. Green pins have assigned connections.</p>
+      <div class="builderChoices">
+        <label>Pin map <select id="pinMapBoard"><option value="1">Board A</option><option value="2">Board B</option></select></label>
+        <label>Connection <select id="pinMapRole"></select></label>
+      </div>
+      <div id="builderPinMap" class="pinMap"></div>
+    </section>
+    <div id="builderPins" class="builderPins"></div>
+    <p id="builderWiring" class="builderWiring"></p>
+    <p id="builderError" role="status"></p>
+    <div class="builderActions"><button type="button" id="builderCancel">Cancel</button><button type="submit">Create sketches</button></div>
+  </form>
+</dialog>
+<dialog id="pinReferenceDialog" aria-labelledby="pinReferenceTitle">
+  <div class="builderHeading"><h2 id="pinReferenceTitle">Board pins</h2><button type="button" id="closePinReference" aria-label="Close pin map">×</button></div>
+  <label>Board <select id="pinReferenceBoard"><option value="uno">Arduino Uno</option><option value="esp32">ESP32 DevKit</option></select></label>
+  <div id="referencePinMap" class="pinMap"></div>
+</dialog>
+<input type="file" id="ideProjectInput" accept=".json,.arduinoproject" hidden>
+<div id="levelHint" role="status" aria-live="polite">Basic keeps one Arduino, simple code, and the working sensors easy to find.</div>
+<input
+  type="file"
+  id="fileInput"
+  style="display:none"
+  accept=".ino,.txt,.cpp,.h,.c"
+>
+
+<aside id="editorMobileWarning" role="status" hidden>
+  <span>Designed for laptops. The editor and 3D models still work on mobile; landscape gives you more room.</span>
+  <button type="button" aria-label="Dismiss mobile layout tip">×</button>
+</aside>
+
+<div id="editorWrap">
+
+  <div id="lineNums"></div>
+
+  <div id="editorBox">
+  <div id="errorMarkers"></div>
+  <div id="errorTooltip"></div>
+    <pre id="highlight"></pre>
+
+    <textarea
+      id="editor"
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+    ></textarea>
+
+    <div id="autocomplete">
+
+      <div id="autocompleteItems"></div>
+
+      <div class="autocomplete-help">
+        Tab / Enter = accept &nbsp; • &nbsp; Esc = close
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<div id="bottomBar">
+
+  <div id="consoleHeader">
+
+    <div id="consoleTitle">
+
+      <span id="statusDot"></span>
+
+      <span>Output</span>
+
+      <span id="compileInfo"></span>
+
+    </div>
+
+    <div id="consoleButtons">
+
+      <button onclick="clearConsole()">Clear</button>
+
+      <button
+        id="downloadHexButton"
+        onclick="downloadHex()"
+        disabled
+      >
+        Download HEX
+      </button>
+
+    </div>
+
+  </div>
+
+  <pre id="console"></pre>
+  <div id="compileArtifacts" aria-label="Compiled build files" hidden></div>
+
+</div>
+<div id="codeBlocksOverlay" class="code-blocks-overlay">
+
+    <div class="code-blocks-header">
+        <button onclick="toggleCodeBlocksSize()">⇔</button>
+        <span>Code Blocks</span>
+        <button onclick="closeCodeBlocks()">✕</button>
+    </div>
+
+    <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
+
+</div>
+<script src="js/gse-config.js?v=1.5.39"></script>
+<script src="js/workbench-templates.js?v=1.5.39"></script>
+<script src="js/ide-projects.js?v=1.5.39"></script>
+<script src="js/board-pins.js?v=1.5.39"></script>
+<script src="js/ide-builder.js?v=1.5.39"></script>
+<script src="js/compile-client.js?v=1.5.39"></script>
+<script src="js/ide-esp32-examples.js?v=1.5.39"></script>
+<script src="js/ide-menus.js?v=1.5.39"></script>
+<script>
+// Populate the editor menu from the same catalog as the workbench.
+{
+  const anchor=document.getElementById("twoBoardExamples");
+  for(const group of new Set(WorkbenchTemplates.catalog.map(item=>item.group))){
+    const options=document.createElement("optgroup");
+    options.label=group;
+    options.dataset.exampleScope="two-board";
+    for(const item of WorkbenchTemplates.catalog.filter(item=>item.group===group)){
+      const option=document.createElement("option");
+      option.value="project-"+item.id;
+      option.textContent=item.name;
+      option.dataset.exampleScope="two-board";
+      option.dataset.projectScope=item.model==="rover"?"car":item.model==="lights"?"breadboard":item.model;
+      options.append(option);
+    }
+    anchor.before(options);
+  }
+  anchor.remove();
+}
+</script>
+<script>
+
+const API = GSEConfig.apiBase;
+
+function apiUnavailableHelp(){
+  const apiHost = new URL(API).hostname;
+  if(apiHost === "localhost" || apiHost === "127.0.0.1"){
+    return "The local API is not responding. Double-click `Start GSE API.cmd` in the Arduino Guide folder, then retry.";
+  }
+  return "The hosted Arduino Guide API is not responding yet. Wait briefly for it to wake, then retry.";
+}
+
+let editor;
+let highlight;
+let lines;
+let consoleBox;
+let fileInput;
+let filename;
+let statusDot;
+let compileInfo;
+let downloadHexButton;
+let autocomplete;
+let autocompleteItems;
+let errorPanel;
+let errorMarkers;
+let errorTooltip;
+let projectLevel = "beginner";
+let activeBoard = 1;
+let selectedWorkbenchProject = localStorage.getItem("arduino_workbench_project") || "car";
+let selectedWorkbenchExample = localStorage.getItem("arduino_workbench_example") || selectedWorkbenchProject;
+const boardPairs=["uno-uno","uno-esp32","esp32-uno","esp32-esp32"];
+let boardPair = boardPairs.includes(localStorage.getItem("arduino_board_pair"))?localStorage.getItem("arduino_board_pair"):"uno-esp32";
+function pairEsp(pair,node){return pair.split("-")[node-1]==="esp32";}
+function boardType(node){
+  return (projectLevel === "advanced" || (projectLevel === "intermediate" && pairEsp(boardPair,node)))
+    ? "esp32:esp32:esp32" : "arduino:avr:uno";
+}
+function boardLabel(node){return boardType(node) === "esp32:esp32:esp32" ? "ESP32" : "Arduino Uno";}
+function updateBoardControls(){
+  const pair=document.getElementById("boardPair");
+  if(pair){pair.hidden=projectLevel!=="intermediate"||!!window.IDEBuilder?.current();pair.value=boardPair;}
+  const tab=document.getElementById("boardTabButton");
+  if(tab){
+    tab.hidden=projectLevel!=="intermediate";
+    tab.textContent=activeBoard===1?"Switch":"Back";
+    tab.title="Editing "+boardLabel(activeBoard)+" · "+(activeBoard===1?"Switch to the other board":"Back to the first board");
+  }
+  const worldSelect=document.getElementById("worldProjectSelect");
+  if(worldSelect){
+    worldSelect.hidden=projectLevel!=="intermediate"||!!window.IDEBuilder?.current();
+    worldSelect.value=["traffic-world","train-rail","arm-cargo","lights-buttons","lights-sensor"].includes(selectedWorkbenchExample)?selectedWorkbenchExample:"";
+  }
+  const target=document.getElementById("editorControlTarget");
+  if(target){
+    target.hidden=projectLevel!=="intermediate"||selectedWorkbenchExample!=="traffic-world"||!!window.IDEBuilder?.current();
+    target.value=localStorage.getItem("workbench_control_target")||"car";
+  }
+  updateExampleAvailability();
+}
+function updateExampleAvailability(){
+  const select=document.getElementById("examples");
+  if(!select)return;
+  const selectedBoardType=boardType(activeBoard);
+  const projectScope=selectedWorkbenchProject==="rover"?"car":selectedWorkbenchProject==="lights"?"breadboard":selectedWorkbenchProject;
+  for(const option of select.querySelectorAll("option[data-example-scope]")){
+    const scope=option.dataset.exampleScope;
+    const visible=scope==="all" ||
+      (scope==="uno" && selectedBoardType==="arduino:avr:uno") ||
+      (scope==="esp32" && selectedBoardType==="esp32:esp32:esp32") ||
+      (scope==="two-board" && projectLevel==="intermediate" && (option.dataset.projectScope||"breadboard")===projectScope);
+    option.hidden=!visible;
+    option.disabled=!visible;
+  }
+  for(const group of select.querySelectorAll("optgroup[data-example-scope]")){
+    const scope=group.dataset.exampleScope;
+    group.hidden=scope==="uno" ? selectedBoardType!=="arduino:avr:uno" :
+      scope==="esp32" ? selectedBoardType!=="esp32:esp32:esp32" :
+      scope==="two-board" ? projectLevel!=="intermediate" || ![...group.querySelectorAll("option")].some(option=>!option.hidden) : false;
+  }
+  if(select.selectedOptions[0]?.hidden)select.value=""; window.dispatchEvent(new Event("ide-example-availability-changed"));
+}
+document.getElementById("worldProjectSelect").addEventListener("change",e=>{
+  const next=e.target.value;
+  if(!next||next===selectedWorkbenchExample)return;
+  const draftKey=id=>"workbench_draft_"+boardPair+"_"+id;
+  if(["traffic-world","train-rail","arm-cargo","lights-buttons","lights-sensor"].includes(selectedWorkbenchExample)){
+    boardSketches[activeBoard]=getExpandedEditorCode();
+    localStorage.setItem(draftKey(selectedWorkbenchExample),JSON.stringify([boardSketches[1],boardSketches[2]]));
+  }
+  loadWorkbenchProject(next);
+  try{
+    const draft=JSON.parse(localStorage.getItem(draftKey(next))||"null");
+    if(Array.isArray(draft)&&draft.length===2&&draft.every(v=>typeof v==="string")){
+      [boardSketches[1],boardSketches[2]]=draft;
+      editor.value=boardSketches[1];
+      localStorage.setItem("arduino_code_board2",boardSketches[2]);
+      foldedCode.clear();updateAll();saveLocal();
+      consoleBox.textContent="Restored your saved sketches for "+WorkbenchTemplates.get(next,boardPair==="uno-esp32").name+".";
+    }
+  }catch(_error){}
+});
+document.getElementById("editorControlTarget").addEventListener("change",e=>{
+  localStorage.setItem("workbench_control_target",e.target.value);
+});
+function updateBoardHint(){
+  const hint=document.getElementById("levelHint");
+  if(!hint)return;
+  const esp=boardType(activeBoard)==="esp32:esp32:esp32";
+  hint.textContent=boardLabel(activeBoard)+" · "+(esp
+    ?"3.3 V GPIO · 12-bit analog readings (0–4095). Check the board pinout before wiring."
+    :"5 V logic · 10-bit analog readings (0–1023). Analog inputs start at A0.");
+}
+function setBoardPair(value){
+  const next=boardPairs.includes(value)?value:"uno-esp32";
+  const oldTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,pairEsp(boardPair,2));
+  if(projectLevel==="intermediate" && next!==boardPair && editor&&!pairEsp(next,1)&&!pairEsp(boardPair,1)&&!window.IDEBuilder?.current()){
+    boardSketches[activeBoard]=getExpandedEditorCode();
+    if(boardSketches[1]===oldTemplate.sketches[0] && boardSketches[2]===oldTemplate.sketches[1]){
+      const newTemplate=WorkbenchTemplates.get(selectedWorkbenchExample,pairEsp(next,2));
+      boardSketches[1]=newTemplate.sketches[0];
+      boardSketches[2]=newTemplate.sketches[1];
+      editor.value=boardSketches[activeBoard];
+      localStorage.setItem("arduino_code",boardSketches[1]);
+      localStorage.setItem("arduino_code_board2",boardSketches[2]);
+      foldedCode.clear();
+      updateAll();
+    }
+  }
+  boardPair=next;
+  localStorage.setItem("arduino_board_pair",boardPair);
+  updateBoardControls();
+  updateBoardHint();
+}
+const boardSketches = {1:"",2:""};
+let lastHexUrl = null;
+
+let autocompleteResults = [];
+let autocompleteIndex = 0;
+
+
+/* =========================
+   AUTOCOMPLETE DATABASE
+========================= */
+
+const autocompleteWords = [
+
+  /* =========================
+     Arduino
+  ========================= */
+
+  ["pinMode","Arduino","()"],
+  ["digitalWrite","Arduino","()"],
+  ["digitalRead","Arduino","()"],
+  ["analogRead","Arduino","()"],
+  ["analogWrite","Arduino","()"],
+  ["delay","Arduino","()"],
+  ["delayMicroseconds","Arduino","()"],
+  ["millis","Arduino","()"],
+  ["micros","Arduino","()"],
+  ["tone","Arduino","()"],
+  ["noTone","Arduino","()"],
+  ["pulseIn","Arduino","()"],
+  ["pulseInLong","Arduino","()"],
+  ["attachInterrupt","Arduino","()"],
+  ["detachInterrupt","Arduino","()"],
+  ["interrupts","Arduino","()"],
+  ["noInterrupts","Arduino","()"],
+  ["shiftIn","Arduino","()"],
+  ["shiftOut","Arduino","()"],
+  ["digitalPinToInterrupt","Arduino","()"],
+  ["analogReference","Arduino","()"],
+  ["analogReadResolution","Arduino","()"],
+  ["analogWriteResolution","Arduino","()"],
+
+  /* =========================
+     Serial
+  ========================= */
+
+  ["Serial","Object"],
+  ["Serial1","Object"],
+  ["Serial2","Object"],
+  ["Serial3","Object"],
+
+  ["begin","Method","()"],
+  ["end","Method","()"],
+  ["available","Method","()"],
+  ["read","Method","()"],
+  ["peek","Method","()"],
+  ["write","Method","()"],
+  ["print","Method","()"],
+  ["println","Method","()"],
+  ["printf","Method","()"],
+  ["flush","Method","()"],
+
+  /* =========================
+     Arduino constants
+  ========================= */
+
+  ["HIGH","Constant"],
+  ["LOW","Constant"],
+  ["INPUT","Constant"],
+  ["OUTPUT","Constant"],
+  ["INPUT_PULLUP","Constant"],
+  ["LED_BUILTIN","Constant"],
+
+  ["DEFAULT","Constant"],
+  ["INTERNAL","Constant"],
+  ["INTERNAL1V1","Constant"],
+  ["INTERNAL2V56","Constant"],
+  ["EXTERNAL","Constant"],
+
+  /* =========================
+     Pins
+  ========================= */
+
+  ["A0","Pin"],
+  ["A1","Pin"],
+  ["A2","Pin"],
+  ["A3","Pin"],
+  ["A4","Pin"],
+  ["A5","Pin"],
+
+  ["SDA","Pin"],
+  ["SCL","Pin"],
+  ["MOSI","Pin"],
+  ["MISO","Pin"],
+  ["SCK","Pin"],
+  ["SS","Pin"],
+  ["RX","Pin"],
+  ["TX","Pin"],
+  ["AREF","Pin"],
+  ["RESET","Pin"],
+
+  /* =========================
+     Types
+  ========================= */
+
+  ["void","Type"],
+  ["bool","Type"],
+  ["boolean","Type"],
+  ["char","Type"],
+  ["byte","Type"],
+  ["short","Type"],
+  ["int","Type"],
+  ["long","Type"],
+  ["unsigned","Type"],
+  ["signed","Type"],
+  ["float","Type"],
+  ["double","Type"],
+  ["String","Type"],
+  ["string","Type"],
+  ["size_t","Type"],
+
+  ["uint8_t","Type"],
+  ["uint16_t","Type"],
+  ["uint32_t","Type"],
+  ["uint64_t","Type"],
+  ["int8_t","Type"],
+  ["int16_t","Type"],
+  ["int32_t","Type"],
+  ["int64_t","Type"],
+
+  /* =========================
+     C / C++ keywords
+  ========================= */
+
+  ["if","Keyword"," ()"],
+  ["else","Keyword"],
+  ["for","Keyword"," ()"],
+  ["while","Keyword"," ()"],
+  ["do","Keyword"],
+  ["switch","Keyword"," ()"],
+  ["case","Keyword"],
+  ["default","Keyword"],
+  ["break","Keyword"],
+  ["continue","Keyword"],
+  ["return","Keyword"],
+  ["goto","Keyword"],
+
+  ["const","Keyword"],
+  ["static","Keyword"],
+  ["volatile","Keyword"],
+  ["extern","Keyword"],
+  ["register","Keyword"],
+  ["inline","Keyword"],
+
+  ["struct","Keyword"],
+  ["class","Keyword"],
+  ["public","Keyword"],
+  ["private","Keyword"],
+  ["protected","Keyword"],
+
+  ["namespace","Keyword"],
+  ["using","Keyword"],
+  ["template","Keyword"],
+  ["typename","Keyword"],
+
+  ["new","Keyword"],
+  ["delete","Keyword"],
+
+  ["try","Keyword"],
+  ["catch","Keyword"],
+  ["throw","Keyword"],
+
+  ["true","Keyword"],
+  ["false","Keyword"],
+  ["nullptr","Keyword"],
+
+  /* =========================
+     Math
+  ========================= */
+
+  ["abs","Math","()"],
+  ["min","Math","()"],
+  ["max","Math","()"],
+  ["constrain","Math","()"],
+  ["map","Math","()"],
+  ["pow","Math","()"],
+  ["sqrt","Math","()"],
+  ["sq","Math","()"],
+
+  ["sin","Math","()"],
+  ["cos","Math","()"],
+  ["tan","Math","()"],
+  ["asin","Math","()"],
+  ["acos","Math","()"],
+  ["atan","Math","()"],
+  ["atan2","Math","()"],
+
+  ["log","Math","()"],
+  ["log10","Math","()"],
+  ["exp","Math","()"],
+
+  ["random","Math","()"],
+  ["randomSeed","Math","()"],
+
+  ["round","Math","()"],
+  ["ceil","Math","()"],
+  ["floor","Math","()"],
+
+  /* =========================
+     C / C++
+  ========================= */
+
+  ["sizeof","C/C++","()"],
+  ["memcpy","C/C++","()"],
+  ["memmove","C/C++","()"],
+  ["memset","C/C++","()"],
+  ["memcmp","C/C++","()"],
+
+  ["strcmp","C/C++","()"],
+  ["strncmp","C/C++","()"],
+  ["strlen","C/C++","()"],
+  ["strcpy","C/C++","()"],
+  ["strncpy","C/C++","()"],
+  ["strcat","C/C++","()"],
+  ["strchr","C/C++","()"],
+
+  ["atoi","C/C++","()"],
+  ["atof","C/C++","()"],
+  ["itoa","C/C++","()"],
+
+  /* =========================
+     String
+  ========================= */
+
+  ["String","Type"],
+
+  ["length","String Method","()"],
+  ["charAt","String Method","()"],
+  ["substring","String Method","()"],
+  ["indexOf","String Method","()"],
+  ["lastIndexOf","String Method","()"],
+  ["startsWith","String Method","()"],
+  ["endsWith","String Method","()"],
+  ["equals","String Method","()"],
+  ["equalsIgnoreCase","String Method","()"],
+  ["toUpperCase","String Method","()"],
+  ["toLowerCase","String Method","()"],
+  ["trim","String Method","()"],
+  ["replace","String Method","()"],
+  ["remove","String Method","()"],
+  ["reserve","String Method","()"],
+  ["setCharAt","String Method","()"],
+  ["concat","String Method","()"],
+  ["c_str","String Method","()"],
+
+  /* =========================
+     Arrays
+  ========================= */
+
+  ["array","Array"],
+  ["begin","Array Function","()"],
+  ["end","Array Function","()"],
+
+  /* =========================
+     Wire
+  ========================= */
+
+  ["Wire","Library"],
+
+  ["begin","Wire Method","()"],
+  ["end","Wire Method","()"],
+  ["requestFrom","Wire Method","()"],
+  ["beginTransmission","Wire Method","()"],
+  ["endTransmission","Wire Method","()"],
+  ["available","Wire Method","()"],
+  ["read","Wire Method","()"],
+  ["write","Wire Method","()"],
+  ["onReceive","Wire Method","()"],
+  ["onRequest","Wire Method","()"],
+
+  /* =========================
+     SPI
+  ========================= */
+
+  ["SPI","Library"],
+  ["SPISettings","SPI Class","()"],
+
+  ["begin","SPI Method","()"],
+  ["end","SPI Method","()"],
+  ["beginTransaction","SPI Method","()"],
+  ["endTransaction","SPI Method","()"],
+  ["transfer","SPI Method","()"],
+  ["transfer16","SPI Method","()"],
+  ["usingInterrupt","SPI Method","()"],
+  ["notUsingInterrupt","SPI Method","()"],
+
+  /* =========================
+     EEPROM
+  ========================= */
+
+  ["EEPROM","Library"],
+
+  ["get","EEPROM Method","()"],
+  ["put","EEPROM Method","()"],
+  ["read","EEPROM Method","()"],
+  ["write","EEPROM Method","()"],
+  ["update","EEPROM Method","()"],
+
+  /* =========================
+     Servo
+  ========================= */
+
+  ["Servo","Library","()"],
+
+  ["attach","Servo Method","()"],
+  ["detach","Servo Method","()"],
+  ["write","Servo Method","()"],
+  ["writeMicroseconds","Servo Method","()"],
+  ["read","Servo Method","()"],
+  ["attached","Servo Method","()"],
+
+  /* =========================
+     Adafruit GFX
+  ========================= */
+
+  ["Adafruit_GFX","Library"],
+  ["Adafruit_SSD1306","Library"],
+
+  ["display","Object"],
+
+  ["begin","Display Method","()"],
+  ["clearDisplay","Display Method","()"],
+  ["display","Display Method","()"],
+  ["setTextSize","Display Method","()"],
+  ["setTextColor","Display Method","()"],
+  ["setCursor","Display Method","()"],
+  ["println","Display Method","()"],
+  ["print","Display Method","()"],
+
+  ["drawPixel","GFX Method","()"],
+  ["drawLine","GFX Method","()"],
+  ["drawRect","GFX Method","()"],
+  ["fillRect","GFX Method","()"],
+  ["drawCircle","GFX Method","()"],
+  ["fillCircle","GFX Method","()"],
+  ["drawTriangle","GFX Method","()"],
+  ["fillTriangle","GFX Method","()"],
+  ["drawRoundRect","GFX Method","()"],
+  ["fillRoundRect","GFX Method","()"],
+  ["drawBitmap","GFX Method","()"],
+
+  ["SSD1306_WHITE","Display Constant"],
+  ["SSD1306_BLACK","Display Constant"],
+  ["SSD1306_INVERSE","Display Constant"],
+
+  /* =========================
+     LiquidCrystal
+  ========================= */
+
+  ["LiquidCrystal","Library","()"],
+  ["lcd","Object"],
+
+  ["begin","LCD Method","()"],
+  ["clear","LCD Method","()"],
+  ["home","LCD Method","()"],
+  ["setCursor","LCD Method","()"],
+  ["print","LCD Method","()"],
+  ["println","LCD Method","()"],
+  ["display","LCD Method","()"],
+  ["noDisplay","LCD Method","()"],
+  ["cursor","LCD Method","()"],
+  ["noCursor","LCD Method","()"],
+  ["blink","LCD Method","()"],
+  ["noBlink","LCD Method","()"],
+  ["scrollDisplayLeft","LCD Method","()"],
+  ["scrollDisplayRight","LCD Method","()"],
+
+  /* =========================
+     Other Libraries
+  ========================= */
+
+  ["SoftwareSerial","Library","()"],
+  ["DHT","Library","()"],
+  ["OneWire","Library","()"],
+  ["DallasTemperature","Library","()"],
+  ["SD","Library"],
+  ["WiFi","Library"],
+  ["Ethernet","Library"],
+  ["Stepper","Library","()"],
+
+  /* =========================
+     Common objects
+  ========================= */
+
+  ["display","Object"],
+  ["lcd","Object"],
+  ["servo","Object"],
+  ["sensor","Object"],
+  ["oled","Object"],
+  ["screen","Object"],
+  ["button","Object"],
+  ["led","Object"],
+  ["buzzer","Object"],
+
+  /* =========================
+     Common Arduino functions
+  ========================= */
+
+  ["setup","Function","()"],
+  ["loop","Function","()"],
+
+  /* =========================
+     Preprocessor
+  ========================= */
+
+  ["#include","Preprocessor"],
+  ["#define","Preprocessor"],
+  ["#ifdef","Preprocessor"],
+  ["#ifndef","Preprocessor"],
+  ["#if","Preprocessor"],
+  ["#else","Preprocessor"],
+  ["#elif","Preprocessor"],
+  ["#endif","Preprocessor"],
+  ["#pragma","Preprocessor"],
+  ["#undef","Preprocessor"],
+  ["#warning","Preprocessor"],
+  ["#error","Preprocessor"],
+
+  /* =========================
+     Common C++ classes
+  ========================= */
+
+  ["Serial","Object"],
+  ["String","Type"],
+  ["Print","Class"],
+  ["Stream","Class"],
+  ["HardwareSerial","Class"],
+  ["File","Class"],
+  ["IPAddress","Class"],
+
+  /* =========================
+     Operators / useful tokens
+  ========================= */
+
+  ["++","Operator"],
+  ["--","Operator"],
+  ["==","Operator"],
+  ["!=","Operator"],
+  [">=","Operator"],
+  ["<=","Operator"],
+  ["&&","Operator"],
+  ["||","Operator"],
+  ["!","Operator"],
+  ["+=","Operator"],
+  ["-=","Operator"],
+  ["*=","Operator"],
+  ["/=","Operator"],
+  ["%=","Operator"],
+
+  /* =========================
+     Common values
+  ========================= */
+
+  ["PI","Constant"],
+  ["HALF_PI","Constant"],
+  ["TWO_PI","Constant"],
+  ["DEG_TO_RAD","Constant"],
+  ["RAD_TO_DEG","Constant"],
+
+  /* =========================
+     Debugging
+  ========================= */
+
+  ["Serial.println","Serial","()"],
+  ["Serial.print","Serial","()"],
+  ["Serial.write","Serial","()"],
+  ["Serial.read","Serial","()"],
+  ["Serial.available","Serial","()"]
+
+];
+
+
+/* =========================
+   INIT
+========================= */
+
+window.onload = () => {
+
+  editor =
+    document.getElementById("editor");
+
+  highlight =
+    document.getElementById("highlight");
+
+  lines =
+    document.getElementById("lineNums");
+
+  consoleBox =
+    document.getElementById("console");
+
+  fileInput =
+    document.getElementById("fileInput");
+
+  filename =
+    document.getElementById("filename");
+
+  statusDot =
+    document.getElementById("statusDot");
+
+  compileInfo =
+    document.getElementById("compileInfo");
+
+  downloadHexButton =
+    document.getElementById("downloadHexButton");
+
+  autocomplete =
+    document.getElementById("autocomplete");
+
+  autocompleteItems =
+    document.getElementById("autocompleteItems");
+
+  editorBox =
+    document.getElementById("editorBox");
+
+  errorMarkers =
+    document.getElementById("errorMarkers");
+
+  errorTooltip =
+    document.getElementById("errorTooltip");
+
+
+  /* File input */
+
+  fileInput.addEventListener(
+    "change",
+    openFile
+  );
+
+
+  /* Error tooltip */
+
+  editor.addEventListener(
+    "mousemove",
+    event => {
+
+      const line =
+        getEditorLineFromMouse(event);
+
+      showErrorTooltip(
+        line,
+        event.clientX,
+        event.clientY
+      );
+
+    }
+  );
+
+
+  editor.addEventListener(
+    "mouseleave",
+    () => {
+
+      if(errorTooltip){
+
+        errorTooltip.style.display =
+          "none";
+
+      }
+
+    }
+  );
+
+
+  /* Load saved project */
+
+  const savedCode =
+    localStorage.getItem(
+      "arduino_code"
+    );
+
+  const savedName =
+    localStorage.getItem(
+      "arduino_name"
+    );
+
+
+  if(savedCode){
+
+    editor.value =
+      savedCode;
+
+    filename.value =
+      savedName ||
+      "project";
+
+  }else{
+
+    editor.value =
+      defaultSketch();
+
+  }
+
+  boardSketches[1] = editor.value;
+  boardSketches[2] = localStorage.getItem("arduino_code_board2") || `void setup(){\n  pinMode(8, OUTPUT);\n}\n\nvoid loop(){\n  digitalWrite(8, HIGH);\n  delay(500);\n  digitalWrite(8, LOW);\n  delay(500);\n}`;
+  setProjectLevel(localStorage.getItem("arduino_project_level") || "beginner", false);
+
+
+  updateAll();
+
+
+  /* Editor input */
+
+  editor.addEventListener(
+    "input",
+    () => {
+
+      boardSketches[activeBoard] = editor.value;
+      if(activeBoard === 2) localStorage.setItem("arduino_code_board2", editor.value);
+
+      updateAll();
+
+      saveLocal();
+
+      setStatus("idle");
+
+      clearErrorPanel();
+
+      updateAutocomplete();
+
+    }
+  );
+
+
+  /* Scroll */
+
+  editor.addEventListener(
+    "scroll",
+    syncScroll
+  );
+
+
+  /* Keyboard */
+
+  editor.addEventListener(
+    "keydown",
+    handleEditorKeys
+  );
+
+
+  /* Autocomplete click */
+
+  editor.addEventListener(
+    "click",
+    () => {
+
+      updateAutocomplete();
+
+    }
+  );
+
+
+  /* Close autocomplete */
+
+  document.addEventListener(
+    "click",
+    e => {
+
+      if(
+        !autocomplete.contains(e.target) &&
+        e.target !== editor
+      ){
+
+        hideAutocomplete();
+
+      }
+
+    }
+  );
+
+
+  setStatus("idle");
+
+};
+
+
+/* =========================
+   NAVIGATION
+========================= */
+
+function go(url){
+
+  window.location.href =
+    url;
+
+}
+
+
+/* =========================
+   DEFAULT
+========================= */
+
+function defaultSketch(){
+
+  return `void setup(){
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop(){
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(1000);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(1000);
+}`;
+
+}
+
+
+/* =========================
+   EDITOR
+========================= */
+
+function updateAll(){
+
+  updateLines();
+
+  highlightCode();
+
+}
+
+
+/* =========================
+   LINE NUMBERS
+========================= */
+
+function getFoldableStartLines() {
+  const source=editor.value, stack=[], pairs=[];let quote="",escape=false,lineComment=false,blockComment=false,line=1;
+  for(let i=0;i<source.length;i++){const ch=source[i],next=source[i+1];if(ch==="\n"){line++;lineComment=false;continue;}if(lineComment)continue;if(blockComment){if(ch==="*"&&next==="/"){blockComment=false;i++;}continue;}if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}if(ch==="/"&&next==="/"){lineComment=true;i++;continue;}if(ch==="/"&&next==="*"){blockComment=true;i++;continue;}if(ch==='"'||ch==="'"){quote=ch;continue;}if(ch==="{")stack.push({line,offset:i});else if(ch==="}"&&stack.length){const open=stack.pop();if(line-open.line>1)pairs.push(open.line);}}return new Set(pairs);
+}
+
+function updateLines(){
+  const sourceLines=editor.value.split("\n"),count=Math.max(1,sourceLines.length);
+  const errorLines=getCurrentErrorLines();const foldLines=getFoldableStartLines();let html="";
+  for(let i=1;i<=count;i++){const error=errorLines.errors.includes(i),warning=errorLines.warnings.includes(i);const number=error?'<span class="error-line" onclick="jumpToLine('+i+')">'+i+' ←</span>':warning?'<span class="warning-line" onclick="jumpToLine('+i+')">'+i+' !</span>':'<span>'+i+'</span>';const foldedMatch=(sourceLines[i-1]||"").match(/\/\* FOLDED:([a-z0-9]+) \*\//);const fold=foldedMatch?'<button type="button" class="fold-toggle is-folded" data-unfold-code="true" title="Unfold code" aria-label="Unfold code">▸</button>':foldLines.has(i)?'<button type="button" class="fold-toggle" data-fold-line="'+i+'" title="Fold code between braces" aria-label="Fold code starting on line '+i+'">▾</button>':'<span class="fold-toggle-placeholder"></span>';html+='<div class="line-row">'+fold+number+'</div>'; }
+  lines.innerHTML=html;
+}
+
+
+const foldedCode = new Map();
+function foldCodeAtLine(targetLine) {
+  if(foldedCode.size){let expandedLine=targetLine;const visibleLines=editor.value.split("\n");for(let i=0;i<targetLine-1;i++){const folded=(visibleLines[i]||"").match(/\/\* FOLDED:([a-z0-9]+) \*\//);if(folded&&foldedCode.has(folded[1]))expandedLine+=foldedCode.get(folded[1]).split("\n").length-2;}restoreFoldedCode();updateAll();return foldCodeAtLine(expandedLine);}
+  const source=editor.value, lines=source.split("\n");let start=0;for(let i=0;i<targetLine-1;i++)start+=lines[i].length+1;const open=source.indexOf("{",start);if(open<0||open>=start+lines[targetLine-1].length)return;let depth=0,quote="",escape=false,lineComment=false,blockComment=false,close=-1;for(let i=open;i<source.length;i++){const ch=source[i],next=source[i+1];if(ch==="\n"){lineComment=false;continue;}if(lineComment)continue;if(blockComment){if(ch==="*"&&next==="/"){blockComment=false;i++;}continue;}if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}if(ch==="/"&&next==="/"){lineComment=true;i++;continue;}if(ch==="/"&&next==="*"){blockComment=true;i++;continue;}if(ch==='"'||ch==="'"){quote=ch;continue;}if(ch==="{")depth++;if(ch==="}"&&--depth===0){close=i;break;}}if(close<0)return;const openLineEnd=source.indexOf("\n",open);if(openLineEnd<0)return;let contentStart=openLineEnd+1;const closeLineStart=source.lastIndexOf("\n",close-1)+1;let contentEnd=closeLineStart;while(contentEnd>contentStart&&(source[contentEnd-1]===" "||source[contentEnd-1]==="\t"))contentEnd--;const body=source.slice(contentStart,contentEnd);if(!body.trim())return;const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const marker="/* FOLDED:"+id+" */";foldedCode.set(id,body);editor.setRangeText(marker+"\n",contentStart,contentEnd,"preserve");updateAll();saveLocal();
+}
+function restoreFoldedCode() { if(!foldedCode.size)return;let source=editor.value,start=editor.selectionStart,end=editor.selectionEnd;for(const [id,body] of foldedCode){const marker="/* FOLDED:"+id+" */\n",at=source.indexOf(marker);if(at<0)continue;const delta=body.length-marker.length;source=source.slice(0,at)+body+source.slice(at+marker.length);if(start>at)start=Math.max(at,start+delta);if(end>at)end=Math.max(at,end+delta);}editor.value=source;editor.setSelectionRange(Math.min(start,source.length),Math.min(end,source.length));foldedCode.clear();}
+document.getElementById("lineNums").addEventListener("click",event=>{const button=event.target.closest(".fold-toggle");if(!button)return;if(button.hasAttribute("data-unfold-code")){restoreFoldedCode();updateAll();saveLocal();}else foldCodeAtLine(Number(button.dataset.foldLine));});
+document.getElementById("editor").addEventListener("beforeinput",restoreFoldedCode);
+
+/* =========================
+   SCROLL SYNC
+========================= */
+
+function syncScroll(){
+
+  highlight.scrollTop =
+    editor.scrollTop;
+
+  highlight.scrollLeft =
+    editor.scrollLeft;
+
+  lines.scrollTop =
+    editor.scrollTop;
+
+
+  /*
+    Error markers move with the editor.
+    Their position is calculated from the
+    current scroll position.
+  */
+
+  updateErrorMarkers();
+
+}
+
+
+/* =========================
+   KEYBOARD
+========================= */
+
+function handleEditorKeys(e){
+
+  /* Autocomplete */
+
+  if(
+    autocomplete.classList.contains(
+      "visible"
+    )
+  ){
+
+    if(e.key === "ArrowDown"){
+
+      e.preventDefault();
+
+      autocompleteIndex++;
+
+
+      if(
+        autocompleteIndex >=
+        autocompleteResults.length
+      ){
+
+        autocompleteIndex = 0;
+
+      }
+
+
+      renderAutocomplete();
+
+      return;
+
+    }
+
+
+    if(e.key === "ArrowUp"){
+
+      e.preventDefault();
+
+      autocompleteIndex--;
+
+
+      if(
+        autocompleteIndex < 0
+      ){
+
+        autocompleteIndex =
+          autocompleteResults.length - 1;
+
+      }
+
+
+      renderAutocomplete();
+
+      return;
+
+    }
+
+
+    if(
+      e.key === "Tab" ||
+      e.key === "Enter"
+    ){
+
+      if(
+        autocompleteResults.length
+      ){
+
+        e.preventDefault();
+
+        acceptAutocomplete();
+
+        return;
+
+      }
+
+    }
+
+
+    if(e.key === "Escape"){
+
+      e.preventDefault();
+
+      hideAutocomplete();
+
+      return;
+
+    }
+
+  }
+
+
+  /* Ctrl + Space */
+
+  if(
+    e.ctrlKey &&
+    e.code === "Space"
+  ){
+
+    e.preventDefault();
+
+    showAutocomplete(true);
+
+    return;
+
+  }
+
+
+  /* Normal Tab */
+
+  if(e.key === "Tab"){
+
+    e.preventDefault();
+
+    const start =
+      editor.selectionStart;
+
+    const end =
+      editor.selectionEnd;
+
+
+    editor.value =
+      editor.value.substring(
+        0,
+        start
+      ) +
+      "  " +
+      editor.value.substring(
+        end
+      );
+
+
+    editor.selectionStart =
+      start + 2;
+
+    editor.selectionEnd =
+      start + 2;
+
+
+    updateAll();
+
+    saveLocal();
+
+    return;
+
+  }
+
+
+  /* Auto close braces */
+
+  if(e.key === "{"){
+
+    const start =
+      editor.selectionStart;
+
+    const end =
+      editor.selectionEnd;
+
+    const selected =
+      editor.value.substring(
+        start,
+        end
+      );
+
+
+    if(!selected){
+
+      e.preventDefault();
+
+      editor.value =
+        editor.value.substring(
+          0,
+          start
+        ) +
+        "{}" +
+        editor.value.substring(
+          end
+        );
+
+
+      editor.selectionStart =
+        start + 1;
+
+      editor.selectionEnd =
+        start + 1;
+
+
+      updateAll();
+
+      saveLocal();
+
+      return;
+
+    }
+
+  }
+
+}
+
+
+/* =========================
+   AUTOCOMPLETE
+========================= */
+
+function getCurrentWord(){
+
+  const pos =
+    editor.selectionStart;
+
+  const before =
+    editor.value.substring(
+      0,
+      pos
+    );
+
+
+  const match =
+    before.match(
+      /[A-Za-z_][A-Za-z0-9_]*$/
+    );
+
+
+  return match
+    ? match[0]
+    : "";
+
+}
+
+
+function updateAutocomplete(){
+
+  const word =
+    getCurrentWord();
+
+
+  if(!word){
+
+    hideAutocomplete();
+
+    return;
+
+  }
+
+
+  if(word.length < 1){
+
+    hideAutocomplete();
+
+    return;
+
+  }
+
+
+  showAutocomplete(false);
+
+}
+
+
+function showAutocomplete(force){
+
+  const word =
+    getCurrentWord();
+
+
+  if(
+    !word &&
+    !force
+  ){
+
+    hideAutocomplete();
+
+    return;
+
+  }
+
+
+  const lower =
+    word.toLowerCase();
+
+
+  autocompleteResults =
+    autocompleteWords
+      .filter(item => {
+
+        if(!word){
+
+          return true;
+
+        }
+
+
+        return item[0]
+          .toLowerCase()
+          .startsWith(lower);
+
+      })
+      .slice(0, 12);
+
+
+  if(
+    !autocompleteResults.length
+  ){
+
+    hideAutocomplete();
+
+    return;
+
+  }
+
+
+  autocompleteIndex = 0;
+
+  positionAutocomplete();
+
+  renderAutocomplete();
+
+  autocomplete.classList.add(
+    "visible"
+  );
+
+}
+
+
+function renderAutocomplete(){
+
+  autocompleteItems.innerHTML = "";
+
+
+  autocompleteResults.forEach(
+    (item, index) => {
+
+      const div =
+        document.createElement(
+          "div"
+        );
+
+
+      div.className =
+        "autocomplete-item";
+
+
+      if(
+        index === autocompleteIndex
+      ){
+
+        div.classList.add(
+          "selected"
+        );
+
+      }
+
+
+      div.innerHTML =
+        `<span class="autocomplete-name">${escapeHtml(item[0])}</span>
+         <span class="autocomplete-type">${escapeHtml(item[1])}</span>`;
+
+
+      div.addEventListener(
+        "mousedown",
+        e => {
+
+          e.preventDefault();
+
+          autocompleteIndex =
+            index;
+
+          acceptAutocomplete();
+
+        }
+      );
+
+
+      autocompleteItems.appendChild(
+        div
+      );
+
+    }
+  );
+
+}
+
+
+function positionAutocomplete(){
+
+  const lineHeight =
+    parseFloat(
+      getComputedStyle(editor).lineHeight
+    );
+
+
+  const paddingTop =
+    10;
+
+
+  const textBefore =
+    editor.value.substring(
+      0,
+      editor.selectionStart
+    );
+
+
+  const line =
+    textBefore.split("\n").length - 1;
+
+
+  const column =
+    textBefore.length -
+    textBefore.lastIndexOf("\n") -
+    1;
+
+
+  const left =
+    12 +
+    column * 8.4 -
+    editor.scrollLeft;
+
+
+  const top =
+    paddingTop +
+    (line + 1) *
+    lineHeight -
+    editor.scrollTop;
+
+
+  autocomplete.style.left =
+    Math.max(
+      5,
+      Math.min(
+        left,
+        editor.clientWidth - 270
+      )
+    ) + "px";
+
+
+  autocomplete.style.top =
+    Math.max(
+      5,
+      Math.min(
+        top,
+        editor.clientHeight - 240
+      )
+    ) + "px";
+
+}
+
+
+function acceptAutocomplete(){
+
+  if(!autocompleteResults.length){
+
+    return;
+
+  }
+
+
+  const item =
+    autocompleteResults[
+      autocompleteIndex
+    ];
+
+
+  const selected =
+    item[0];
+
+
+  const extra =
+    item[2] || "";
+
+
+  const pos =
+    editor.selectionStart;
+
+
+  const word =
+    getCurrentWord();
+
+
+  const start =
+    pos - word.length;
+
+
+  let insertText =
+    selected + extra;
+
+
+  let cursorOffset =
+    insertText.length;
+
+
+  if(extra === "()"){
+
+    insertText =
+      selected + "()";
+
+    cursorOffset =
+      selected.length + 1;
+
+  }
+
+
+  editor.value =
+    editor.value.substring(
+      0,
+      start
+    ) +
+    insertText +
+    editor.value.substring(
+      pos
+    );
+
+
+  editor.selectionStart =
+    start + cursorOffset;
+
+  editor.selectionEnd =
+    start + cursorOffset;
+
+
+  hideAutocomplete();
+
+  updateAll();
+
+  saveLocal();
+
+}
+
+
+function hideAutocomplete(){
+
+  autocomplete.classList.remove(
+    "visible"
+  );
+
+}
+
+/* =========================
+   SYNTAX HIGHLIGHTING
+========================= */
+
+function highlightCode(){
+
+  let code = editor.value
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;");
+
+  const tokens = [];
+
+  const save = html => {
+    const id = `___TOKEN_${tokens.length}___`;
+    tokens.push(html);
+    return id;
+  };
+
+  /* Comments */
+
+  code = code.replace(/(\/\/.*)$/gm,
+    m => save(`<span style="color:#22c55e">${m}</span>`));
+
+  code = code.replace(/(\/\*[\s\S]*?\*\/)/g,
+    m => save(`<span style="color:#22c55e">${m}</span>`));
+
+  /* Strings */
+
+  code = code.replace(/("(?:\\.|[^"\\])*")/g,
+    m => save(`<span style="color:#f59e0b">${m}</span>`));
+
+  code = code.replace(/('(?:\\.|[^'\\])*')/g,
+    m => save(`<span style="color:#f59e0b">${m}</span>`));
+
+  /* Preprocessor */
+
+  code = code.replace(
+    /(#(?:include|define|if|ifdef|ifndef|else|elif|endif|pragma|undef|error|warning|line)\b[^\n]*)/g,
+    m => save(`<span style="color:#f472b6">${m}</span>`)
+  );
+
+  /* Arduino functions */
+
+  code = code.replace(
+    /\b(pinMode|digitalWrite|digitalRead|analogRead|analogWrite|delay|delayMicroseconds|millis|micros|pulseIn|pulseInLong|tone|noTone|shiftIn|shiftOut|attachInterrupt|detachInterrupt|interrupts|noInterrupts)\b/g,
+    '<span style="color:#38bdf8">$1</span>'
+  );
+
+  /* Serial / communication */
+
+  code = code.replace(
+    /\b(Serial|Serial1|Serial2|Serial3|begin|end|available|read|write|print|println|printf|flush|peek|find|findUntil|parseInt|parseFloat|setTimeout)\b/g,
+    '<span style="color:#38bdf8">$1</span>'
+  );
+
+  /* Arduino constants */
+
+  code = code.replace(
+    /\b(HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|DEFAULT|INTERNAL|INTERNAL1V1|INTERNAL2V56|CHANGE|RISING|FALLING|LSBFIRST|MSBFIRST)\b/g,
+    '<span style="color:#fbbf24">$1</span>'
+  );
+
+  /* Pin / hardware related */
+
+  code = code.replace(
+    /\b(A[0-5]|SDA|SCL|MOSI|MISO|SCK|SS|RX|TX|AREF|RESET|VCC|GND|VIN|IOREF)\b/g,
+    '<span style="color:#60a5fa">$1</span>'
+  );
+
+  /* Common C/C++ types */
+
+  code = code.replace(
+    /\b(void|bool|boolean|char|byte|short|int|long|unsigned|signed|float|double|string|String|size_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|word)\b/g,
+    '<span style="color:#c084fc">$1</span>'
+  );
+
+  /* C/C++ keywords */
+
+  code = code.replace(
+    /\b(if|else|for|while|do|switch|case|default|break|continue|return|goto|const|static|volatile|extern|struct|class|public|private|protected|friend|template|typename|namespace|using|new|delete|this|nullptr|auto|register|inline|virtual|override|final|enum|union|try|catch|throw|true|false)\b/g,
+    '<span style="color:#fb7185">$1</span>'
+  );
+
+  /* Arduino libraries */
+
+  code = code.replace(
+    /\b(Wire|SPI|EEPROM|Servo|SoftwareSerial|Adafruit_GFX|Adafruit_SSD1306|LiquidCrystal|DHT|OneWire|DallasTemperature|SD|WiFi|Ethernet|Stepper|Wire1|SPI1|LittleFS|FS|IRremote|RTClib|AccelStepper)\b/g,
+    '<span style="color:#60a5fa">$1</span>'
+  );
+
+  /* Display / library objects */
+
+  code = code.replace(
+    /\b(display|Serial|Serial1|Serial2|Serial3|Wire|SPI|lcd|servo|sensor|oled|screen|button|led|motor|relay|buzzer|encoder|rtc|sd|file)\b/g,
+    '<span style="color:#e879f9">$1</span>'
+  );
+
+  /* Mathematical functions */
+
+  code = code.replace(
+    /\b(abs|min|max|constrain|map|pow|sqrt|sq|sin|cos|tan|asin|acos|atan|atan2|random|randomSeed|round|floor|ceil|exp|log)\b/g,
+    '<span style="color:#2dd4bf">$1</span>'
+  );
+
+  /* Common C/C++ functions */
+
+  code = code.replace(
+    /\b(sizeof|memcpy|memmove|memset|memcmp|strcmp|strncmp|strlen|strcpy|strncpy|strcat|strchr|strstr|atoi|atol|atof|malloc|calloc|realloc|free)\b/g,
+    '<span style="color:#2dd4bf">$1</span>'
+  );
+
+  /* Memory / low-level functions */
+
+  code = code.replace(
+    /\b(pgm_read_byte|pgm_read_word|pgm_read_dword|EEPROM\.read|EEPROM\.write|EEPROM\.update|get|put)\b/g,
+    '<span style="color:#2dd4bf">$1</span>'
+  );
+
+  /* Register / bit operations */
+
+  code = code.replace(
+    /\b(DDRB|DDRC|DDRD|PORTB|PORTC|PORTD|PINB|PINC|PIND|ADCSRA|ADCSRB|ADMUX|ADCL|ADCH|TCCR0A|TCCR0B|TCCR1A|TCCR1B|TCCR2A|TCCR2B|TCNT0|TCNT1|TCNT2|OCR0A|OCR0B|OCR1A|OCR1B|OCR2A|OCR2B|TIMSK0|TIMSK1|TIMSK2|TIFR0|TIFR1|TIFR2|SREG|SP|SPL|SPH)\b/g,
+    '<span style="color:#60a5fa">$1</span>'
+  );
+
+  /* Bit / utility macros */
+
+  code = code.replace(
+    /\b(bitRead|bitWrite|bitSet|bitClear|bitToggle|highByte|lowByte|_BV|F|PSTR)\b/g,
+    '<span style="color:#2dd4bf">$1</span>'
+  );
+
+  /* Numbers */
+
+  code = code.replace(
+    /\b(0[bB][01]+|0[xX][0-9a-fA-F]+|0[oO][0-7]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[fFlLuU]*)\b/g,
+    '<span style="color:#a78bfa">$1</span>'
+  );
+
+  /* Restore */
+
+  code = code.replace(
+    /___TOKEN_(\d+)___/g,
+    (_, i) => tokens[i]
+  );
+
+  highlight.innerHTML = code;
+
+}
+
+
+/* =========================
+   LOCAL STORAGE
+========================= */
+
+function getExpandedEditorCode(){let source=editor.value;for(const [id,body] of foldedCode){const marker="/* FOLDED:"+id+" */\n";source=source.replace(marker,body);}return source;}
+
+function saveLocal(){
+
+  const codeToSave=getExpandedEditorCode();
+
+  boardSketches[activeBoard]=codeToSave;
+  localStorage.setItem(activeBoard===2?"arduino_code_board2":"arduino_code",codeToSave);
+
+
+  localStorage.setItem(
+    "arduino_name",
+    filename.value
+  );
+
+}
+
+
+/* =========================
+   NEW PROJECT
+========================= */
+
+function newProject(){
+
+  foldedCode.clear();
+  editor.value =
+    defaultSketch();
+
+  filename.value =
+    "project";
+
+
+  localStorage.removeItem(
+    "arduino_compiled"
+  );
+
+  localStorage.removeItem(
+    "arduino_compiled_code"
+  );
+
+  localStorage.removeItem(
+    "arduino_compiled_name"
+  );
+
+  localStorage.removeItem(
+    "arduino_compile_success"
+  );
+
+
+  lastHexUrl = null;
+
+  downloadHexButton.disabled =
+    true;
+
+
+  clearErrorPanel();
+
+  updateAll();
+
+  saveLocal();
+
+
+  consoleBox.textContent =
+    "New project created.\n\nReady.";
+
+
+  setStatus("idle");
+
+}
+
+
+/* =========================
+   SAVE FILE
+========================= */
+
+function saveFile(){
+
+  saveLocal();
+
+
+  const name =
+    sanitizeName(
+      filename.value
+    ) ||
+    "project";
+
+
+  const blob =
+    new Blob(
+      [getExpandedEditorCode()],
+      {
+        type:"text/plain"
+      }
+    );
+
+
+  const url =
+    URL.createObjectURL(
+      blob
+    );
+
+
+  const a =
+    document.createElement(
+      "a"
+    );
+
+
+  a.href =
+    url;
+
+  a.download =
+    name + ".ino";
+
+
+  document.body.appendChild(a);
+
+  a.click();
+
+  a.remove();
+
+
+  setTimeout(
+    () =>
+      URL.revokeObjectURL(url),
+    1000
+  );
+
+}
+
+
+/* =========================
+   OPEN FILE
+========================= */
+
+function openFile(e){
+
+  const file =
+    e.target.files[0];
+
+
+  if(!file){
+
+    return;
+
+  }
+
+
+  const reader =
+    new FileReader();
+
+
+  reader.onload = () => {
+
+    foldedCode.clear();
+    editor.value =
+      reader.result;
+
+
+    filename.value =
+      file.name.replace(
+        /\..+$/,
+        ""
+      );
+
+
+    updateAll();
+
+    saveLocal();
+
+    clearErrorPanel();
+
+
+    consoleBox.textContent =
+      "Loaded: " +
+      file.name;
+
+
+    setStatus("idle");
+
+  };
+
+
+  reader.readAsText(file);
+
+  fileInput.value = "";
+
+}
+
+
+/* =========================
+   COMPILE
+========================= */
+
+function formatCompilerOutput(value){
+  if(value==null)return "";
+  if(typeof value==="string")return value;
+  if(Array.isArray(value))return value.map(formatCompilerOutput).join("\n");
+  if(value instanceof Error)return value.stack||value.message;
+  try{return JSON.stringify(value,null,2)??String(value);}catch(_error){return String(value);}
+}
+
+function renderCompileArtifacts(items=[]){
+  const panel=document.getElementById("compileArtifacts");
+  if(!panel)return;
+  panel.replaceChildren();
+  const available=items.filter(item=>item&&item.url);
+  panel.hidden=available.length===0;
+  for(const item of available){
+    const link=document.createElement("a");
+    link.href=item.url;
+    link.className="compileArtifactLink";
+    link.textContent="Download "+item.label+" "+item.type;
+    link.title="Download the compiled "+item.type+" file for "+item.label;
+    panel.append(link);
+  }
+}
+async function compileCode(){
+
+  if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="Compiling requires an internet connection. Your sketch is saved locally.";setStatus("error");return;}
+
+  const code =
+    getExpandedEditorCode();
+
+
+  if(!code.trim()){
+
+    consoleBox.textContent =
+      "Nothing to compile.";
+
+    setStatus("error");
+
+    return;
+
+  }
+
+
+  const name =
+    sanitizeName(
+      filename.value
+    ) ||
+    "project";
+
+
+  hideAutocomplete();
+
+  clearErrorPanel();
+
+
+  consoleBox.textContent =
+    "Compiling " +
+    name +
+    "...\n\n" +
+    "Connecting to Arduino Guide build server...";
+
+
+  compileInfo.textContent =
+    "Compiling";
+
+
+  setStatus("running");
+
+
+  downloadHexButton.disabled =
+    true;
+
+  lastHexUrl = null;
+  downloadHexButton.textContent = "Download HEX";
+  renderCompileArtifacts([]);
+
+
+  try{
+
+    const data = await GuideCompile.run(API,{code,name,board:boardType(activeBoard)},message=>{
+      consoleBox.textContent=message;
+    });
+
+
+    const rawOutput = formatCompilerOutput(data.output || data.error || "");
+
+
+    /* =========================
+       SUCCESS
+    ========================= */
+
+    if(data.success){
+
+      let output =
+        "=== COMPILE SUCCESS ===\n\n";
+
+
+      output +=
+        rawOutput ||
+        "Compilation completed successfully.";
+
+
+      if(data.hex_url){
+
+        downloadHexButton.textContent="Download "+(data.artifact_type||"HEX");
+        output +=
+          "\n\n=== "+(data.artifact_type||"HEX")+" FILE ===\n" +
+          data.hex_url;
+
+
+        lastHexUrl =
+          data.hex_url;
+
+        renderCompileArtifacts([{label: boardLabel(activeBoard), type: data.artifact_type || "HEX", url: data.hex_url}]);
+        downloadHexButton.disabled =
+          false;
+
+      }
+
+
+      consoleBox.textContent =
+        output;
+
+
+      compileInfo.textContent =
+        "Success";
+
+
+      setStatus("success");
+
+
+      localStorage.setItem(
+        "arduino_compiled",
+        rawOutput
+      );
+
+      localStorage.setItem(
+        "arduino_compiled_code",
+        code
+      );
+
+      localStorage.setItem(
+        "arduino_compiled_name",
+        name
+      );
+
+      localStorage.setItem(
+        "arduino_compile_success",
+        "true"
+      );
+
+
+      clearErrorPanel();
+
+
+      return;
+
+    }
+
+
+    /* =========================
+       COMPILE FAILED
+    ========================= */
+
+    consoleBox.textContent =
+      "=== COMPILE FAILED ===\n\n" + (rawOutput || "The build server returned no compiler output.");
+
+
+    compileInfo.textContent =
+      "Failed";
+
+
+    setStatus("error");
+
+
+    localStorage.setItem(
+      "arduino_compile_success",
+      "false"
+    );
+
+
+    // Keep the full output visible while also marking source errors.
+    analyzeCompilerOutput(
+      rawOutput
+    );
+
+
+  }catch(error){
+
+    const networkFailure = error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message||"");
+
+    consoleBox.textContent =
+      "=== SERVER ERROR ===\n\n" +
+      error.message +
+      (networkFailure ? "\n\n" + apiUnavailableHelp() : "");
+
+
+    compileInfo.textContent =
+      "Server error";
+
+
+    setStatus("error");
+
+
+    localStorage.setItem(
+      "arduino_compile_success",
+      "false"
+    );
+
+  }
+
+}
+
+
+/* =========================
+   COMPILER ERROR ANALYSIS
+========================= */
+
+function analyzeCompilerOutput(output){
+
+  const errors = [];
+
+  const warnings = [];
+
+
+  if(!output){
+
+    renderErrorPanel(
+      errors,
+      warnings
+    );
+
+    return;
+
+  }
+
+
+  const linesFound =
+    output.split("\n");
+
+
+  linesFound.forEach(
+    line => {
+
+      /*
+        Arduino / GCC examples:
+
+        project.ino:12:5: error: expected ')'
+        project.ino:8:3: warning: ...
+      */
+
+      const match =
+        line.match(
+          /:(\d+)(?::(\d+))?:\s*(?:fatal error|error|warning):\s*(.*)/i
+        );
+
+
+      if(!match){
+
+        return;
+
+      }
+
+
+      const lineNumber =
+        parseInt(
+          match[1],
+          10
+        );
+
+
+      const columnNumber =
+        match[2]
+          ? parseInt(
+              match[2],
+              10
+            )
+          : null;
+
+
+      const message =
+        match[3].trim();
+
+
+      const lower =
+        message.toLowerCase();
+
+
+      let type =
+        "error";
+
+
+      if(
+        line
+          .toLowerCase()
+          .includes("warning")
+      ){
+
+        type =
+          "warning";
+
+      }
+
+
+      const help =
+        getErrorHelp(
+          lower,
+          message,
+          columnNumber
+        );
+
+
+      const item = {
+        line:lineNumber,
+        column:columnNumber,
+        message:message,
+        help:help,
+        tooltip:help,
+        type:type
+      };
+
+
+      if(type === "warning"){
+
+        warnings.push(item);
+
+      }else{
+
+        errors.push(item);
+
+      }
+
+    }
+  );
+
+
+  /*
+    Some library errors don't contain
+    a normal source-line reference.
+  */
+
+  if(
+    errors.length === 0 &&
+    /No such file or directory/i.test(
+      output
+    )
+  ){
+
+    const includeMatch =
+      output.match(
+        /fatal error:\s*([^:]+):\s*No such file or directory/i
+      );
+
+
+    if(includeMatch){
+
+      errors.push({
+        line:0,
+        column:null,
+        message:
+          "Missing library/header: " +
+          includeMatch[1],
+        help:
+          getErrorHelp(
+            "no such file or directory",
+            includeMatch[1],
+            null
+          ),
+        tooltip:
+          getErrorHelp(
+            "no such file or directory",
+            includeMatch[1],
+            null
+          ),
+        type:"error"
+      });
+
+    }
+
+  }
+
+
+  renderErrorPanel(
+    errors,
+    warnings
+  );
+
+
+  updateAll();
+
+}
+
+
+/* =========================
+   ERROR HELP
+========================= */
+
+function getErrorHelp(
+  lower,
+  original,
+  column
+){
+
+  if(
+    lower.includes(
+      "no such file or directory"
+    )
+  ){
+
+    return (
+      "This usually means the library is not installed " +
+      "or the #include name is incorrect. " +
+      "Check the library name and make sure it is supported " +
+      "by Arduino Guide."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected ';'"
+    ) ||
+    lower.includes(
+      "expected ';' before"
+    )
+  ){
+
+    if(column){
+
+      return (
+        "Expected ';' — check the statement near column " +
+        column +
+        "."
+      );
+
+    }
+
+    return (
+      "A semicolon (;) is probably missing at the end " +
+      "of the statement."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected ')'"
+    )
+  ){
+
+    if(column){
+
+      return (
+        "Expected ')' — add ')' after column " +
+        column +
+        "."
+      );
+
+    }
+
+    return (
+      "Expected ')' — add the missing ')' near this line."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected '('"
+    )
+  ){
+
+    if(column){
+
+      return (
+        "Expected '(' — add '(' near column " +
+        column +
+        "."
+      );
+
+    }
+
+    return (
+      "Expected '(' — check the function or condition on this line."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected '{'"
+    )
+  ){
+
+    return (
+      "Expected '{' — add an opening { for this block."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected '}'"
+    ) ||
+    lower.includes(
+      "expected '}' at end of input"
+    )
+  ){
+
+    return (
+      "A closing } is missing. Check that every { has a matching }."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "was not declared in this scope"
+    )
+  ){
+
+    return (
+      "Arduino/C++ cannot find this name. " +
+      "Check spelling, capitalization, variable declarations, " +
+      "and whether the required library is included."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "too few arguments"
+    )
+  ){
+
+    return (
+      "This function needs more arguments. " +
+      "Check the function's expected parameters."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "too many arguments"
+    )
+  ){
+
+    return (
+      "This function received more arguments than expected. " +
+      "Check the function call."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "was not declared"
+    )
+  ){
+
+    return (
+      "This name is unknown to the compiler. " +
+      "Check its spelling and declaration."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "invalid conversion"
+    )
+  ){
+
+    return (
+      "A value is being used with an incompatible type. " +
+      "Check the variable types and function parameters."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected primary-expression"
+    )
+  ){
+
+    return (
+      "There is probably an incomplete expression, missing value, " +
+      "operator, or bracket near this line."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "stray"
+    )
+  ){
+
+    return (
+      "The compiler found an unexpected character. " +
+      "Check quotation marks, brackets, and special characters."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "redefinition"
+    )
+  ){
+
+    return (
+      "Something has been declared more than once. " +
+      "Check for duplicate variables, functions, or objects."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "multiple definition"
+    )
+  ){
+
+    return (
+      "The same function or variable appears more than once."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "undefined reference"
+    )
+  ){
+
+    return (
+      "The code refers to something that has no implementation. " +
+      "Check the required library or function."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "expected unqualified-id"
+    )
+  ){
+
+    return (
+      "There may be a syntax error near this line, such as an " +
+      "extra bracket, missing type, or malformed declaration."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "missing terminating"
+    )
+  ){
+
+    return (
+      "A string or character quote was opened but not closed."
+    );
+
+  }
+
+
+  if(
+    lower.includes(
+      "invalid preprocessing directive"
+    )
+  ){
+
+    return (
+      "The # preprocessor command is not recognized. " +
+      "Check #include, #define, and other directives."
+    );
+
+  }
+
+
+  return (
+    "Check this line and the few lines immediately above it. " +
+    "The compiler message gives the exact reason."
+  );
+
+}
+
+
+/* =========================
+   ERROR MARKERS
+========================= */
+
+function renderErrorPanel(
+  errors,
+  warnings
+){
+
+  compilerErrors =
+    errors || [];
+
+
+  compilerWarnings =
+    warnings || [];
+
+
+  updateErrorMarkers();
+
+  updateLines();
+
+}
+
+
+/* =========================
+   UPDATE ERROR MARKERS
+========================= */
+
+function updateErrorMarkers(){
+
+  if(!errorMarkers){
+
+    return;
+
+  }
+
+
+  errorMarkers.innerHTML = "";
+
+
+  if(!compilerErrors.length){
+
+    return;
+
+  }
+
+
+  const lineHeight =
+    parseFloat(
+      getComputedStyle(editor).lineHeight
+    );
+
+
+  const editorPaddingTop =
+    10;
+
+
+  compilerErrors.forEach(
+    error => {
+
+      if(
+        !error.line ||
+        error.line < 1
+      ){
+
+        return;
+
+      }
+
+
+      const marker =
+        document.createElement(
+          "div"
+        );
+
+
+      marker.className =
+        "error-marker";
+
+
+      marker.dataset.line =
+        error.line;
+
+
+      marker.dataset.message =
+        error.tooltip ||
+        error.message;
+
+
+      marker.style.top =
+        (
+          editorPaddingTop +
+          (
+            error.line - 1
+          ) *
+          lineHeight -
+          editor.scrollTop
+        ) + "px";
+
+
+      marker.style.height =
+        lineHeight + "px";
+
+
+      errorMarkers.appendChild(
+        marker
+      );
+
+    }
+  );
+
+}
+
+
+/* =========================
+   FIND ERROR
+========================= */
+
+function getErrorAtLine(
+  lineNumber
+){
+
+  return compilerErrors.find(
+    error =>
+      error.line === lineNumber
+  ) || null;
+
+}
+
+
+/* =========================
+   ERROR TOOLTIP
+========================= */
+
+function showErrorTooltip(
+  lineNumber,
+  mouseX,
+  mouseY
+){
+
+  if(
+    !errorTooltip ||
+    !editorBox
+  ){
+
+    return;
+
+  }
+
+
+  const error =
+    getErrorAtLine(
+      lineNumber
+    );
+
+
+  if(!error){
+
+    errorTooltip.style.display =
+      "none";
+
+    return;
+
+  }
+
+
+  errorTooltip.textContent =
+    error.tooltip ||
+    error.help ||
+    error.message;
+
+
+  errorTooltip.style.display =
+    "block";
+
+
+  const rect =
+    editorBox.getBoundingClientRect();
+
+
+  let left =
+    mouseX -
+    rect.left +
+    12;
+
+
+  let top =
+    mouseY -
+    rect.top +
+    12;
+
+
+  const tooltipWidth =
+    Math.min(
+      420,
+      editorBox.clientWidth - 10
+    );
+
+
+  const maxLeft =
+    editorBox.clientWidth -
+    tooltipWidth -
+    5;
+
+
+  if(left > maxLeft){
+
+    left =
+      Math.max(
+        5,
+        maxLeft
+      );
+
+  }
+
+
+  if(left < 5){
+
+    left = 5;
+
+  }
+
+
+  if(
+    top + 60 >
+    editorBox.clientHeight
+  ){
+
+    top =
+      mouseY -
+      rect.top -
+      60;
+
+  }
+
+
+  if(top < 5){
+
+    top = 5;
+
+  }
+
+
+  errorTooltip.style.left =
+    left + "px";
+
+
+  errorTooltip.style.top =
+    top + "px";
+
+}
+
+
+/* =========================
+   GET EDITOR LINE
+========================= */
+
+function getEditorLineFromMouse(
+  event
+){
+
+  if(!editor){
+
+    return 1;
+
+  }
+
+
+  const rect =
+    editor.getBoundingClientRect();
+
+
+  const lineHeight =
+    parseFloat(
+      getComputedStyle(
+        editor
+      ).lineHeight
+    );
+
+
+  const paddingTop =
+    10;
+
+
+  const y =
+    event.clientY -
+    rect.top +
+    editor.scrollTop -
+    paddingTop;
+
+
+  return Math.max(
+    1,
+    Math.floor(
+      y / lineHeight
+    ) + 1
+  );
+
+}
+
+
+/* =========================
+   CLEAR ERRORS
+========================= */
+
+function clearErrorPanel(){
+
+  compilerErrors = [];
+
+  compilerWarnings = [];
+
+
+  if(errorMarkers){
+
+    errorMarkers.innerHTML =
+      "";
+
+  }
+
+
+  if(errorTooltip){
+
+    errorTooltip.style.display =
+      "none";
+
+  }
+
+
+  updateLines();
+
+}
+
+
+/* =========================
+   ERROR LINE DATA
+========================= */
+
+let compilerErrors = [];
+
+let compilerWarnings = [];
+
+
+function getCurrentErrorLines(){
+
+  return {
+
+    errors:
+      compilerErrors
+        .map(
+          x => x.line
+        ),
+
+    warnings:
+      compilerWarnings
+        .map(
+          x => x.line
+        )
+
+  };
+
+}
+
+
+/* =========================
+   JUMP TO LINE
+========================= */
+
+function jumpToLine(
+  lineNumber
+){
+
+  if(
+    !lineNumber ||
+    lineNumber < 1
+  ){
+
+    return;
+
+  }
+
+
+  const allLines =
+    editor.value.split(
+      "\n"
+    );
+
+
+  let position = 0;
+
+
+  for(
+    let i = 0;
+    i < lineNumber - 1 &&
+    i < allLines.length;
+    i++
+  ){
+
+    position +=
+      allLines[i].length +
+      1;
+
+  }
+
+
+  editor.focus();
+
+
+  editor.selectionStart =
+    position;
+
+
+  editor.selectionEnd =
+    Math.min(
+      position +
+      (
+        allLines[
+          lineNumber - 1
+        ] || ""
+      ).length,
+      editor.value.length
+    );
+
+
+  const lineHeight =
+    parseFloat(
+      getComputedStyle(
+        editor
+      ).lineHeight
+    );
+
+
+  editor.scrollTop =
+    Math.max(
+      0,
+      (
+        lineNumber - 3
+      ) *
+      lineHeight
+    );
+
+
+  syncScroll();
+
+}
+
+
+/* =========================
+   HEX
+========================= */
+
+function downloadHex(){
+
+  if(!lastHexUrl){
+
+    consoleBox.textContent +=
+      "\n\nNo compiled file is available.";
+
+    return;
+
+  }
+
+
+  window.open(
+    lastHexUrl,
+    "_blank"
+  );
+
+}
+
+
+/* =========================
+   SIMULATOR
+========================= */
+
+function setProjectLevel(level, persist=true){
+  if(level!=="intermediate")window.IDEBuilder?.clear();
+  if(editor && activeBoard) boardSketches[activeBoard] = editor.value;
+  projectLevel = ["beginner","intermediate","advanced"].includes(level) ? level : "beginner";
+  if(projectLevel !== "intermediate" && activeBoard === 2){
+    activeBoard = 1;
+    if(editor){ editor.value = boardSketches[1] || defaultSketch(); updateAll(); }
+  }
+  const selector=document.getElementById("projectLevel");
+  if(selector && selector.value !== projectLevel) selector.value=projectLevel;
+  const boardTab=document.getElementById("boardTabButton");
+  updateBoardControls();
+  updateBoardHint();
+  if(persist) localStorage.setItem("arduino_project_level",projectLevel);
+}
+
+function toggleEditorBoard(){
+  if(projectLevel !== "intermediate" || !editor) return;
+  boardSketches[activeBoard]=editor.value;
+  if(activeBoard===2) localStorage.setItem("arduino_code_board2",editor.value);
+  activeBoard=activeBoard===1?2:1;
+  editor.value=boardSketches[activeBoard] || defaultSketch();
+  updateAll();
+  updateBoardControls();
+  updateBoardHint();
+  setStatus("idle");
+  compileInfo.textContent="Editing board "+activeBoard+" · "+boardLabel(activeBoard);
+  editor.focus();
+}
+
+async function createGSEProgram(code, board, programName){
+  const res=await fetch(API+"/create",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({code,name:programName,board})
+  });
+  const data=await res.json();
+  if(!res.ok || !data.success || !data.token){
+    throw new Error(data.error || data.output || "Failed to create simulator program.");
+  }
+  return data.token;
+}
+
+async function runSimulator(){
+
+  if((localStorage.getItem("workspace")==="on"||!navigator.onLine)&&!editorHasLocalApi()){
+    consoleBox.textContent="The hosted simulator is unavailable offline. Open the downloaded editor from localhost and start its local GSE API to run sketches offline.";
+    setStatus("error");return;
+  }
+
+  const code =
+    editor.value;
+
+
+  if(!code.trim()){
+
+    consoleBox.textContent =
+      "Nothing to simulate.";
+
+    setStatus("error");
+
+    return;
+
+  }
+
+
+  hideAutocomplete();
+
+  clearErrorPanel();
+
+
+  consoleBox.textContent =
+    "Creating GSE simulator...\n\n" +
+    "Parsing Arduino source...";
+
+
+  compileInfo.textContent =
+    "Simulator";
+
+
+  setStatus("running");
+
+
+  try{
+    boardSketches[activeBoard]=getExpandedEditorCode();
+    const boardName=filename.value || "project";
+    if(projectLevel === "intermediate"){
+      const codeOne=boardSketches[1] || defaultSketch();
+      const codeTwo=boardSketches[2] || defaultSketch();
+      const [tokenOne,tokenTwo]=await Promise.all([
+        createGSEProgram(codeOne,boardType(1),boardName+"-board-1"),
+        createGSEProgram(codeTwo,boardType(2),boardName+"-board-2")
+      ]);
+      const built=window.IDEBuilder?.current();
+      const page=built?({car:"Car%20World.html",arm:"Arm%20World.html",breadboard:"Two%20Board%20Breadboard.html"}[built.type]):"Arduino%20Multi%20Board.html";
+      const multiURL=new URL(page,window.location.href);
+      multiURL.searchParams.set("gse1",tokenOne);
+      multiURL.searchParams.set("gse2",tokenTwo);
+      multiURL.searchParams.set("board2",boardType(2));
+      multiURL.searchParams.set("board1",boardType(1));
+      multiURL.searchParams.set("model",selectedWorkbenchProject);
+      multiURL.searchParams.set("example",selectedWorkbenchExample);
+      if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
+      multiURL.searchParams.set("simVersion","1.5.39");
+      window.location.href=multiURL.href;
+      return;
+    }
+    const selectedBoard=projectLevel==="advanced"?"esp32:esp32:esp32":"arduino:avr:uno";
+    const token=await createGSEProgram(code,selectedBoard,boardName);
+
+
+    consoleBox.textContent =
+      "=== SIMULATOR READY ===\n\n" +
+      "GSE executable created.\n" +
+      "Opening " + (selectedBoard==="esp32:esp32:esp32"?"ESP32 basics":"Arduino Uno") + " simulator...";
+
+
+    setStatus("success");
+
+
+    const simulatorURL = new URL("Arduino%20Uno.html", window.location.href);
+    simulatorURL.searchParams.set("gse", token);
+    simulatorURL.searchParams.set("board", selectedBoard);
+    simulatorURL.searchParams.set("simVersion", "1.5.39");
+    window.location.href = simulatorURL.href;
+
+  }catch(error){
+
+    const networkFailure = error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message||"");
+
+    console.error(
+      "Simulator error:",
+      error
+    );
+
+
+    consoleBox.textContent =
+      "=== SIMULATOR ERROR ===\n\n" +
+      error.message + (networkFailure ? "\n\n" + apiUnavailableHelp() : "");
+
+
+    compileInfo.textContent =
+      "Failed";
+
+
+    setStatus("error");
+
+  }
+
+}
+
+
+/* =========================
+   EXAMPLES
+========================= */
+
+// Two-board examples use the workbench's default output connections.
+function loadWorkbenchProject(id){
+  window.IDEBuilder?.clear();
+  if(pairEsp(boardPair,1))setBoardPair("uno-"+(pairEsp(boardPair,2)?"esp32":"uno"));
+  const template=WorkbenchTemplates.get(id,boardPair==="uno-esp32");
+  setProjectLevel("beginner");
+  setProjectLevel("intermediate");
+  activeBoard=1;
+  selectedWorkbenchProject=template.model;
+  selectedWorkbenchExample=template.id;
+  if(template.id==="traffic-world")localStorage.setItem("workbench_control_target","car");
+  if(template.id==="train-rail")localStorage.setItem("workbench_control_target","train");
+  localStorage.setItem("arduino_workbench_project",template.model);
+  localStorage.setItem("arduino_workbench_example",template.id);
+  boardSketches[1]=template.sketches[0];
+  boardSketches[2]=template.sketches[1];
+  editor.value=boardSketches[1];
+  foldedCode.clear();
+  localStorage.setItem("arduino_code_board2",boardSketches[2]);
+  filename.value="robot-"+template.id;
+  updateBoardControls();
+  updateBoardHint();
+  clearErrorPanel();
+  updateAll();
+  saveLocal();
+  consoleBox.textContent="Loaded "+template.name+". "+template.description+" Run Simulator to open the workbench.";
+  setStatus("idle");
+}
+
+function loadExample(name){
+  if(name)window.IDEBuilder?.clear();
+  if(name==="serial-pwm"){
+    const esp=boardType(activeBoard)==="esp32:esp32:esp32",pin=esp?5:9;
+    editor.value=`const int pwmPin = ${pin};
+
+void setup(){
+  pinMode(pwmPin, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Type a brightness from 0 to 255, then press Send.");
+}
+
+void loop(){
+  if(Serial.available() > 0){
+    int brightness = constrain(Serial.parseInt(), 0, 255);
+    analogWrite(pwmPin, brightness);
+    Serial.print("PWM brightness: ");
+    Serial.println(brightness);
+  }
+  delay(5);
+}`;
+    filename.value="serial-pwm-command";
+    foldedCode.clear();updateAll();saveLocal();clearErrorPanel();setStatus("idle");
+    consoleBox.textContent="Loaded a serial command example. Send an integer from 0 to 255 in the simulator console.";
+    return;
+  }
+  if(name==="board-sensor"){
+    const esp=boardType(activeBoard)==="esp32:esp32:esp32";
+    editor.value=`const int sensorPin = ${esp?"34":"A0"};
+
+void setup(){
+  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop(){
+  int reading = analogRead(sensorPin);
+  digitalWrite(LED_BUILTIN, reading > ${esp?2047:511} ? HIGH : LOW);
+  Serial.println(reading);
+  delay(250);
+}`;
+    filename.value="sensor-indicator";
+    foldedCode.clear();
+    updateAll();
+    saveLocal();
+    clearErrorPanel();
+    setStatus("idle");
+    consoleBox.textContent="Loaded a sensor indicator for "+boardLabel(activeBoard)+".";
+    return;
+  }
+  if(name.startsWith("project-") && WorkbenchTemplates.catalog.some(item=>item.id===name.slice(8))){
+    loadWorkbenchProject(name.slice(8));
+    return;
+  }
+
+  const ex = {
+
+    "two-board":`#include <SoftwareSerial.h>
+
+SoftwareSerial link(10, 11);
+
+void setup(){
+  Serial.begin(9600);
+  link.begin(9600);
+}
+
+void loop(){
+  link.println("1");
+  delay(500);
+  link.println("0");
+  delay(500);
+}`,
+
+    "oled-multiple":`#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 statusDisplay(128, 64, &Wire, -1);
+Adafruit_SSD1306 sensorDisplay(128, 64, &Wire, -1);
+
+void setup(){
+  statusDisplay.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  sensorDisplay.begin(SSD1306_SWITCHCAPVCC, 0x3D);
+}
+
+void loop(){
+  int light = analogRead(A3);
+  statusDisplay.clearDisplay();
+  statusDisplay.setCursor(0, 0);
+  statusDisplay.println("Status display");
+  statusDisplay.println("Both screens work");
+  statusDisplay.display();
+
+  sensorDisplay.clearDisplay();
+  sensorDisplay.setCursor(0, 0);
+  sensorDisplay.println("Sensor display");
+  sensorDisplay.print("Light: ");
+  sensorDisplay.println(light);
+  sensorDisplay.display();
+  delay(250);
+}`,
+
+    blink:`void setup(){
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop(){
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(1000);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(1000);
+}`,
+
+    button:`void setup(){
+  pinMode(2, INPUT);
+}
+
+void loop(){
+  int v = digitalRead(2);
+}`,
+
+    "button-led":`void setup(){
+  pinMode(2, INPUT);
+  pinMode(13, OUTPUT);
+}
+
+void loop(){
+  digitalWrite(13, digitalRead(2));
+}`,
+
+    pwm:`void setup(){
+  pinMode(9, OUTPUT);
+}
+
+void loop(){
+  analogWrite(9, 128);
+}`,
+
+    "multi-led":`void setup(){
+  pinMode(11, OUTPUT);
+  pinMode(12, OUTPUT);
+  pinMode(13, OUTPUT);
+}
+
+void loop(){
+  digitalWrite(11, HIGH);
+  digitalWrite(12, LOW);
+  digitalWrite(13, HIGH);
+}`,
+
+    buzzer:`void setup(){
+  pinMode(6, OUTPUT);
+}
+
+void loop(){
+  tone(6, 1000);
+  delay(500);
+  noTone(6);
+  delay(500);
+}`,
+
+    analog:`void setup(){
+  Serial.begin(9600);
+}
+
+void loop(){
+  Serial.println(analogRead(A0));
+  delay(200);
+}`,
+
+    "voltage-monitor":`/*
+  Voltage divider: source (+) -> R1 -> A0 -> R2 -> GND
+  Start with R1 = R2 = 10k ohms in the simulator.
+  The divider keeps a 9V battery within the Uno's 0-5V A0 range.
+*/
+void setup(){
+  Serial.begin(9600);
+}
+
+void loop(){
+  int adc = analogRead(A0);
+  long sourceMillivolts = (long)adc * 10000 / 1023;
+  Serial.print("A0 ADC: ");
+  Serial.print(adc);
+  Serial.print("  Source mV: ");
+  Serial.println(sourceMillivolts);
+  delay(500);
+}`,
+
+    servo:`#include <Servo.h>
+
+Servo arm;
+
+void setup(){
+  arm.attach(9);
+}
+
+void loop(){
+  arm.write(0);
+  delay(500);
+  arm.write(90);
+  delay(500);
+  arm.write(180);
+  delay(500);
+}`,
+
+    "software-serial":`#include <SoftwareSerial.h>
+
+SoftwareSerial radio(10, 11);
+
+void setup(){
+  Serial.begin(9600);
+  radio.begin(9600);
+}
+
+void loop(){
+  radio.println("Hello from SoftwareSerial");
+  delay(1000);
+}`,
+
+    joystick:`void setup(){
+  Serial.begin(9600);
+}
+
+void loop(){
+  int x = analogRead(A0);
+  int y = analogRead(A1);
+  int b = digitalRead(2);
+
+  Serial.println(String(x)+" "+String(y)+" "+String(b));
+}`,
+
+    serial:`void setup(){
+  Serial.begin(9600);
+}
+
+void loop(){
+  Serial.println("Hello");
+  delay(1000);
+}`,
+
+    timer:`/*
+  GSE FULL TEST PROGRAM
+
+  Tests:
+  - Built-in LED
+  - Digital output pins
+  - PWM output
+  - Buzzer
+  - Serial output
+  - Repeated loop
+*/
+
+void setup(){
+
+  Serial.begin(9600);
+
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  pinMode(2, OUTPUT);
+  pinMode(3, OUTPUT);
+  pinMode(5, OUTPUT);
+  pinMode(6, OUTPUT);
+  pinMode(9, OUTPUT);
+  pinMode(10, OUTPUT);
+  pinMode(11, OUTPUT);
+
+  Serial.println("================================");
+  Serial.println("GSE SIMULATOR TEST STARTED");
+  Serial.println("================================");
+
+  Serial.println("Testing digital pins...");
+
+  digitalWrite(2, HIGH);
+  digitalWrite(3, LOW);
+  digitalWrite(5, HIGH);
+  digitalWrite(6, LOW);
+
+  delay(500);
+
+  Serial.println("Testing PWM pin 9...");
+  analogWrite(9, 80);
+
+  Serial.println("Testing PWM pin 10...");
+  analogWrite(10, 160);
+
+  Serial.println("Testing PWM pin 11...");
+  analogWrite(11, 255);
+
+  delay(1000);
+
+  Serial.println("Starting buzzer test...");
+
+  tone(6, 440, 300);
+  delay(400);
+
+  tone(6, 660, 300);
+  delay(400);
+
+  tone(6, 880, 300);
+  delay(400);
+
+  noTone(6);
+
+  Serial.println("Setup test completed.");
+  Serial.println("Entering loop...");
+}
+
+void loop(){
+
+  Serial.println("--------------------------------");
+  Serial.println("LOOP 1");
+
+  Serial.println("LED ON");
+
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(500);
+
+  Serial.println("LED OFF");
+
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(500);
+
+  Serial.println("Digital pin 2 ON");
+
+  digitalWrite(2, HIGH);
+  delay(250);
+
+  Serial.println("Digital pin 2 OFF");
+
+  digitalWrite(2, LOW);
+  delay(250);
+
+  Serial.println("Digital pin 3 ON");
+
+  digitalWrite(3, HIGH);
+  delay(250);
+
+  Serial.println("Digital pin 3 OFF");
+
+  digitalWrite(3, LOW);
+  delay(250);
+
+  Serial.println("PWM 9 low");
+
+  analogWrite(9, 40);
+  delay(300);
+
+  Serial.println("PWM 9 medium");
+
+  analogWrite(9, 128);
+  delay(300);
+
+  Serial.println("PWM 9 high");
+
+  analogWrite(9, 255);
+  delay(300);
+
+  Serial.println("Buzzer low tone");
+
+  tone(6, 330, 250);
+  delay(350);
+
+  Serial.println("Buzzer medium tone");
+
+  tone(6, 550, 250);
+  delay(350);
+
+  Serial.println("Buzzer high tone");
+
+  tone(6, 880, 250);
+  delay(350);
+
+  noTone(6);
+
+  Serial.println("Loop 1 completed.");
+
+  delay(500);
+
+  Serial.println("--------------------------------");
+  Serial.println("LOOP 2");
+
+  Serial.println("Running second loop cycle...");
+
+  digitalWrite(LED_BUILTIN, HIGH);
+  digitalWrite(2, HIGH);
+  digitalWrite(3, HIGH);
+  digitalWrite(5, HIGH);
+
+  delay(500);
+
+  digitalWrite(LED_BUILTIN, LOW);
+  digitalWrite(2, LOW);
+  digitalWrite(3, LOW);
+  digitalWrite(5, LOW);
+
+  delay(500);
+
+  Serial.println("Second digital pattern completed.");
+
+  analogWrite(9, 20);
+  analogWrite(10, 100);
+  analogWrite(11, 200);
+
+  delay(500);
+
+  analogWrite(9, 200);
+  analogWrite(10, 100);
+  analogWrite(11, 20);
+
+  delay(500);
+
+  Serial.println("Second PWM pattern completed.");
+
+  tone(6, 440);
+  delay(300);
+
+  tone(6, 660);
+  delay(300);
+
+  tone(6, 880);
+  delay(300);
+
+  noTone(6);
+
+  Serial.println("Loop 2 completed.");
+
+  delay(500);
+
+  Serial.println("--------------------------------");
+  Serial.println("LOOP 3");
+
+  Serial.println("Repeating complete test...");
+
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(200);
+
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(200);
+
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(200);
+
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(200);
+
+  tone(6, 1000, 200);
+  delay(300);
+
+  tone(6, 700, 200);
+  delay(300);
+
+  tone(6, 400, 200);
+  delay(300);
+
+  noTone(6);
+
+  Serial.println("Loop 3 completed.");
+  Serial.println("The loop will now restart.");
+
+  delay(1000);
+}`
+
+  };
+
+  const extraExample = window.IDEESPExamples?.[name];
+  if (extraExample) ex[name] = extraExample.code;
+
+  if(!ex[name]){
+
+    consoleBox.textContent =
+      "Example not found: " +
+      name;
+
+    setStatus("error");
+
+    return;
+
+  }
+
+  if(name.startsWith("esp32-"))setProjectLevel("advanced");
+  if(name==="two-board"){
+    setProjectLevel("beginner");
+    setProjectLevel("intermediate");
+    activeBoard=1;
+  }
+
+
+  editor.value =
+    ex[name];
+
+  if(boardType(activeBoard)==="esp32:esp32:esp32"){
+    if(name==="servo")editor.value=editor.value.replace("<Servo.h>","<ESP32Servo.h>").replace("arm.attach(9)","arm.attach(18)");
+    if(name==="software-serial")editor.value=editor.value.replace("radio(10, 11)","radio(16, 17)");
+  }
+
+  boardSketches[activeBoard]=editor.value;
+  if(activeBoard===2)localStorage.setItem("arduino_code_board2",editor.value);
+  if(name==="two-board"){
+    boardSketches[2]=`#include <SoftwareSerial.h>\n\nSoftwareSerial link(10, 11);\nconst int ledPin = 8;\n\nvoid setup(){\n  pinMode(ledPin, OUTPUT);\n  link.begin(9600);\n}\n\nvoid loop(){\n  if(link.available()){\n    int command = link.read();\n    if(command == 49) digitalWrite(ledPin, HIGH);\n    if(command == 48) digitalWrite(ledPin, LOW);\n  }\n}`;
+    localStorage.setItem("arduino_code_board2",boardSketches[2]);
+    updateBoardControls();
+  }
+
+  filename.value =
+    name;
+
+
+  clearErrorPanel();
+
+  updateAll();
+
+  saveLocal();
+
+
+  consoleBox.textContent = extraExample?.notice ? "Loaded example: " + name + String.fromCharCode(10, 10) + extraExample.notice : "Loaded example: " + name;
+
+
+  setStatus("idle");
+
+}
+
+
+/* =========================
+   HELPERS
+========================= */
+
+function sanitizeName(name){
+
+  return String(
+    name || ""
+  )
+    .replace(
+      /[^a-zA-Z0-9_-]/g,
+      ""
+    )
+    .trim();
+
+}
+
+
+function escapeHtml(value){
+
+  return String(
+    value || ""
+  )
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+
+function setStatus(type){
+
+  statusDot.className = "";
+
+
+  if(type === "success"){
+
+    statusDot.classList.add(
+      "success"
+    );
+
+  }
+
+
+  if(type === "error"){
+
+    statusDot.classList.add(
+      "error"
+    );
+
+  }
+
+
+  if(type === "running"){
+
+    statusDot.classList.add(
+      "running"
+    );
+
+  }
+
+
+  if(type === "idle"){
+
+    compileInfo.textContent =
+      "";
+
+  }
+
+}
+
+
+function clearConsole(){
+
+  renderCompileArtifacts([]);
+  lastHexUrl = null;
+  downloadHexButton.disabled = true;
+  downloadHexButton.textContent = "Download HEX";
+  consoleBox.textContent =
+    "";
+
+  compileInfo.textContent =
+    "";
+
+  clearErrorPanel();
+
+  compilerErrors = [];
+  compilerWarnings = [];
+
+  updateLines();
+
+  setStatus("idle");
+
+}
+function openCodeBlocks() {
+    document.getElementById("codeBlocksOverlay")
+        .classList.add("active");
+}
+
+function closeCodeBlocks() {
+    document.getElementById("codeBlocksOverlay")
+        .classList.remove("active");
+}
+
+function toggleCodeBlocksSize() {
+    document.getElementById("codeBlocksOverlay")
+        .classList.toggle("minimized");
+}
+
+window.addEventListener("message", function(event) {
+
+    if (event.origin !== window.location.origin) return;
+
+    if (event.source !== document.getElementById("codeBlocksFrame")?.contentWindow) return;
+
+    if (event.data?.type === "CODE_BLOCKS_INSERT_FRAGMENT") {
+        const start = editor.selectionStart, end = editor.selectionEnd;
+        editor.setRangeText(String(event.data.code || ""), start, end, "end");
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        editor.focus();
+        return;
+    }
+
+});
+
+
+
+(function setupCodeBlocksDragDrop() {
+    const editor = document.getElementById("editor");
+    const STORAGE_KEY = "codeBlocks_dragData";
+    if (!editor) return;
+
+    function maskCommentsAndStrings(source) {
+        const masked = source.split("");
+        let state = "code";
+        let quote = "";
+
+        for (let i = 0; i < source.length; i++) {
+            const char = source[i];
+            const next = source[i + 1];
+
+            if (state === "line") {
+                if (char === "\n") state = "code";
+                else masked[i] = " ";
+                continue;
+            }
+            if (state === "block") {
+                if (char === "*" && next === "/") {
+                    masked[i] = masked[i + 1] = " ";
+                    i++;
+                    state = "code";
+                } else if (char !== "\n") masked[i] = " ";
+                continue;
+            }
+            if (state === "string") {
+                if (char === "\\") {
+                    masked[i] = " ";
+                    if (i + 1 < source.length && next !== "\n") masked[i + 1] = " ";
+                    i++;
+                } else if (char === quote) {
+                    masked[i] = " ";
+                    state = "code";
+                } else if (char !== "\n") masked[i] = " ";
+                continue;
+            }
+
+            if (char === "/" && next === "/") {
+                masked[i] = masked[i + 1] = " ";
+                i++;
+                state = "line";
+            } else if (char === "/" && next === "*") {
+                masked[i] = masked[i + 1] = " ";
+                i++;
+                state = "block";
+            } else if (char === '"' || char === "'") {
+                quote = char;
+                masked[i] = " ";
+                state = "string";
+            }
+        }
+        return masked.join("");
+    }
+
+    function findFunction(source, name) {
+        const masked = maskCommentsAndStrings(source);
+        const match = new RegExp("\\bvoid\\s+" + name + "\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{", "g").exec(masked);
+        if (!match) return null;
+
+        const open = masked.indexOf("{", match.index);
+        let depth = 0;
+        for (let i = open; i < masked.length; i++) {
+            if (masked[i] === "{") depth++;
+            if (masked[i] === "}") depth--;
+            if (depth === 0) return { start: match.index, open, close: i };
+        }
+        return null;
+    }
+
+    function ensureFunction(name) {
+        if (findFunction(editor.value, name)) return;
+        editor.value += (editor.value && !editor.value.endsWith("\n") ? "\n" : "") + `\nvoid ${name}() {\n}\n`;
+    }
+
+    function insertIntoFunction(name, code, marker) {
+        const addition = String(code || "").trim();
+        if (!addition) return false;
+
+        const source = editor.value;
+        const range = findFunction(source, name);
+        if (!range) return false;
+
+        const body = source.slice(range.open + 1, range.close);
+        if ((marker && body.includes(marker)) || body.includes(addition)) return false;
+        const indented = addition.split("\n").map(line => "    " + line).join("\n");
+        editor.value = source.slice(0, range.close) + `\n${marker ? "    " + marker + "\n" : ""}${indented}\n` + source.slice(range.close);
+        return true;
+    }
+
+    function addIncludes(includes) {
+        const lines = String(includes || "").split(/\r?\n/).map(line => line.trim()).filter(line => /^#include\s*[<"][\w./-]+[>"]$/.test(line));
+        if (!lines.length) return false;
+
+        const sourceLines = editor.value.split("\n");
+        const existing = new Set(sourceLines.map(line => line.trim()));
+        const missing = [...new Set(lines)].filter(line => !existing.has(line));
+        if (!missing.length) return false;
+
+        let lastInclude = -1;
+        sourceLines.forEach((line, index) => { if (/^\s*#include\s*[<"][\w./-]+[>"]\s*$/.test(line)) lastInclude = index; });
+        if (lastInclude >= 0) sourceLines.splice(lastInclude + 1, 0, ...missing);
+        else sourceLines.splice(sourceLines[0]?.startsWith("\uFEFF") ? 1 : 0, 0, ...missing, "");
+        editor.value = sourceLines.join("\n");
+        return true;
+    }
+
+    function addGlobals(code, marker) {
+        const addition = String(code || "").trim();
+        if (!addition || editor.value.includes(marker)) return false;
+        const source = editor.value;
+        const functions = [findFunction(source, "setup"), findFunction(source, "loop")].filter(Boolean);
+        const position = functions.length ? Math.min(...functions.map(range => range.start)) : source.length;
+        const block = `// ${marker}\n${addition}\n\n`;
+        editor.value = source.slice(0, position) + block + source.slice(position);
+        return true;
+    }
+
+    editor.addEventListener("dragover", function(event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+    });
+
+    editor.addEventListener("drop", function(event) {
+
+        if (event.dataTransfer.getData("text/plain") !== "CODE_BLOCKS") return;
+
+        event.preventDefault();
+
+        try {
+
+            const raw = localStorage.getItem(STORAGE_KEY);
+
+            if (!raw) {
+                console.warn("Code Blocks: No stored block data.");
+                return;
+            }
+
+            const data = JSON.parse(raw);
+
+            if (data.type === "STRUCTURE") {
+                if (data.structure !== "setup" && data.structure !== "loop") return;
+                ensureFunction(data.structure);
+            } else {
+                const allowedTypes = new Set(["LED", "PWM_LED", "RGB_LED", "LED_STRIP", "RGB_LED_STRIP", "BUZZER", "VIBRATION_MOTOR", "RELAY", "MOSFET_OUTPUT", "DC_FAN", "SOLENOID", "OLED"]);
+                if (!allowedTypes.has(data.type) || (typeof data.id !== "string" && typeof data.id !== "number")) return;
+
+                const id = String(data.id).replace(/[^a-zA-Z0-9_-]/g, "");
+                if (!id || typeof data.setup !== "string" || typeof data.loop !== "string") return;
+
+                ensureFunction("setup");
+                ensureFunction("loop");
+                let changed = addIncludes(data.includes);
+                changed = addGlobals(data.globals, `CB ${data.type} GLOBAL ${id}`) || changed;
+                changed = insertIntoFunction("setup", data.setup, `// CB ${data.type} SETUP ${id}`) || changed;
+                changed = insertIntoFunction("loop", data.loop, `// CB ${data.type} LOOP ${id}`) || changed;
+                if (!changed) return;
+            }
+
+            // Trigger the existing editor's update/autosave system
+            editor.dispatchEvent(
+                new Event("input", { bubbles: true })
+            );
+
+            editor.focus();
+
+        } catch (error) {
+
+            console.error(
+                "Code Blocks drag-and-drop error:",
+                error
+            );
+
+        }
+    });
+
+})();
+
+
+</script>
+
+<script
+  type="module"
+  src="../Guide/Assets/js/Live.js"
+></script>
+
+<script>
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.39";
+let editorWorkspacePending = false;
+let editorWorkspaceToastTimer = null;
+
+function editorHasLocalApi() {
+  return ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    GSEConfig.apiBase === GSEConfig.localBase;
+}
+
+function setEditorOnlineAvailability() {
+  const restricted = localStorage.getItem("workspace") === "on" || !navigator.onLine;
+  const localApi = editorHasLocalApi();
+  const compile = document.getElementById("editorCompileButton");
+  const simulator = document.getElementById("editorSimulatorButton");
+  const community = document.getElementById("editorCommunityButton");
+  if (compile) compile.disabled = restricted && !localApi;
+  if (simulator) simulator.disabled = restricted && !localApi;
+  if (community) community.disabled = restricted;
+}
+
+function positionEditorWorkspaceNotice() {
+  const box = document.getElementById("editorWorkspaceNotice");
+  const button = document.getElementById("editorWorkspaceButton");
+  if (!box || !button) return;
+  const rect = button.getBoundingClientRect();
+  const width = Math.min(360, window.innerWidth - 24);
+  box.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
+  box.style.top = rect.bottom + 8 + "px";
+}
+
+function editorWorkspaceNotice(title, detail, percent = null, persistent = false) {
+  let box = document.getElementById("editorWorkspaceNotice");
+  if (!box) {
+    const style = document.createElement("style");
+    style.textContent = ".editor-workspace-notice{position:fixed;z-index:100000;left:12px;top:56px;width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;background:#102235;color:#fff;border:1px solid #18a7aa;border-radius:10px;box-shadow:0 10px 32px #0005;font:14px/1.45 Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .3s}.editor-workspace-notice.visible{opacity:1}.editor-workspace-notice strong{display:block;margin-bottom:3px}.editor-workspace-notice progress{display:block;width:100%;height:7px;margin-top:10px;accent-color:#23c5bd}.editor-workspace-notice small{display:block;margin-top:4px;color:#bfd3e2}";
+    document.head.append(style);
+    box = document.createElement("section");
+    box.id = "editorWorkspaceNotice";
+    box.className = "editor-workspace-notice";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML = "<strong></strong><span></span><progress max=\"100\" value=\"0\" hidden></progress><small hidden></small>";
+    document.body.append(box);
+  }
+
+  const titleNode = box.querySelector("strong");
+  const detailNode = box.querySelector("span");
+  const progress = box.querySelector("progress");
+  const label = box.querySelector("small");
+  titleNode.textContent = title;
+  detailNode.textContent = detail || "";
+  progress.hidden = percent === null;
+  label.hidden = percent === null;
+  if (percent !== null) {
+    progress.value = Math.max(0, Math.min(100, percent));
+    label.textContent = Math.round(progress.value) + "%";
+  }
+
+  box.classList.add("visible");
+  positionEditorWorkspaceNotice();
+  clearTimeout(editorWorkspaceToastTimer);
+  if (!persistent) editorWorkspaceToastTimer = setTimeout(() => box.classList.remove("visible"), 4200);
+}
+
+window.addEventListener("resize", positionEditorWorkspaceNotice);
+
+function applyEditorWorkspaceState(enabled, announce = true) {
+  localStorage.setItem("workspace", enabled ? "on" : "off");
+  localStorage.setItem("workspaceMode", enabled ? "on" : "off");
+  document.body.classList.toggle("workspace-active", enabled);
+  document.body.classList.toggle("editor-offline", enabled);
+  document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", String(enabled));
+  setEditorOnlineAvailability();
+  window.dispatchEvent(new Event("workspace-state-changed"));
+
+  if (announce && enabled) {
+    editorWorkspaceNotice("You’re in offline mode", editorHasLocalApi() ? "Sketches and GSE simulation run locally. Local compilation works after Arduino CLI and board support are prepared." : "Sketches and saved examples work locally. Community and hosted simulator/compiler features need internet.");
+  } else if (announce) {
+    const online = navigator.onLine;
+    editorWorkspaceNotice(online ? "You’re online" : "Offline workspace closed", online ? "Cloud features are available again." : "Your device still has no internet connection.");
+  }
+}
+
+async function prepareEditorOfflineWorkspace() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("Offline caching needs a supported browser and HTTPS or localhost.");
+  }
+
+  const editorGuideRoot = new URL(document.querySelector('meta[name="guide-root"]')?.content || "../", window.location.href);
+  const registration = await navigator.serviceWorker.register(new URL("service-worker.js", editorGuideRoot), { updateViaCache: "none" });
+  await registration.update();
+  if (registration.installing) {
+    const worker = registration.installing;
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("The offline cache service could not update in time.")), 30000);
+      const checkState = () => {
+        if (worker.state === "activated") { clearTimeout(timeout); resolve(); }
+        else if (worker.state === "redundant") { clearTimeout(timeout); reject(new Error("The offline cache service could not update.")); }
+      };
+      worker.addEventListener("statechange", checkState);
+      checkState();
+    });
+  }
+
+  const response = await fetch(new URL("offline-manifest.json", editorGuideRoot), { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load the offline file list.");
+  const urls = await response.json();
+  const ready = await navigator.serviceWorker.ready;
+  const worker = registration.active || navigator.serviceWorker.controller || ready.active;
+  if (!worker) throw new Error("The offline cache service is not ready. Reload the guide and retry.");
+
+  await new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    let finished = false;
+    const finish = error => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      channel.port1.close();
+      if (error) reject(error);
+      else resolve();
+    };
+    const timeout = setTimeout(() => finish(new Error("Offline preparation took too long. Check the connection and retry.")), 180000);
+
+    channel.port1.onmessage = event => {
+      const data = event.data || {};
+      if (data.type === "CACHE_PROGRESS") {
+        const percent = data.total ? Math.floor(data.done / data.total * 100) : 100;
+        editorWorkspaceNotice("Preparing offline workspace", "Saving guide files (" + data.done + " of " + data.total + ")…", percent, true);
+      } else if (data.type === "CACHE_COMPLETE") {
+        finish(data.failed?.length ? new Error(data.failed.length + " files could not be saved. Check the connection and retry.") : null);
+      }
+    };
+
+    worker.postMessage({ type: "CACHE_GUIDE", urls }, [channel.port2]);
+  });
+}
+
+async function toggleEditorWorkspace() {
+  if (editorWorkspacePending) return;
+
+  if (localStorage.getItem("workspace") === "on") {
+    applyEditorWorkspaceState(false);
+    return;
+  }
+
+  // The extracted localhost bundle already contains its full file set and local API.
+  // Do not make its Workspace toggle depend on a second service-worker download.
+  if (editorHasLocalApi()) {
+    applyEditorWorkspaceState(true);
+    return;
+  }
+
+  if (!navigator.onLine) {
+    if (localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+      editorWorkspaceNotice("Connect to prepare offline mode", "Prepare the offline cache while internet is available.");
+      return;
+    }
+    applyEditorWorkspaceState(true);
+    return;
+  }
+
+  editorWorkspacePending = true;
+  editorWorkspaceNotice("Preparing offline workspace", "Saving guide pages and learning images…", 0, true);
+  try {
+    await prepareEditorOfflineWorkspace();
+    localStorage.setItem("arduino-guide-offline-cache", EDITOR_OFFLINE_CACHE_VERSION);
+    applyEditorWorkspaceState(true);
+  } catch (error) {
+    localStorage.setItem("workspaceMode", "off");
+    localStorage.setItem("workspace", "off");
+    document.body.classList.remove("workspace-active", "editor-offline");
+    setEditorOnlineAvailability();
+    editorWorkspaceNotice("Offline preparation stopped", error.message);
+  } finally {
+    editorWorkspacePending = false;
+  }
+}
+
+window.addEventListener("online", setEditorOnlineAvailability);
+window.addEventListener("offline", () => {
+  setEditorOnlineAvailability();
+  if (!editorHasLocalApi() && localStorage.getItem("workspaceMode") === "on" && localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+    applyEditorWorkspaceState(false, false);
+    editorWorkspaceNotice("Offline copy needs refreshing", "Connect to the internet and prepare the Workspace cache again.");
+  }
+});
+window.addEventListener("storage", event => {
+  if (event.key !== "workspace" && event.key !== "workspaceMode") return;
+  const enabled = localStorage.getItem("workspace") === "on";
+  document.body.classList.toggle("workspace-active", enabled);
+  document.body.classList.toggle("editor-offline", enabled);
+  document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", String(enabled));
+  setEditorOnlineAvailability();
+  window.dispatchEvent(new Event("workspace-state-changed"));
+  if (enabled) editorWorkspaceNotice("You’re in offline mode", editorHasLocalApi() ? "Sketches and GSE simulation run locally. Local compilation works after Arduino CLI and board support are prepared." : "Sketches and saved examples work locally. Community and hosted simulator/compiler features need internet.");
+  else if (localStorage.getItem("workspaceMode") === "off") editorWorkspaceNotice(navigator.onLine ? "You’re online" : "Offline workspace closed", navigator.onLine ? "Cloud features are available again." : "Your device still has no internet connection.");
+});
+
+setEditorOnlineAvailability();
+if (localStorage.getItem("workspace") === "on") {
+  if (!editorHasLocalApi() && !navigator.onLine && localStorage.getItem("arduino-guide-offline-cache") !== EDITOR_OFFLINE_CACHE_VERSION) {
+    localStorage.setItem("workspace", "off");
+    localStorage.setItem("workspaceMode", "off");
+    editorWorkspaceNotice("Offline copy needs refreshing", "Connect to the internet and prepare the Workspace cache again.");
+  } else {
+    document.body.classList.add("workspace-active", "editor-offline");
+    document.getElementById("editorWorkspaceButton")?.setAttribute("aria-pressed", "true");
+    setEditorOnlineAvailability();
+  }
+}
+
+(() => {
+  const hint = document.getElementById("editorMobileWarning");
+  const dismiss = hint?.querySelector("button");
+  if (!hint || !dismiss) return;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem("arduino-mobile-tip-dismissed") === "1"; } catch (_) {}
+  const update = () => {
+    const smallScreen = window.matchMedia("(max-width: 900px)").matches;
+    hint.hidden = !smallScreen || dismissed;
+  };
+  dismiss.addEventListener("click", () => {
+    dismissed = true;
+    try { sessionStorage.setItem("arduino-mobile-tip-dismissed", "1"); } catch (_) {}
+    hint.hidden = true;
+  });
+  window.addEventListener("resize", update, { passive: true });
+  update();
+})();
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+

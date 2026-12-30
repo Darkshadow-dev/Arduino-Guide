@@ -1,0 +1,36 @@
+/* Header menus and interactive board maps. */
+body{display:flex;flex-direction:column;height:100dvh}
+header.ideToolbar{position:relative;z-index:50;height:auto;min-height:58px;flex:none;overflow:visible;white-space:normal;flex-wrap:wrap;gap:7px;padding:6px 10px}
+#editorWrap{flex:1 1 auto;height:auto;min-height:0}
+#bottomBar{flex:0 0 auto}
+#levelHint{position:static;transform:none;max-width:none;flex:none;border-radius:0;box-shadow:none;padding:5px 12px}
+#projectLevel,#boardPair,#worldProjectSelect,#editorControlTarget,.level-control,#examples,#boardTabButton[hidden]{display:none!important}
+.ideMenu{position:relative;align-self:center}
+.ideMenuItems{position:absolute;top:calc(100% + 6px);left:0;z-index:100;display:grid;gap:4px;min-width:180px;max-height:min(65vh,480px);overflow:auto;padding:7px;background:#122137;border:1px solid #3b526d;border-radius:10px;box-shadow:0 12px 28px #0008}
+.ideMenuItems button{width:100%;text-align:left;white-space:normal}
+#guideMenu .ideMenuItems{left:auto;right:0}
+#ideExamplesMenu .ideMenuItems{width:min(290px,85vw)}
+#exampleSearch{width:100%;padding:8px;background:#0d192a;color:#e6f4fa;border:1px solid #37536a;border-radius:6px}
+.exampleGroup{display:grid;gap:4px;margin:8px 0}
+.exampleGroup h3{margin:4px;color:#83cfc2;font-size:11px;letter-spacing:.05em}
+#pinReferenceDialog{width:min(760px,94vw);max-height:88vh;overflow:auto;background:#101d2d;color:#e6f4fa;border:1px solid #38566a;border-radius:16px;padding:20px}
+#pinReferenceDialog::backdrop{background:#030a13aa}
+#pinReferenceDialog select,#pinMapRole,#pinMapBoard{max-width:100%!important}
+.pinMapHeading{margin:12px 0 7px;color:#8fe5d5}
+.pinMapLayout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px}
+.pinMapGroup{border:1px solid #345064;border-radius:10px;padding:9px;background:#132334;min-width:0}
+.pinMapGroup h4{margin:0 0 7px;color:#b6d1df;font-size:12px}
+.pinMapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(57px,1fr));gap:5px}
+.pinMapPin{min-height:32px;padding:5px 3px;font-size:11px;border-color:#3d6075;background:#203a50;color:#e4f4ff}
+.pinMapPin.analog,.pinMapPin.input{border-color:#5576a6;background:#23334f}
+.pinMapPin.power{border-color:#956b38;background:#463521;color:#ffe4bd}
+.pinMapPin.assigned{border-color:#35cbb6;background:#15564e}
+.pinMapPin.selected{outline:2px solid #83f3dc;outline-offset:1px}
+.pinMapInfo,.pinMapNote{font-size:12px;line-height:1.45;color:#b8cbd8;margin:8px 0}
+#builderPinMap{padding:8px;border:1px solid #30485c;border-radius:10px}
+@media(max-width:540px){
+ header.ideToolbar{gap:5px;padding:5px;max-height:34vh;overflow:visible}
+ header.ideToolbar button,.ideMenu summary{padding:6px 8px;font-size:12px}
+ .ideMenuItems{position:absolute;top:calc(100% + 4px);left:0;max-width:85vw;min-width:145px}
+ #ideBuilderDialog{max-height:92dvh}
+}
