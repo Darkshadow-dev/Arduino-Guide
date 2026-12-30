@@ -585,118 +585,43 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
-<link rel="stylesheet" href="css/ide-builder.css?v=1.5.39">
-<link rel="stylesheet" href="css/board-pins.css?v=1.5.39">
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.40">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.40">
+<link rel="stylesheet" href="css/ide-workspace.css?v=1.5.40">
 </head>
 <body>
 
 <header class="ideToolbar">
-
   <div class="ideFileMenu">
-    <label for="filename">Project name</label>
+    <label for="filename">Project / file</label>
     <input id="filename" value="project" aria-label="Project name">
-    <details class="ideMenu"><summary>File</summary>
-      <div class="ideMenuItems">
-        <button type="button" onclick="IDEBuilder.newFile()">New project</button>
-        <button type="button" onclick="setProjectLevel('beginner');updateBoardHint()">New Uno sketch</button>
-        <button type="button" onclick="setProjectLevel('advanced');updateBoardHint()">New ESP32 sketch</button>
-        <button type="button" onclick="document.getElementById('fileInput').click()">Open sketch</button>
-        <button type="button" onclick="saveFile()">Save sketch</button>
-        <button type="button" onclick="IDEBuilder.openFile()">Open project</button>
-        <button type="button" onclick="IDEBuilder.saveFile()">Save project</button>
-      </div>
-    </details>
+    <span id="activeFileName" aria-live="polite">sketch.ino</span>
+    <details class="ideMenu"><summary>File</summary><div class="ideMenuItems">
+      <button type="button" onclick="IDEBuilder.newFile()">New project</button>
+      <button type="button" onclick="IDEFileTabs.newFile()">New code file</button>
+      <button type="button" onclick="document.getElementById('fileInput').click()">Open sketch</button>
+      <button type="button" onclick="saveFile()">Save sketch</button>
+      <button type="button" onclick="IDEBuilder.openFile()">Open project</button>
+      <button type="button" onclick="IDEBuilder.saveFile()">Save project</button>
+    </div></details>
   </div>
-  <details class="ideMenu" id="ideProjectsMenu"><summary>Projects</summary>
-    <div class="ideMenuItems">
-      <button type="button" data-project="arm">Arm</button>
-      <button type="button" data-project="car">Car</button>
-      <button type="button" data-workbench-example="train-rail">Train</button>
-      <button type="button" data-project="breadboard">New · Two boards</button>
-    </div>
-  </details>
-  <details class="ideMenu" id="ideExamplesMenu"><summary>Examples</summary>
-    <div class="ideMenuItems"><input id="exampleSearch" type="search" placeholder="Find an example" aria-label="Find an example">
-      <div id="exampleMenuItems"></div></div>
-  </details>
-<button onclick="openCodeBlocks()">Code Blocks</button>
-  <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
-
-  <div class="nav-separator"></div>
-
-  <details class="ideMenu" id="ideRunMenu"><summary>Run</summary>
-    <div class="ideMenuItems">
-      <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile</button>
-      <button type="button" onclick="IDEBuilder.open()">Build project</button>
-      <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Simulator</button>
-    </div>
-  </details>
-  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()">Build</button>
-
-  <label class="level-control" for="projectLevel">Project level</label>
-  <select id="projectLevel" aria-label="Choose a project level" onchange="setProjectLevel(this.value)">
-    <option value="beginner">Basic · Uno + working sensors</option>
-    <option value="intermediate">2 boards</option>
-    <option value="advanced">Advanced · ESP32 basics</option>
-  </select>
-  <select id="boardPair" aria-label="Choose the two boards" hidden onchange="setBoardPair(this.value)">
-    <option value="uno-esp32">Uno + ESP32</option>
-    <option value="uno-uno">Uno + Uno</option>
-    <option value="esp32-uno" hidden>ESP32 + Uno</option>
-    <option value="esp32-esp32" hidden>ESP32 + ESP32</option>
-  </select>
+  <details class="ideMenu" id="ideProjectsMenu"><summary>Projects</summary><div class="ideMenuItems">
+    <button type="button" data-project="arm">Arm world</button>
+    <button type="button" data-project="car">Car world</button>
+    <button type="button" data-workbench-example="train-rail">Train world</button>
+    <button type="button" data-project="breadboard">Two-board project</button>
+  </div></details>
+  <details class="ideMenu" id="ideExamplesMenu"><summary>Examples</summary><div class="ideMenuItems">
+    <input id="exampleSearch" type="search" placeholder="Find an example" aria-label="Find an example">
+    <div id="exampleMenuItems"></div>
+  </div></details>
+  <span class="toolbarDivider" aria-hidden="true"></span>
+  <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Run <kbd>F5</kbd></button>
+  <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile <kbd>F4</kbd></button>
+  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()">Build <kbd>F3</kbd></button>
+  <button type="button" onclick="toggleCodeBlocks()" aria-controls="codeBlocksOverlay" aria-expanded="false">Code Blocks</button>
   <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Switch</button>
-  <select id="worldProjectSelect" aria-label="Choose a two-board example or project" hidden>
-    <option value="">Current project</option>
-    <option value="traffic-world">Car · traffic and drift</option>
-    <option value="train-rail">Train · rail route</option>
-    <option value="arm-cargo">Arm · cargo handling</option>
-    <option value="lights-buttons">Two-board · LED demo</option>
-    <option value="lights-sensor">Two-board · sensor relay</option>
-  </select>
-  <select id="editorControlTarget" aria-label="Initial workbench control target" hidden>
-    <option value="car">Control · car</option>
-    <option value="train">Control · train</option>
-    
-  </select>
-
-  <select id="examples" onchange="loadExample(this.value)">
-    <option value="">Examples for this project</option>
-    <optgroup label="Arduino Uno sketches" data-example-scope="uno">
-      <option value="blink">Blink</option>
-      <option value="button">Button input</option>
-      <option value="button-led">Button LED</option>
-      <option value="pwm">PWM LED</option>
-      <option value="multi-led">Three LEDs</option>
-      <option value="buzzer">Buzzer</option>
-      <option value="analog">Analog input</option>
-      <option value="voltage-monitor">Solar / 9V voltage monitor</option>
-      <option value="servo">Servo sweep</option>
-      <option value="software-serial">Software Serial</option>
-      <option value="joystick">Joystick</option>
-      <option value="serial">Serial output</option>
-      <option value="timer">GSE full test</option>
-      <option value="oled-multiple">Two OLED displays</option>
-    </optgroup>
-    <option value="board-sensor" data-example-scope="all">Sensor indicator · current board</option>
-    <option value="serial-pwm" data-example-scope="all">Serial PWM command · type 0–255</option>
-    <option value="two-board" data-example-scope="two-board">Two-board Serial Pair</option>
-    <optgroup label="Two-board projects" id="twoBoardExamples" data-example-scope="two-board"></optgroup>
-    <optgroup label="ESP32 DevKit sketches" data-example-scope="esp32">
-      <option value="esp32-blink">Blink · GPIO 2</option>
-      <option value="esp32-adc">ADC sensor + LED</option>
-      <option value="esp32-pwm">PWM fade</option>
-      <option value="esp32-touch">Touch input</option>
-      <option value="esp32-oled">Sensor + OLED</option>
-      <option value="esp32-dht-oled">DHT22 + OLED</option>
-      <option value="esp32-wifi-scan">Wi-Fi scan</option>
-    </optgroup>
-  </select>
-
-
-  <div class="nav-separator"></div>
-
-  <button type="button" id="pinReferenceButton">Pins</button>
+  <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
   <details class="ideMenu" id="guideMenu"><summary>Guide</summary><div class="ideMenuItems">
     <button onclick="go('../Guide/Basic/Arduino%20Guide.html#home')">Home</button>
     <button onclick="go('../Guide/Basic/Examples.html#examples')">Examples page</button>
@@ -705,14 +630,28 @@ header::-webkit-scrollbar{
     <button id="editorCommunityButton" data-online-only onclick="go('https://darkshadow-dev.github.io/community/Arduino%20Community.html')">Community</button>
     <button onclick="go('../Guide/Extra/Arduino%20Extended.html#home')">Extended guide</button>
   </div></details>
-
-
   <div id="liveCounter" title="Counts active online or Workspace presence, not registered anonymous accounts.">
-    <span class="live-dot"></span>
-    Online:
-    <span id="onlineCount">0</span>
+    <span class="live-dot"></span>Online: <span id="onlineCount">0</span>
   </div>
-
+  <select id="examples" onchange="loadExample(this.value)" hidden>
+    <option value="">Examples for this project</option>
+    <optgroup label="Arduino Uno sketches" data-example-scope="uno">
+      <option value="blink">Blink</option><option value="button">Button input</option><option value="button-led">Button LED</option>
+      <option value="pwm">PWM LED</option><option value="multi-led">Three LEDs</option><option value="buzzer">Buzzer</option>
+      <option value="analog">Analog input</option><option value="voltage-monitor">Solar / 9V voltage monitor</option><option value="servo">Servo sweep</option>
+      <option value="software-serial">Software Serial</option><option value="joystick">Joystick</option><option value="serial">Serial output</option>
+      <option value="timer">GSE full test</option><option value="oled-multiple">Two OLED displays</option>
+    </optgroup>
+    <option value="board-sensor" data-example-scope="all">Sensor indicator · current board</option>
+    <option value="serial-pwm" data-example-scope="all">Serial PWM command · type 0–255</option>
+    <option value="two-board" data-example-scope="two-board">Two-board Serial Pair</option>
+    <optgroup label="Two-board projects" id="twoBoardExamples" data-example-scope="two-board"></optgroup>
+    <optgroup label="ESP32 DevKit sketches" data-example-scope="esp32">
+      <option value="esp32-blink">Blink · GPIO 2</option><option value="esp32-adc">ADC sensor + LED</option><option value="esp32-pwm">PWM fade</option>
+      <option value="esp32-touch">Touch input</option><option value="esp32-oled">Sensor + OLED</option><option value="esp32-dht-oled">DHT22 + OLED</option>
+      <option value="esp32-wifi-scan">Wi-Fi scan</option>
+    </optgroup>
+  </select>
 </header>
 <dialog id="ideBuilderDialog" aria-labelledby="ideBuilderTitle">
   <form id="ideBuilderForm">
@@ -757,72 +696,74 @@ header::-webkit-scrollbar{
   <button type="button" aria-label="Dismiss mobile layout tip">×</button>
 </aside>
 
-<div id="editorWrap">
-
-  <div id="lineNums"></div>
-
-  <div id="editorBox">
-  <div id="errorMarkers"></div>
-  <div id="errorTooltip"></div>
-    <pre id="highlight"></pre>
-
-    <textarea
-      id="editor"
-      spellcheck="false"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="off"
-    ></textarea>
-
-    <div id="autocomplete">
-
-      <div id="autocompleteItems"></div>
-
-      <div class="autocomplete-help">
-        Tab / Enter = accept &nbsp; • &nbsp; Esc = close
+<main id="workspaceShell">
+  <nav id="workspaceMainTabs" role="tablist" aria-label="Main workspaces">
+    <button type="button" class="workspaceMainTab is-active" id="mainTabArduino" role="tab" aria-selected="true" aria-controls="workspaceArduino" data-workspace="arduino"><span class="workspaceTabKey">1</span>Arduino</button>
+    <button type="button" class="workspaceMainTab" id="mainTabWorld" role="tab" aria-selected="false" aria-controls="workspaceWorld" data-workspace="world"><span class="workspaceTabKey">2</span>3D World</button>
+    <button type="button" class="workspaceMainTab" id="mainTabBoards" role="tab" aria-selected="false" aria-controls="workspaceBoards" data-workspace="boards"><span class="workspaceTabKey">3</span>2 Boards</button>
+    <span class="workspaceTabHint">Ctrl + 1 / 2 / 3</span>
+  </nav>
+  <div id="workspaceProjectControls" aria-label="Project settings">
+    <label class="level-control" for="projectLevel">Board</label>
+    <select id="projectLevel" aria-label="Choose Arduino or ESP32" onchange="setProjectLevel(this.value)">
+      <option value="beginner">Arduino Uno</option>
+      <option value="advanced">ESP32</option>
+      <option value="intermediate" hidden>2 boards</option>
+    </select>
+    <select id="boardPair" aria-label="Choose the two boards" hidden onchange="setBoardPair(this.value)">
+      <option value="uno-esp32">Uno + ESP32</option>
+      <option value="uno-uno">Uno + Uno</option>
+      <option value="esp32-uno" hidden>ESP32 + Uno</option>
+      <option value="esp32-esp32" hidden>ESP32 + ESP32</option>
+    </select>
+    <select id="worldProjectSelect" aria-label="Choose a world or two-board project">
+      <option value="traffic-world">Car · traffic and drift</option>
+      <option value="train-rail">Train · rail route</option>
+      <option value="arm-cargo">Arm · cargo handling</option>
+      <option value="lights-buttons">2 boards · LED demo</option>
+      <option value="lights-sensor">2 boards · sensor relay</option>
+      <option value="lights-fade">2 boards · LED brightness</option>
+      <option value="lights-sequence">2 boards · light sequence</option>
+    </select>
+    <select id="editorControlTarget" aria-label="Initial workbench control target" hidden>
+      <option value="car">Control · car</option>
+      <option value="train">Control · train</option>
+    </select>
+    <button type="button" id="pinReferenceButton">Pins</button>
+    <span id="workspaceProjectHint" role="status"></span>
+  </div>
+  <div id="workspaceFileTabs" role="tablist" aria-label="Project files"></div>
+  <div id="workspaceDeck">
+    <section id="workspaceArduino" class="workspaceView is-active" role="tabpanel" aria-labelledby="mainTabArduino">
+      <div id="editorWrap">
+        <div id="lineNums"></div>
+        <div id="editorBox">
+          <div id="errorMarkers"></div>
+          <div id="errorTooltip"></div>
+          <pre id="highlight"></pre>
+          <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          <div id="autocomplete"><div id="autocompleteItems"></div><div class="autocomplete-help">Tab / Enter = accept &nbsp; • &nbsp; Esc = close</div></div>
+        </div>
       </div>
-
-    </div>
-
+      <div id="bottomBar">
+        <div id="consoleHeader">
+          <div id="consoleTitle"><span id="statusDot"></span><span>Output</span><span id="compileInfo"></span></div>
+          <div id="consoleButtons"><button onclick="clearConsole()">Clear</button><button id="downloadHexButton" onclick="downloadHex()" disabled>Download HEX</button></div>
+        </div>
+        <pre id="console"></pre>
+        <div id="compileArtifacts" aria-label="Compiled build files" hidden></div>
+      </div>
+    </section>
+    <section id="workspaceWorld" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabWorld" hidden>
+      <iframe id="workspaceWorldFrame" title="3D World simulator" src="about:blank"></iframe>
+      <div class="workspaceFrameEmpty" id="workspaceWorldEmpty">Choose a world project, then press <kbd>F5</kbd> to run it.</div>
+    </section>
+    <section id="workspaceBoards" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabBoards" hidden>
+      <iframe id="workspaceBoardsFrame" title="Two board simulator" src="about:blank"></iframe>
+      <div class="workspaceFrameEmpty" id="workspaceBoardsEmpty">Choose a two-board project, then press <kbd>F5</kbd> to run it.</div>
+    </section>
   </div>
-
-</div>
-
-
-<div id="bottomBar">
-
-  <div id="consoleHeader">
-
-    <div id="consoleTitle">
-
-      <span id="statusDot"></span>
-
-      <span>Output</span>
-
-      <span id="compileInfo"></span>
-
-    </div>
-
-    <div id="consoleButtons">
-
-      <button onclick="clearConsole()">Clear</button>
-
-      <button
-        id="downloadHexButton"
-        onclick="downloadHex()"
-        disabled
-      >
-        Download HEX
-      </button>
-
-    </div>
-
-  </div>
-
-  <pre id="console"></pre>
-  <div id="compileArtifacts" aria-label="Compiled build files" hidden></div>
-
-</div>
+</main>
 <div id="codeBlocksOverlay" class="code-blocks-overlay">
 
     <div class="code-blocks-header">
@@ -834,14 +775,14 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/gse-config.js?v=1.5.39"></script>
-<script src="js/workbench-templates.js?v=1.5.39"></script>
-<script src="js/ide-projects.js?v=1.5.39"></script>
-<script src="js/board-pins.js?v=1.5.39"></script>
-<script src="js/ide-builder.js?v=1.5.39"></script>
-<script src="js/compile-client.js?v=1.5.39"></script>
-<script src="js/ide-esp32-examples.js?v=1.5.39"></script>
-<script src="js/ide-menus.js?v=1.5.39"></script>
+<script src="js/gse-config.js?v=1.5.40"></script>
+<script src="js/workbench-templates.js?v=1.5.40"></script>
+<script src="js/ide-projects.js?v=1.5.40"></script>
+<script src="js/board-pins.js?v=1.5.40"></script>
+<script src="js/ide-builder.js?v=1.5.40"></script>
+<script src="js/compile-client.js?v=1.5.40"></script>
+<script src="js/ide-esp32-examples.js?v=1.5.40"></script>
+<script src="js/ide-menus.js?v=1.5.40"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -870,7 +811,7 @@ const API = GSEConfig.apiBase;
 function apiUnavailableHelp(){
   const apiHost = new URL(API).hostname;
   if(apiHost === "localhost" || apiHost === "127.0.0.1"){
-    return "The local API is not responding. Double-click `Start GSE API.cmd` in the Arduino Guide folder, then retry.";
+    return "The local API is not responding. Start `Work/GSE/Start GSE API.cmd`, then retry.";
   }
   return "The hosted Arduino Guide API is not responding yet. Wait briefly for it to wake, then retry.";
 }
@@ -2478,6 +2419,11 @@ function saveLocal(){
 
   const codeToSave=getExpandedEditorCode();
 
+  if(window.IDEFileTabs?.saveEditorCode(codeToSave)){
+    localStorage.setItem("arduino_name",filename.value);
+    return;
+  }
+
   boardSketches[activeBoard]=codeToSave;
   localStorage.setItem(activeBoard===2?"arduino_code_board2":"arduino_code",codeToSave);
 
@@ -2694,7 +2640,7 @@ async function compileCode(){
   if(localStorage.getItem("workspace")==="on"||!navigator.onLine){consoleBox.textContent="Compiling requires an internet connection. Your sketch is saved locally.";setStatus("error");return;}
 
   const code =
-    getExpandedEditorCode();
+    window.IDEFileTabs?.sourceForBoard(activeBoard) || getExpandedEditorCode();
 
 
   if(!code.trim()){
@@ -2745,7 +2691,8 @@ async function compileCode(){
 
   try{
 
-    const data = await GuideCompile.run(API,{code,name,board:boardType(activeBoard)},message=>{
+    const files=window.IDEFileTabs?.compileFiles(activeBoard)||undefined;
+    const data = await GuideCompile.run(API,{code,name,board:boardType(activeBoard),files},message=>{
       consoleBox.textContent=message;
     });
 
@@ -3901,7 +3848,7 @@ async function runSimulator(){
   }
 
   const code =
-    editor.value;
+    window.IDEFileTabs?.sourceForBoard(activeBoard) || getExpandedEditorCode();
 
 
   if(!code.trim()){
@@ -3937,14 +3884,16 @@ async function runSimulator(){
     boardSketches[activeBoard]=getExpandedEditorCode();
     const boardName=filename.value || "project";
     if(projectLevel === "intermediate"){
-      const codeOne=boardSketches[1] || defaultSketch();
-      const codeTwo=boardSketches[2] || defaultSketch();
+      const codeOne=window.IDEFileTabs?.sourceForBoard(1) || boardSketches[1] || defaultSketch();
+      const codeTwo=window.IDEFileTabs?.sourceForBoard(2) || boardSketches[2] || defaultSketch();
       const [tokenOne,tokenTwo]=await Promise.all([
         createGSEProgram(codeOne,boardType(1),boardName+"-board-1"),
         createGSEProgram(codeTwo,boardType(2),boardName+"-board-2")
       ]);
-      const built=window.IDEBuilder?.current();
-      const page=built?({car:"Car%20World.html",arm:"Arm%20World.html",breadboard:"Two%20Board%20Breadboard.html"}[built.type]):"Arduino%20Multi%20Board.html";
+       const built=window.IDEBuilder?.current();
+       const workspace=window.IDEFileTabs?.activeWorkspace?.()||"world";
+       const model=window.IDEFileTabs?.currentProject?.()?.model||selectedWorkbenchProject;
+       const page=workspace==="boards"?"Two%20Board%20Breadboard.html":(built?.type||model)==="arm"?"Arm%20World.html":"Car%20World.html";
       const multiURL=new URL(page,window.location.href);
       multiURL.searchParams.set("gse1",tokenOne);
       multiURL.searchParams.set("gse2",tokenTwo);
@@ -3953,8 +3902,9 @@ async function runSimulator(){
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
       if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
-      multiURL.searchParams.set("simVersion","1.5.39");
-      window.location.href=multiURL.href;
+       multiURL.searchParams.set("simVersion","1.5.40");
+       if(window.IDEFileTabs?.openSimulator(multiURL.href,workspace==="boards"?"boards":"world"))return;
+       window.location.href=multiURL.href;
       return;
     }
     const selectedBoard=projectLevel==="advanced"?"esp32:esp32:esp32":"arduino:avr:uno";
@@ -3973,7 +3923,8 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino%20Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
-    simulatorURL.searchParams.set("simVersion", "1.5.39");
+    simulatorURL.searchParams.set("simVersion", "1.5.40");
+    if(window.IDEFileTabs?.openSimulator(simulatorURL.href,"world"))return;
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -4679,6 +4630,13 @@ function closeCodeBlocks() {
         .classList.remove("active");
 }
 
+function toggleCodeBlocks() {
+    const overlay=document.getElementById("codeBlocksOverlay");
+    if(!overlay)return;
+    const open=overlay.classList.toggle("active");
+    document.querySelector('.ideToolbar button[aria-controls="codeBlocksOverlay"]')?.setAttribute("aria-expanded",String(open));
+}
+
 function toggleCodeBlocksSize() {
     document.getElementById("codeBlocksOverlay")
         .classList.toggle("minimized");
@@ -4881,6 +4839,44 @@ window.addEventListener("message", function(event) {
 
 })();
 
+/* Narrow bridge for the external workspace/file-tab controller. */
+window.IDEEditorBridge = {
+  read(){
+    return {code:editor?getExpandedEditorCode():"",name:filename?.value||"project",level:projectLevel,board:activeBoard,pair:boardPair,
+      boards:{1:boardSketches[1]||"",2:boardSketches[2]||""},project:selectedWorkbenchProject,example:selectedWorkbenchExample};
+  },
+  applyFile(file,project,workspace){
+    if(!editor||!file)return;
+    if(workspace==="arduino"){
+      setProjectLevel(project.id==="esp32"?"advanced":"beginner",false);
+      activeBoard=1;
+    }else{
+      setProjectLevel("intermediate",false);
+      if(project.pair)setBoardPair(project.pair);
+      activeBoard=file.board===2?2:1;
+      selectedWorkbenchProject=project.model||"car";
+      selectedWorkbenchExample=project.example||project.id;
+      localStorage.setItem("arduino_workbench_project",selectedWorkbenchProject);
+      localStorage.setItem("arduino_workbench_example",selectedWorkbenchExample);
+      boardSketches[1]=project.files.filter(item=>item.board===1&&item.name.toLowerCase().endsWith(".ino")).map(item=>item.code).join("\n\n");
+      boardSketches[2]=project.files.filter(item=>item.board===2&&item.name.toLowerCase().endsWith(".ino")).map(item=>item.code).join("\n\n");
+    }
+    editor.value=file.code||"";
+    filename.value=project.name||"project";
+    foldedCode.clear();updateAll();updateBoardControls();updateBoardHint();clearErrorPanel();setStatus("idle");
+    compileInfo.textContent="Editing "+file.name;
+  },
+  setProjectLevel(level){setProjectLevel(level,false);},
+  setBoardPair(pair){setBoardPair(pair);},
+  setBoardSketches(codes){boardSketches[1]=codes[1]||"";boardSketches[2]=codes[2]||"";},
+  setProject(project){
+    selectedWorkbenchProject=project.model||"car";selectedWorkbenchExample=project.example||project.id;
+    localStorage.setItem("arduino_workbench_project",selectedWorkbenchProject);localStorage.setItem("arduino_workbench_example",selectedWorkbenchExample);
+    updateBoardControls();updateBoardHint();updateAll();
+  },
+  saveLocal(){saveLocal();},
+  defaultSketch(){return defaultSketch();}
+};
 
 </script>
 
@@ -4889,8 +4885,10 @@ window.addEventListener("message", function(event) {
   src="../Guide/Assets/js/Live.js"
 ></script>
 
+<script src="js/ide-tabs.js?v=1.5.40"></script>
+
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.39";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.40";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 
@@ -5124,6 +5122,7 @@ if (localStorage.getItem("workspace") === "on") {
 
 </body>
 </html>
+
 
 
 

@@ -1,0 +1,60 @@
+/* IDE workspace shell, keyboard tabs and project file rows. */
+body{display:flex;flex-direction:column}
+.ideToolbar{height:auto;min-height:58px;max-height:120px;flex:0 0 auto;flex-wrap:wrap;overflow:visible;gap:7px;padding:7px 10px;background:#101a2a;border-bottom-color:#293c55;z-index:40}
+.ideToolbar .ideFileMenu{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.ideToolbar .ideFileMenu>label{font-size:10px;color:#7ce8db;text-transform:uppercase;letter-spacing:.06em}
+.ideToolbar #filename{width:145px;min-width:100px}
+.ideToolbar #activeFileName{max-width:150px;overflow:hidden;color:#8ca8be;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.ideToolbar .ideMenu{position:relative;flex:0 0 auto}
+.ideToolbar .ideMenu>summary{list-style:none;cursor:pointer;border:1px solid #263653;background:#172238;border-radius:6px;padding:7px 11px;color:#fff}
+.ideToolbar .ideMenu>summary::-webkit-details-marker{display:none}
+.ideToolbar .ideMenu>summary::after{content:" ▾";color:#53d8ca}
+.ideToolbar .ideMenu[open]>summary{border-color:#28b6ab;background:#203b50}
+.ideToolbar kbd,.workspaceTabKey{display:inline-flex;align-items:center;justify-content:center;min-width:25px;margin-left:5px;padding:1px 4px;border:1px solid #42617d;border-radius:4px;background:#0c1724;color:#8ddbd5;font-size:10px;line-height:1.3}
+.toolbarDivider{height:28px;width:1px;background:#304259;margin:0 2px}
+.ideToolbar #editorSimulatorButton,.ideToolbar #editorCompileButton,.ideToolbar #ideBuildButton,.ideToolbar>button{min-height:34px}
+.ideToolbar #editorWorkspaceButton[aria-pressed=true]{background:#13665c;border-color:#2bc5ad;color:#e7fffa}
+.ideToolbar #liveCounter{margin-left:auto;flex:0 0 auto}
+.ideToolbar #examples{display:none!important}
+.ideToolbar .ideMenuItems{z-index:2000}
+#levelHint{top:112px}
+#workspaceShell{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;width:100%;height:auto;background:#0b1220}
+#workspaceMainTabs{display:flex;align-items:center;gap:5px;min-height:42px;padding:5px 10px;border-bottom:1px solid #22334a;background:#131f30}
+.workspaceMainTab{display:inline-flex;align-items:center;gap:6px;min-height:31px;padding:5px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:#a9bfd5;font-weight:700}
+.workspaceMainTab:hover{background:#1b2e42;border-color:#315171}
+.workspaceMainTab.is-active{border-color:#268f8c;background:#18384a;color:#eafffb;box-shadow:inset 0 -2px #34d7c2}
+.workspaceMainTab .workspaceTabKey{margin:0;opacity:.78}
+.workspaceTabHint{margin-left:auto;color:#71859d;font:11px Arial,sans-serif}
+#workspaceProjectControls{display:flex;align-items:center;gap:7px;min-height:40px;padding:5px 10px;border-bottom:1px solid #1e2e43;background:#101a29}
+#workspaceProjectControls select{max-width:230px;min-width:138px;padding:6px 8px;border:1px solid #314766;border-radius:6px;background:#0b1220;color:#edf7ff}
+#workspaceProjectControls #projectLevel{min-width:145px}
+#workspaceProjectControls #boardPair{min-width:125px}
+#workspaceProjectControls #worldProjectSelect{min-width:220px}
+#workspaceProjectHint{overflow:hidden;color:#7f99b0;font:11px Arial,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+#workspaceFileTabs{display:flex;flex-direction:column;gap:3px;max-height:134px;overflow-y:auto;padding:5px 8px;border-bottom:1px solid #26374b;background:#0e1724}
+.workspaceFileRow{display:grid;grid-template-columns:repeat(12,minmax(66px,1fr));gap:4px;min-width:850px}
+.workspaceFileCell{display:flex;align-items:center;min-width:0;overflow:hidden;border:1px solid #263a50;border-radius:5px;background:#142133}
+.workspaceFileCell .workspaceFileTab{flex:1;border:0;border-radius:4px 0 0 4px;background:transparent}
+.workspaceFileTab{display:flex;align-items:center;min-width:0;height:29px;padding:0 5px;border:1px solid #263a50;border-radius:5px;background:#142133;color:#9eb4c8;text-align:left;font:12px Arial,sans-serif}
+.workspaceFileTab:hover{background:#1b3045;border-color:#397086}
+.workspaceFileTab.is-active{border-color:#3ac9b9;background:#1a3949;color:#effffb;box-shadow:inset 0 -2px #45d3c2}
+.workspaceFileTabName{overflow:hidden;flex:1;text-overflow:ellipsis;white-space:nowrap}
+.workspaceFileTabBoard{margin-left:4px;color:#62cfc5;font-size:9px}
+.workspaceFileTabClose{flex:0 0 auto;margin-left:4px;padding:0 3px;border:0;background:transparent;color:#8298ad;font-size:15px;line-height:1}
+.workspaceFileTabClose:hover{background:#72333c;color:#fff}
+.workspaceFileAdd{min-width:66px;justify-content:center;border-style:dashed;color:#8ae7dc}
+#workspaceDeck{display:flex;flex:1 1 auto;min-height:0;overflow:hidden}
+.workspaceView{display:none;flex:1 1 auto;min-width:0;min-height:0}
+.workspaceView.is-active{display:flex}
+.workspaceView[hidden]{display:none!important}
+#workspaceArduino{flex-direction:column;overflow:hidden}
+#workspaceArduino #editorWrap{flex:1 1 auto;height:auto;min-height:0}
+#workspaceArduino #bottomBar{flex:0 0 140px;height:140px}
+.workspaceSimulatorView{position:relative;overflow:hidden;background:#090f18}
+.workspaceSimulatorView iframe{display:block;width:100%;height:100%;border:0;background:#0b0f1a}
+.workspaceFrameEmpty{position:absolute;inset:0;display:grid;place-content:center;gap:10px;background:radial-gradient(ellipse at 50% 38%,#1b3449,#0b1320 72%);color:#a5bfd1;text-align:center;font:14px Arial,sans-serif;pointer-events:none}
+.workspaceSimulatorView.has-frame .workspaceFrameEmpty{display:none}
+.workspaceFrameEmpty kbd{display:inline-flex;justify-self:center;padding:3px 7px;border:1px solid #45617a;border-radius:5px;background:#142335;color:#a3eae1}
+#workspaceShell kbd{font-family:inherit}
+@media(max-width:1000px){.ideToolbar{max-height:160px;gap:5px}.ideToolbar #liveCounter{margin-left:4px}#workspaceProjectControls{flex-wrap:wrap}#workspaceProjectHint{flex-basis:100%}.workspaceFileRow{grid-template-columns:repeat(12,minmax(72px,1fr))}}
+@media(max-width:650px){.ideToolbar{max-height:176px;padding:5px;gap:4px}.ideToolbar .ideFileMenu{flex-wrap:wrap}.ideToolbar .ideFileMenu>label{display:none}.ideToolbar #filename{width:110px}.ideToolbar #activeFileName{max-width:95px}.ideToolbar button,.ideToolbar .ideMenu>summary{padding:6px 7px;font-size:11px}.toolbarDivider{display:none}#workspaceMainTabs{min-height:39px;padding:4px}.workspaceMainTab{flex:1;justify-content:center;padding:4px 6px;font-size:11px}.workspaceTabHint{display:none}#workspaceProjectControls{gap:5px;padding:5px}#workspaceProjectControls select{flex:1;min-width:0;max-width:none;font-size:11px}#workspaceProjectControls #pinReferenceButton{padding:5px 8px;font-size:11px}#workspaceFileTabs{max-height:105px;padding:4px}.workspaceFileRow{grid-template-columns:repeat(12,minmax(78px,1fr))}#workspaceArduino #bottomBar{flex-basis:120px;height:120px}}

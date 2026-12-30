@@ -92,6 +92,14 @@ function sketches(){
 }
 function saveFile(){
  const config=current();
+ const tabs=window.IDEFileTabs?.exportProject();
+ if(tabs){
+  const data={format:"arduino-guide-project",version:2,name:filename.value,workspace:tabs.workspace,projectId:tabs.projectId,project:tabs.project,config:config||tabs.project.config||null};
+  saveLocal();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download=(sanitizeName(data.name)||"project")+".arduinoproject";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+ }
  if(!config||projectLevel!=="intermediate"){saveFileSketch();return;}
  const data={format:"arduino-guide-project",version:1,name:filename.value,config,sketches:sketches()};
  saveLocal();
@@ -103,12 +111,12 @@ function saveFileSketch(){root.saveFile();}
 function openFile(){byId("ideProjectInput").click();}
 function newFile(){clear();setProjectLevel("beginner");newProject();}
 async function compile(){
- if(!current()||projectLevel!=="intermediate"){compileCode();return;}
+ if(projectLevel!=="intermediate"){compileCode();return;}
  if(!navigator.onLine||localStorage.getItem("workspace")==="on"){consoleBox.textContent="Compilation requires an online workspace.";setStatus("error");return;}
  const codes=sketches();window.renderCompileArtifacts?.([]);lastHexUrl=null;downloadHexButton.disabled=true;downloadHexButton.textContent="Download HEX";consoleBox.textContent="Compiling both boards…";setStatus("running");
  try{
   const results=await Promise.all(codes.map(async(code,i)=>{
-   return GuideCompile.run(API,{code,name:(filename.value||"project")+"-board-"+(i+1),board:boardType(i+1)},message=>{
+   return GuideCompile.run(API,{code,name:(filename.value||"project")+"-board-"+(i+1),board:boardType(i+1),files:window.IDEFileTabs?.compileFiles(i+1)},message=>{
     consoleBox.textContent="Board "+(i+1)+" - "+message;
    });
   }));
@@ -138,7 +146,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
   try{
    const data=JSON.parse(await file.text());
-   if(data.format!=="arduino-guide-project"||data.version!==1||!data.config)throw Error("This is not an Arduino Guide project file.");
+   if(data.format!=="arduino-guide-project")throw Error("This is not an Arduino Guide project file.");
+   if(data.version===2&&data.project&&window.IDEFileTabs){window.IDEFileTabs.importProject(data);return;}
+   if(data.version!==1||!data.config)throw Error("This Arduino Guide project file version is not supported.");
    apply(data.config,data.sketches,data.name);
   }catch(error){consoleBox.textContent="Could not open project: "+error.message;setStatus("error");}
  });
