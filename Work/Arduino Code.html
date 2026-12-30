@@ -585,9 +585,9 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
-<link rel="stylesheet" href="css/ide-builder.css?v=1.5.40">
-<link rel="stylesheet" href="css/board-pins.css?v=1.5.40">
-<link rel="stylesheet" href="css/ide-workspace.css?v=1.5.40">
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.41">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.41">
+<link rel="stylesheet" href="css/ide-workspace.css?v=1.5.41">
 </head>
 <body>
 
@@ -616,9 +616,9 @@ header::-webkit-scrollbar{
     <div id="exampleMenuItems"></div>
   </div></details>
   <span class="toolbarDivider" aria-hidden="true"></span>
-  <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()">Run <kbd>F5</kbd></button>
-  <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()">Compile <kbd>F4</kbd></button>
-  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()">Build <kbd>F3</kbd></button>
+  <button class="success online-only" id="editorSimulatorButton" onclick="runSimulator()" aria-keyshortcuts="Control+Alt+Enter">Run <kbd>Ctrl+Alt+Enter</kbd></button>
+  <button class="primary online-only" id="editorCompileButton" onclick="IDEBuilder.compile()" aria-keyshortcuts="Control+Alt+C">Compile <kbd>Ctrl+Alt+C</kbd></button>
+  <button type="button" id="ideBuildButton" onclick="IDEBuilder.open()" aria-keyshortcuts="Control+Alt+B">Build <kbd>Ctrl+Alt+B</kbd></button>
   <button type="button" onclick="toggleCodeBlocks()" aria-controls="codeBlocksOverlay" aria-expanded="false">Code Blocks</button>
   <button id="boardTabButton" type="button" onclick="toggleEditorBoard()" hidden>Switch</button>
   <button id="editorWorkspaceButton" onclick="toggleEditorWorkspace()" aria-pressed="false">Workspace</button>
@@ -698,10 +698,10 @@ header::-webkit-scrollbar{
 
 <main id="workspaceShell">
   <nav id="workspaceMainTabs" role="tablist" aria-label="Main workspaces">
-    <button type="button" class="workspaceMainTab is-active" id="mainTabArduino" role="tab" aria-selected="true" aria-controls="workspaceArduino" data-workspace="arduino"><span class="workspaceTabKey">1</span>Arduino</button>
+    <button type="button" class="workspaceMainTab is-active" id="mainTabArduino" role="tab" aria-selected="true" aria-controls="workspaceArduinoWorld" data-workspace="arduino"><span class="workspaceTabKey">1</span>Arduino / ESP32 · 2D</button>
     <button type="button" class="workspaceMainTab" id="mainTabWorld" role="tab" aria-selected="false" aria-controls="workspaceWorld" data-workspace="world"><span class="workspaceTabKey">2</span>3D World</button>
-    <button type="button" class="workspaceMainTab" id="mainTabBoards" role="tab" aria-selected="false" aria-controls="workspaceBoards" data-workspace="boards"><span class="workspaceTabKey">3</span>2 Boards</button>
-    <span class="workspaceTabHint">Ctrl + 1 / 2 / 3</span>
+    <button type="button" class="workspaceMainTab" id="mainTabBoards" role="tab" aria-selected="false" aria-controls="workspaceBoards" data-workspace="boards"><span class="workspaceTabKey">3</span>2 Board World</button>
+    <span class="workspaceTabHint">Ctrl+Alt+1 / 2 / 3</span>
   </nav>
   <div id="workspaceProjectControls" aria-label="Project settings">
     <label class="level-control" for="projectLevel">Board</label>
@@ -734,7 +734,7 @@ header::-webkit-scrollbar{
   </div>
   <div id="workspaceFileTabs" role="tablist" aria-label="Project files"></div>
   <div id="workspaceDeck">
-    <section id="workspaceArduino" class="workspaceView is-active" role="tabpanel" aria-labelledby="mainTabArduino">
+    <section id="workspaceArduino" class="workspaceCodePanel" aria-label="Code editor for selected project">
       <div id="editorWrap">
         <div id="lineNums"></div>
         <div id="editorBox">
@@ -754,13 +754,17 @@ header::-webkit-scrollbar{
         <div id="compileArtifacts" aria-label="Compiled build files" hidden></div>
       </div>
     </section>
+    <section id="workspaceArduinoWorld" class="workspaceView workspaceSimulatorView is-active" role="tabpanel" aria-labelledby="mainTabArduino">
+      <iframe id="workspaceArduinoFrame" title="Arduino Uno or ESP32 2D simulator" src="about:blank"></iframe>
+      <div class="workspaceFrameEmpty" id="workspaceArduinoEmpty">Choose Arduino Uno or ESP32 and an example, then click Run or press <kbd>Ctrl+Alt+Enter</kbd>.</div>
+    </section>
     <section id="workspaceWorld" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabWorld" hidden>
       <iframe id="workspaceWorldFrame" title="3D World simulator" src="about:blank"></iframe>
-      <div class="workspaceFrameEmpty" id="workspaceWorldEmpty">Choose a world project, then press <kbd>F5</kbd> to run it.</div>
+      <div class="workspaceFrameEmpty" id="workspaceWorldEmpty">Choose a world project, then click Run or press <kbd>Ctrl+Alt+Enter</kbd>.</div>
     </section>
     <section id="workspaceBoards" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabBoards" hidden>
       <iframe id="workspaceBoardsFrame" title="Two board simulator" src="about:blank"></iframe>
-      <div class="workspaceFrameEmpty" id="workspaceBoardsEmpty">Choose a two-board project, then press <kbd>F5</kbd> to run it.</div>
+      <div class="workspaceFrameEmpty" id="workspaceBoardsEmpty">Choose a two-board project, then click Run or press <kbd>Ctrl+Alt+Enter</kbd>.</div>
     </section>
   </div>
 </main>
@@ -775,14 +779,14 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/gse-config.js?v=1.5.40"></script>
-<script src="js/workbench-templates.js?v=1.5.40"></script>
-<script src="js/ide-projects.js?v=1.5.40"></script>
-<script src="js/board-pins.js?v=1.5.40"></script>
-<script src="js/ide-builder.js?v=1.5.40"></script>
-<script src="js/compile-client.js?v=1.5.40"></script>
-<script src="js/ide-esp32-examples.js?v=1.5.40"></script>
-<script src="js/ide-menus.js?v=1.5.40"></script>
+<script src="js/gse-config.js?v=1.5.41"></script>
+<script src="js/workbench-templates.js?v=1.5.41"></script>
+<script src="js/ide-projects.js?v=1.5.41"></script>
+<script src="js/board-pins.js?v=1.5.41"></script>
+<script src="js/ide-builder.js?v=1.5.41"></script>
+<script src="js/compile-client.js?v=1.5.41"></script>
+<script src="js/ide-esp32-examples.js?v=1.5.41"></script>
+<script src="js/ide-menus.js?v=1.5.41"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -885,26 +889,6 @@ function updateExampleAvailability(){
   }
   if(select.selectedOptions[0]?.hidden)select.value=""; window.dispatchEvent(new Event("ide-example-availability-changed"));
 }
-document.getElementById("worldProjectSelect").addEventListener("change",e=>{
-  const next=e.target.value;
-  if(!next||next===selectedWorkbenchExample)return;
-  const draftKey=id=>"workbench_draft_"+boardPair+"_"+id;
-  if(["traffic-world","train-rail","arm-cargo","lights-buttons","lights-sensor"].includes(selectedWorkbenchExample)){
-    boardSketches[activeBoard]=getExpandedEditorCode();
-    localStorage.setItem(draftKey(selectedWorkbenchExample),JSON.stringify([boardSketches[1],boardSketches[2]]));
-  }
-  loadWorkbenchProject(next);
-  try{
-    const draft=JSON.parse(localStorage.getItem(draftKey(next))||"null");
-    if(Array.isArray(draft)&&draft.length===2&&draft.every(v=>typeof v==="string")){
-      [boardSketches[1],boardSketches[2]]=draft;
-      editor.value=boardSketches[1];
-      localStorage.setItem("arduino_code_board2",boardSketches[2]);
-      foldedCode.clear();updateAll();saveLocal();
-      consoleBox.textContent="Restored your saved sketches for "+WorkbenchTemplates.get(next,boardPair==="uno-esp32").name+".";
-    }
-  }catch(_error){}
-});
 document.getElementById("editorControlTarget").addEventListener("change",e=>{
   localStorage.setItem("workbench_control_target",e.target.value);
 });
@@ -3902,7 +3886,7 @@ async function runSimulator(){
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
       if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
-       multiURL.searchParams.set("simVersion","1.5.40");
+       multiURL.searchParams.set("simVersion","1.5.41");
        if(window.IDEFileTabs?.openSimulator(multiURL.href,workspace==="boards"?"boards":"world"))return;
        window.location.href=multiURL.href;
       return;
@@ -3923,8 +3907,8 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino%20Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
-    simulatorURL.searchParams.set("simVersion", "1.5.40");
-    if(window.IDEFileTabs?.openSimulator(simulatorURL.href,"world"))return;
+    simulatorURL.searchParams.set("simVersion", "1.5.41");
+    if(window.IDEFileTabs?.openSimulator(simulatorURL.href,"arduino"))return;
     window.location.href = simulatorURL.href;
 
   }catch(error){
@@ -4863,7 +4847,11 @@ window.IDEEditorBridge = {
     }
     editor.value=file.code||"";
     filename.value=project.name||"project";
+    lastHexUrl=null;
+    if(downloadHexButton){downloadHexButton.disabled=true;downloadHexButton.textContent="Download HEX";}
+    window.renderCompileArtifacts?.([]);
     foldedCode.clear();updateAll();updateBoardControls();updateBoardHint();clearErrorPanel();setStatus("idle");
+    if(consoleBox)consoleBox.textContent="Ready · "+(project.name||"project")+" / "+file.name;
     compileInfo.textContent="Editing "+file.name;
   },
   setProjectLevel(level){setProjectLevel(level,false);},
@@ -4885,10 +4873,10 @@ window.IDEEditorBridge = {
   src="../Guide/Assets/js/Live.js"
 ></script>
 
-<script src="js/ide-tabs.js?v=1.5.40"></script>
+<script src="js/ide-tabs.js?v=1.5.41"></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.40";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.41";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

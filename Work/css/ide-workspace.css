@@ -43,11 +43,11 @@ body{display:flex;flex-direction:column}
 .workspaceFileTabClose{flex:0 0 auto;margin-left:4px;padding:0 3px;border:0;background:transparent;color:#8298ad;font-size:15px;line-height:1}
 .workspaceFileTabClose:hover{background:#72333c;color:#fff}
 .workspaceFileAdd{min-width:66px;justify-content:center;border-style:dashed;color:#8ae7dc}
-#workspaceDeck{display:flex;flex:1 1 auto;min-height:0;overflow:hidden}
+#workspaceDeck{display:grid;grid-template-columns:minmax(360px,.92fr) minmax(0,1.25fr);flex:1 1 auto;min-height:0;overflow:hidden}
+#workspaceArduino{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-right:1px solid #25394d}
 .workspaceView{display:none;flex:1 1 auto;min-width:0;min-height:0}
 .workspaceView.is-active{display:flex}
 .workspaceView[hidden]{display:none!important}
-#workspaceArduino{flex-direction:column;overflow:hidden}
 #workspaceArduino #editorWrap{flex:1 1 auto;height:auto;min-height:0}
 #workspaceArduino #bottomBar{flex:0 0 140px;height:140px}
 .workspaceSimulatorView{position:relative;overflow:hidden;background:#090f18}
@@ -56,5 +56,5 @@ body{display:flex;flex-direction:column}
 .workspaceSimulatorView.has-frame .workspaceFrameEmpty{display:none}
 .workspaceFrameEmpty kbd{display:inline-flex;justify-self:center;padding:3px 7px;border:1px solid #45617a;border-radius:5px;background:#142335;color:#a3eae1}
 #workspaceShell kbd{font-family:inherit}
-@media(max-width:1000px){.ideToolbar{max-height:160px;gap:5px}.ideToolbar #liveCounter{margin-left:4px}#workspaceProjectControls{flex-wrap:wrap}#workspaceProjectHint{flex-basis:100%}.workspaceFileRow{grid-template-columns:repeat(12,minmax(72px,1fr))}}
+@media(max-width:1000px){.ideToolbar{max-height:160px;gap:5px}.ideToolbar #liveCounter{margin-left:4px}#workspaceProjectControls{flex-wrap:wrap}#workspaceProjectHint{flex-basis:100%}.workspaceFileRow{grid-template-columns:repeat(12,minmax(72px,1fr))}#workspaceDeck{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(300px,1fr) minmax(300px,1fr);overflow:auto}#workspaceArduino{border-right:0;border-bottom:1px solid #25394d}}
 @media(max-width:650px){.ideToolbar{max-height:176px;padding:5px;gap:4px}.ideToolbar .ideFileMenu{flex-wrap:wrap}.ideToolbar .ideFileMenu>label{display:none}.ideToolbar #filename{width:110px}.ideToolbar #activeFileName{max-width:95px}.ideToolbar button,.ideToolbar .ideMenu>summary{padding:6px 7px;font-size:11px}.toolbarDivider{display:none}#workspaceMainTabs{min-height:39px;padding:4px}.workspaceMainTab{flex:1;justify-content:center;padding:4px 6px;font-size:11px}.workspaceTabHint{display:none}#workspaceProjectControls{gap:5px;padding:5px}#workspaceProjectControls select{flex:1;min-width:0;max-width:none;font-size:11px}#workspaceProjectControls #pinReferenceButton{padding:5px 8px;font-size:11px}#workspaceFileTabs{max-height:105px;padding:4px}.workspaceFileRow{grid-template-columns:repeat(12,minmax(78px,1fr))}#workspaceArduino #bottomBar{flex-basis:120px;height:120px}}

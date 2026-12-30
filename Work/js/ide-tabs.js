@@ -188,7 +188,7 @@
       const row = document.createElement("div"); row.className = "workspaceFileRow";
       for (const file of files.slice(start, start + 12)) {
         const cell = document.createElement("div"); cell.className = "workspaceFileCell";
-        const button = document.createElement("button"); button.type = "button"; button.role = "tab";
+        const button = document.createElement("button"); button.type = "button"; button.setAttribute("role", "tab");
         button.className = "workspaceFileTab" + (file.id === project.activeId ? " is-active" : "");
         button.setAttribute("aria-selected", String(file.id === project.activeId)); button.title = file.name;
         const name = document.createElement("span"); name.className = "workspaceFileTabName"; name.textContent = file.name;
@@ -229,8 +229,9 @@
       const active = button.dataset.workspace === state.active;
       button.classList.toggle("is-active", active); button.setAttribute("aria-selected", String(active));
     }
+    const panelIds = { arduino: "workspaceArduinoWorld", world: "workspaceWorld", boards: "workspaceBoards" };
     for (const workspace of ["arduino", "world", "boards"]) {
-      const panel = byId("workspace" + workspace[0].toUpperCase() + workspace.slice(1));
+      const panel = byId(panelIds[workspace]);
       const active = workspace === state.active;
       panel.hidden = !active; panel.classList.toggle("is-active", active);
     }
@@ -259,7 +260,7 @@
     if (!project?.files.some(file => file.id === id)) return;
     project.activeId = id;
     applyCurrentFile(); persist();
-    if (state.active === "arduino") byId("editor").focus();
+    byId("editor").focus();
   }
 
   function selectProject(workspace, id, options = {}) {
@@ -268,6 +269,7 @@
     if (!state.projects[workspace][id]) {
       state.projects[workspace][id] = workspace === "arduino" ? freshArduino(id, root.IDEEditorBridge.defaultSketch()) : templateProject(workspace, id, root.IDEEditorBridge.read().pair);
     }
+    resetSimulator(workspace);
     state.active = workspace; state.selected[workspace] = id;
     const project = currentProject(workspace);
     if (options.files) {
@@ -276,7 +278,8 @@
     }
     if (options.config) project.config = options.config;
     if (options.name) project.name = options.name;
-    if (!options.config) root.IDEBuilder?.clear();
+    if (workspace === "arduino" || !project.config) root.IDEBuilder?.clear();
+    else localStorage.setItem("arduino_ide_project_config", JSON.stringify(project.config));
     applyCurrentFile(); persist(); render();
     return project;
   }
@@ -350,6 +353,15 @@
   }
 
   function runInFrame(url, workspace) {
+    if (workspace === "arduino") {
+      const frame = byId("workspaceArduinoFrame");
+      const panel = byId("workspaceArduinoWorld");
+      if (!frame || !panel) return false;
+      captureEditor();
+      frame.src = url;
+      panel.classList.add("has-frame");
+      render(); persist(); return true;
+    }
     const frame = byId(workspace === "boards" ? "workspaceBoardsFrame" : "workspaceWorldFrame");
     const panel = byId(workspace === "boards" ? "workspaceBoards" : "workspaceWorld");
     if (!frame || !panel) return false;
@@ -357,8 +369,18 @@
     render(); persist(); return true;
   }
 
+  function resetSimulator(workspace) {
+    const frameId = workspace === "arduino" ? "workspaceArduinoFrame" : workspace === "boards" ? "workspaceBoardsFrame" : "workspaceWorldFrame";
+    const panelId = workspace === "arduino" ? "workspaceArduinoWorld" : workspace === "boards" ? "workspaceBoards" : "workspaceWorld";
+    const frame = byId(frameId), panel = byId(panelId);
+    if (!frame || !panel) return;
+    frame.src = "about:blank";
+    panel.classList.remove("has-frame");
+  }
+
   function syncWorldProject(id) {
-    const workspace = BOARD_IDS.has(root.WorkbenchTemplates.get(id, true).model) ? "boards" : "world";
+    const model = id === "breadboard" ? "breadboard" : root.WorkbenchTemplates.get(id, true).model;
+    const workspace = BOARD_IDS.has(model) ? "boards" : "world";
     return selectProject(workspace, id);
   }
 
@@ -417,15 +439,19 @@
     document.addEventListener("keydown", event => {
       const target = event.target;
       const editingField = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (event.ctrlKey && !event.altKey && !event.metaKey && /^[123]$/.test(event.key)) {
+      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && /^[123]$/.test(event.key)) {
         event.preventDefault(); selectWorkspace(["arduino", "world", "boards"][Number(event.key) - 1]); return;
       }
+      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key === "Enter") { event.preventDefault(); root.runSimulator(); return; }
+      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === "c") { event.preventDefault(); root.IDEBuilder.compile(); return; }
+      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === "b") { event.preventDefault(); root.IDEBuilder.open(); return; }
       if (event.key === "F5" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.runSimulator(); return; }
       if (event.key === "F4" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.IDEBuilder.compile(); return; }
       if (event.key === "F3" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.IDEBuilder.open(); return; }
-      if (event.ctrlKey && event.key === "Tab") { event.preventDefault(); moveFile(event.shiftKey ? -1 : 1); return; }
-      if (event.key === "Tab" && !editingField && (target.closest?.("#workspaceFileTabs") || target.closest?.("#workspaceMainTabs"))) { event.preventDefault(); moveFile(event.shiftKey ? -1 : 1); }
-    });
+      if (event.ctrlKey && event.altKey && !event.metaKey && !editingField && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+        event.preventDefault(); moveFile(event.key === "ArrowRight" ? 1 : -1);
+      }
+    }, true);
   }
 
   function moveFile(direction) {
@@ -475,5 +501,6 @@
     importProject
   };
 
-  window.addEventListener("load", () => setTimeout(boot, 0));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+  else queueMicrotask(boot);
 })();
