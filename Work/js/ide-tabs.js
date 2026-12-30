@@ -11,6 +11,7 @@
   let state = null;
   let ready = false;
   let busy = false;
+  let simulatorVisible = false;
 
   function safeFileName(raw, fallback = "sketch.ino") {
     let name = String(raw || "").trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/\s+/g, "-").replace(/[. ]+$/, "");
@@ -155,8 +156,32 @@
   function projectOptions() {
     const workspace = state.active;
     const select = byId("worldProjectSelect");
-    if (workspace === "arduino") { select.hidden = true; return; }
-    select.hidden = false;
+    const choices = byId("workspaceProjectChoices");
+    const pairChoices = byId("workspacePairChoices");
+    select.hidden = true;
+    choices.replaceChildren();
+    const addChoice = (label, active, handler, title = "") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "workspaceChoiceButton" + (active ? " is-active" : "");
+      button.textContent = label;
+      button.title = title || label;
+      button.setAttribute("aria-pressed", String(active));
+      button.addEventListener("click", handler);
+      choices.append(button);
+    };
+
+    if (workspace === "arduino") {
+      const project = currentProject("arduino");
+      const selected = state.selected.arduino;
+      byId("projectLevel").value = selected === "esp32" ? "advanced" : "beginner";
+      addChoice("Arduino Uno", selected === "uno", () => root.setProjectLevel("beginner"), "Open the Arduino Uno project");
+      addChoice("ESP32", selected === "esp32", () => root.setProjectLevel("advanced"), "Open the ESP32 project");
+      pairChoices.hidden = true;
+      select.replaceChildren();
+      return;
+    }
+
     select.replaceChildren();
     const items = root.WorkbenchTemplates.catalog.filter(item => workspace === "world" ? WORLD_IDS.has(item.model) : item.model === "lights");
     const groups = new Map();
@@ -175,6 +200,27 @@
       const option = document.createElement("option"); option.value = activeId; option.textContent = "Custom " + (currentProject(workspace)?.model || "") + " project"; select.append(option);
     }
     select.value = state.selected[workspace];
+    for (const option of select.options) {
+      if (!option.value) continue;
+      addChoice(option.textContent, option.value === state.selected[workspace], () => syncWorldProject(option.value));
+    }
+
+    pairChoices.replaceChildren();
+    pairChoices.hidden = false;
+    const pairSelect = byId("boardPair");
+    const project = currentProject(workspace);
+    pairSelect.value = project?.pair || "uno-esp32";
+    for (const option of pairSelect.options) {
+      if (option.hidden) continue;
+      const active = option.value === pairSelect.value;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "workspaceChoiceButton" + (active ? " is-active" : "");
+      button.textContent = option.textContent;
+      button.setAttribute("aria-pressed", String(active));
+      button.addEventListener("click", () => root.setBoardPair(option.value));
+      pairChoices.append(button);
+    }
   }
 
   function renderFileTabs() {
@@ -214,8 +260,6 @@
     if (title && file) { title.textContent = file.name; title.title = file.name; }
     const controls = byId("workspaceProjectControls");
     controls.dataset.workspace = state.active;
-    byId("projectLevel").hidden = state.active !== "arduino";
-    byId("boardPair").hidden = state.active === "arduino";
     byId("boardTabButton").hidden = state.active === "arduino";
     byId("editorControlTarget").hidden = state.active !== "world" || state.selected.world !== "traffic-world";
     const hint = byId("workspaceProjectHint");
@@ -227,20 +271,25 @@
     if (!ready) return;
     for (const button of document.querySelectorAll(".workspaceMainTab")) {
       const active = button.dataset.workspace === state.active;
-      button.classList.toggle("is-active", active); button.setAttribute("aria-selected", String(active));
+      button.classList.toggle("is-active", active); button.setAttribute("aria-pressed", String(active));
     }
     const panelIds = { arduino: "workspaceArduinoWorld", world: "workspaceWorld", boards: "workspaceBoards" };
+    byId("workspaceArduino").hidden = simulatorVisible;
+    byId("workspaceRunBar").hidden = !simulatorVisible;
     for (const workspace of ["arduino", "world", "boards"]) {
       const panel = byId(panelIds[workspace]);
-      const active = workspace === state.active;
+      const active = simulatorVisible && workspace === state.active;
       panel.hidden = !active; panel.classList.toggle("is-active", active);
     }
+    const project = currentProject();
+    const runTitle = byId("workspaceRunTitle");
+    if (runTitle && project) runTitle.textContent = "Running: " + project.name + " · " + (state.active === "arduino" ? (project.id === "esp32" ? "ESP32 simulator" : "Arduino Uno simulator") : state.active === "world" ? "3D world simulator" : "two-board simulator");
     renderFileTabs();
   }
 
   function selectWorkspace(workspace, focus = false) {
     if (!["arduino", "world", "boards"].includes(workspace)) return;
-    captureEditor(); state.active = workspace;
+    captureEditor(); state.active = workspace; simulatorVisible = false;
     if (workspace === "arduino") {
       const id = state.selected.arduino;
       applyCurrentFile();
@@ -258,6 +307,7 @@
     captureEditor();
     const project = currentProject();
     if (!project?.files.some(file => file.id === id)) return;
+    simulatorVisible = false;
     project.activeId = id;
     applyCurrentFile(); persist();
     byId("editor").focus();
@@ -269,7 +319,7 @@
     if (!state.projects[workspace][id]) {
       state.projects[workspace][id] = workspace === "arduino" ? freshArduino(id, root.IDEEditorBridge.defaultSketch()) : templateProject(workspace, id, root.IDEEditorBridge.read().pair);
     }
-    resetSimulator(workspace);
+    resetSimulator(workspace); simulatorVisible = false;
     state.active = workspace; state.selected[workspace] = id;
     const project = currentProject(workspace);
     if (options.files) {
@@ -297,6 +347,7 @@
     const project = normalizeProject(data.project, workspace, data.projectId);
     if (!project) throw new Error("The saved project does not include a valid code file list.");
     if (project.files.length > LIMIT) throw new Error("A project can contain no more than 48 code files.");
+    resetSimulator(workspace); simulatorVisible = false;
     state.projects[workspace][project.id] = project;
     state.active = workspace; state.selected[workspace] = project.id;
     if (project.config) localStorage.setItem("arduino_ide_project_config", JSON.stringify(project.config));
@@ -360,13 +411,19 @@
       captureEditor();
       frame.src = url;
       panel.classList.add("has-frame");
+      simulatorVisible = true;
       render(); persist(); return true;
     }
     const frame = byId(workspace === "boards" ? "workspaceBoardsFrame" : "workspaceWorldFrame");
     const panel = byId(workspace === "boards" ? "workspaceBoards" : "workspaceWorld");
     if (!frame || !panel) return false;
-    captureEditor(); state.active = workspace; frame.src = url; panel.classList.add("has-frame");
+    captureEditor(); state.active = workspace; simulatorVisible = true; frame.src = url; panel.classList.add("has-frame");
     render(); persist(); return true;
+  }
+
+  function returnToEditor() {
+    simulatorVisible = false;
+    render();
   }
 
   function resetSimulator(workspace) {
@@ -391,6 +448,18 @@
       if (!ready || busy) return result;
       if (level === "advanced" || level === "beginner") return selectProject("arduino", level === "advanced" ? "esp32" : "uno");
       if (level === "intermediate") return selectWorkspace(state.active === "world" ? "world" : "boards");
+      return result;
+    };
+
+    const originalSetPair = root.setBoardPair;
+    root.setBoardPair = function (pair) {
+      const result = originalSetPair(pair);
+      if (ready && !busy && state.active !== "arduino") {
+        resetSimulator(state.active); simulatorVisible = false;
+        const project = currentProject();
+        if (project) project.pair = root.IDEEditorBridge.read().pair;
+        persist(); render();
+      }
       return result;
     };
 
@@ -428,38 +497,7 @@
     byId("workspaceMainTabs").addEventListener("click", event => {
       const button = event.target.closest("[data-workspace]"); if (button) selectWorkspace(button.dataset.workspace);
     });
-    byId("workspaceMainTabs").addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const tabs = [...byId("workspaceMainTabs").querySelectorAll("[data-workspace]")];
-      const i = tabs.indexOf(document.activeElement);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
-      tabs[next].focus(); tabs[next].click();
-    });
-    document.addEventListener("keydown", event => {
-      const target = event.target;
-      const editingField = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && /^[123]$/.test(event.key)) {
-        event.preventDefault(); selectWorkspace(["arduino", "world", "boards"][Number(event.key) - 1]); return;
-      }
-      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key === "Enter") { event.preventDefault(); root.runSimulator(); return; }
-      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === "c") { event.preventDefault(); root.IDEBuilder.compile(); return; }
-      if (event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === "b") { event.preventDefault(); root.IDEBuilder.open(); return; }
-      if (event.key === "F5" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.runSimulator(); return; }
-      if (event.key === "F4" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.IDEBuilder.compile(); return; }
-      if (event.key === "F3" && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); root.IDEBuilder.open(); return; }
-      if (event.ctrlKey && event.altKey && !event.metaKey && !editingField && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
-        event.preventDefault(); moveFile(event.key === "ArrowRight" ? 1 : -1);
-      }
-    }, true);
-  }
-
-  function moveFile(direction) {
-    const project = currentProject();
-    if (!project?.files.length) return;
-    const index = project.files.findIndex(file => file.id === project.activeId);
-    const next = (index + direction + project.files.length) % project.files.length;
-    activateFile(project.files[next].id);
+    byId("workspaceBackToCode").addEventListener("click", returnToEditor);
   }
 
   function boot() {
@@ -491,6 +529,7 @@
     compileFiles: fileList,
     sourceForBoard,
     openSimulator: runInFrame,
+    returnToEditor,
     newFile: addFile,
     closeFile: removeFile,
     activateFile,
