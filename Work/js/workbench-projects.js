@@ -3,11 +3,11 @@
 const params=new URLSearchParams(location.search);
 if(window.WorkbenchPageType&&!params.get("gse1")){
  document.querySelector(".exampleStatus").textContent="Open this workspace from the editor after creating and simulating a project.";
+ document.querySelector(".exampleStatus").hidden=false;
  document.querySelector(".stage").hidden=true;
  document.querySelector(".stageFooter").hidden=true;
  document.querySelector(".diagnostics").hidden=true;
  document.querySelector(".sceneHint").hidden=true;
- document.querySelector(".examplePicker").hidden=true;
  document.querySelector(".workbenchHeader button").onclick=()=>{location.href=new URL("Arduino%20Code.html",location.href).href;};
  return;
 }
@@ -225,7 +225,7 @@ for(const node of [1,2]){
  const frame=frames[node];
  frame.addEventListener("load",()=>sendInputs(node,true));
  const url=new URL("Arduino%20Uno.html",location.href);
- for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.38"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({gse:params.get("gse"+node)||"",board:node===1?(espA?"esp32:esp32:esp32":"arduino:avr:uno"):board2,node,embed:"1",simVersion:"1.5.49"}))url.searchParams.set(k,v);
  frame.src=url.href;
 }
 if(example.id==="lights-fade"){
@@ -266,38 +266,6 @@ window.addEventListener("message",event=>{
   const other=Number(d.node)===1?2:1;
   frames[other].contentWindow.postMessage({type:"GSE_SOFTSERIAL_RX",text:d.text},location.origin);
  }
-});
-const picker=document.getElementById("exampleChoice"),exampleStatus=document.getElementById("exampleStatus");
-const pickerCatalog=window.WorkbenchPageType==="arm"?WorkbenchTemplates.catalog.filter(e=>e.model==="arm"):
- window.WorkbenchPageType==="car"||trafficMode?WorkbenchTemplates.catalog.filter(e=>["car","rover","train"].includes(e.model)):WorkbenchTemplates.catalog;
-for(const group of [...new Set(pickerCatalog.map(e=>e.group))]){
- const opt=document.createElement("optgroup");opt.label=group;
- for(const item of pickerCatalog.filter(e=>e.group===group)){
-  const o=document.createElement("option");o.value=item.id;o.textContent=item.name;opt.append(o);
- }
- picker.append(opt);
-}
-picker.value=example.id;
-function describe(){exampleStatus.textContent=WorkbenchTemplates.get(picker.value,esp).description;}
-picker.addEventListener("change",describe);describe();
-document.getElementById("loadExampleButton").addEventListener("click",async e=>{
- const button=e.currentTarget;
- if(!navigator.onLine||localStorage.getItem("workspace")==="on"){exampleStatus.textContent="Loading a new simulation requires an online workspace.";return;}
- const template=WorkbenchTemplates.get(picker.value,esp);
-  const api=GSEConfig.apiBase;
- button.disabled=true;exampleStatus.textContent="Preparing both sketches…";
- try{
-  const tokens=await Promise.all(template.sketches.map(async(code,i)=>{
-   const response=await fetch(api+"/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name:template.id+"-board-"+(i+1),board:i===0?"arduino:avr:uno":board2})});
-   const data=await response.json();if(!response.ok||!data.success||!data.token)throw new Error(data.error||data.output||"Could not create simulation.");
-   return data.token;
-  }));
-  const url=new URL(location.href);
-  // Catalog sketches use the default Uno connections on board A.
-  url.searchParams.delete("cfg");url.searchParams.set("board1","arduino:avr:uno");
-  url.searchParams.set("gse1",tokens[0]);url.searchParams.set("gse2",tokens[1]);url.searchParams.set("model",template.model);url.searchParams.set("example",template.id);
-  location.replace(url.href);
- }catch(error){exampleStatus.textContent="Could not load example: "+error.message;button.disabled=false;}
 });
 const configs={
  car:[["pwm",1,5,4],["pwm",2,esp?25:6,esp?26:4]],

@@ -4,14 +4,14 @@
 
   const STORAGE_KEY = "arduino_ide_workspace_tabs_v1";
   const LIMIT = 48;
-  const WORLD_IDS = new Set(["car", "rover", "train", "arm"]);
+  const BASE_WORLD_IDS = ["traffic-world", "train-rail", "arm-cargo"];
   const BOARD_IDS = new Set(["lights", "breadboard"]);
   const byId = id => document.getElementById(id);
   const makeId = () => "file-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
   let state = null;
   let ready = false;
   let busy = false;
-  let simulatorVisible = false;
+  let saveTimer = 0;
 
   function safeFileName(raw, fallback = "sketch.ino") {
     let name = String(raw || "").trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/\s+/g, "-").replace(/[. ]+$/, "");
@@ -87,11 +87,10 @@
     }
     if (!projects.arduino.uno) projects.arduino.uno = freshArduino("uno", arduinoId === "uno" ? live.code : localStorage.getItem("arduino_code"), localStorage.getItem("arduino_name"));
     if (!projects.arduino.esp32) projects.arduino.esp32 = freshArduino("esp32", arduinoId === "esp32" ? live.code : root.IDEEditorBridge.defaultSketch(), localStorage.getItem("arduino_name"));
-    const oldExample = live.example || "traffic-world";
-    const initialWorld = WORLD_IDS.has(live.project) ? oldExample : "traffic-world";
-    const initialBoard = BOARD_IDS.has(live.project) ? oldExample : "lights-buttons";
+    const initialWorld = live.project === "train" ? "train-rail" : live.project === "arm" ? "arm-cargo" : "traffic-world";
+    const initialBoard = BOARD_IDS.has(live.project) && (live.example === "breadboard" || /^lights-/.test(live.example || "")) ? live.example : "lights-buttons";
     for (const item of root.WorkbenchTemplates.catalog) {
-      if (WORLD_IDS.has(item.model) && !projects.world[item.id]) projects.world[item.id] = templateProject("world", item.id, live.pair);
+      if (BASE_WORLD_IDS.includes(item.id) && !projects.world[item.id]) projects.world[item.id] = templateProject("world", item.id, live.pair);
       if (item.model === "lights" && !projects.boards[item.id]) projects.boards[item.id] = templateProject("boards", item.id, live.pair);
     }
     if (!projects.boards.breadboard) projects.boards.breadboard = templateProject("boards", "breadboard", live.pair);
@@ -183,7 +182,10 @@
     }
 
     select.replaceChildren();
-    const items = root.WorkbenchTemplates.catalog.filter(item => workspace === "world" ? WORLD_IDS.has(item.model) : item.model === "lights");
+    const worldNames = { "traffic-world": "Car project", "train-rail": "Train project", "arm-cargo": "Robot arm project" };
+    const items = workspace === "world"
+      ? BASE_WORLD_IDS.map(id => ({ ...root.WorkbenchTemplates.catalog.find(item => item.id === id), name: worldNames[id], group: "3D projects" })).filter(item => item.id)
+      : root.WorkbenchTemplates.catalog.filter(item => item.model === "lights");
     const groups = new Map();
     for (const item of items) {
       const groupName = workspace === "world" ? item.group : "Two-board projects";
@@ -254,7 +256,7 @@
     const add = document.createElement("button"); add.type = "button"; add.className = "workspaceFileTab workspaceFileAdd";
     add.textContent = files.length >= LIMIT ? "48 / 48 files" : "+ New file"; add.disabled = files.length >= LIMIT;
     add.title = files.length >= LIMIT ? "This project already has four rows of 12 files" : "Add a code file to this project";
-    add.addEventListener("click", newFile); host.append(add);
+    add.addEventListener("click", addFile); host.append(add);
     const file = currentFile();
     const title = byId("activeFileName");
     if (title && file) { title.textContent = file.name; title.title = file.name; }
@@ -273,23 +275,13 @@
       const active = button.dataset.workspace === state.active;
       button.classList.toggle("is-active", active); button.setAttribute("aria-pressed", String(active));
     }
-    const panelIds = { arduino: "workspaceArduinoWorld", world: "workspaceWorld", boards: "workspaceBoards" };
-    byId("workspaceArduino").hidden = simulatorVisible;
-    byId("workspaceRunBar").hidden = !simulatorVisible;
-    for (const workspace of ["arduino", "world", "boards"]) {
-      const panel = byId(panelIds[workspace]);
-      const active = simulatorVisible && workspace === state.active;
-      panel.hidden = !active; panel.classList.toggle("is-active", active);
-    }
-    const project = currentProject();
-    const runTitle = byId("workspaceRunTitle");
-    if (runTitle && project) runTitle.textContent = "Running: " + project.name + " · " + (state.active === "arduino" ? (project.id === "esp32" ? "ESP32 simulator" : "Arduino Uno simulator") : state.active === "world" ? "3D world simulator" : "two-board simulator");
+    byId("workspaceArduino").hidden = false;
     renderFileTabs();
   }
 
   function selectWorkspace(workspace, focus = false) {
     if (!["arduino", "world", "boards"].includes(workspace)) return;
-    captureEditor(); state.active = workspace; simulatorVisible = false;
+    captureEditor(); state.active = workspace;
     if (workspace === "arduino") {
       const id = state.selected.arduino;
       applyCurrentFile();
@@ -307,7 +299,6 @@
     captureEditor();
     const project = currentProject();
     if (!project?.files.some(file => file.id === id)) return;
-    simulatorVisible = false;
     project.activeId = id;
     applyCurrentFile(); persist();
     byId("editor").focus();
@@ -319,7 +310,6 @@
     if (!state.projects[workspace][id]) {
       state.projects[workspace][id] = workspace === "arduino" ? freshArduino(id, root.IDEEditorBridge.defaultSketch()) : templateProject(workspace, id, root.IDEEditorBridge.read().pair);
     }
-    resetSimulator(workspace); simulatorVisible = false;
     state.active = workspace; state.selected[workspace] = id;
     const project = currentProject(workspace);
     if (options.files) {
@@ -347,7 +337,6 @@
     const project = normalizeProject(data.project, workspace, data.projectId);
     if (!project) throw new Error("The saved project does not include a valid code file list.");
     if (project.files.length > LIMIT) throw new Error("A project can contain no more than 48 code files.");
-    resetSimulator(workspace); simulatorVisible = false;
     state.projects[workspace][project.id] = project;
     state.active = workspace; state.selected[workspace] = project.id;
     if (project.config) localStorage.setItem("arduino_ide_project_config", JSON.stringify(project.config));
@@ -404,35 +393,15 @@
   }
 
   function runInFrame(url, workspace) {
-    if (workspace === "arduino") {
-      const frame = byId("workspaceArduinoFrame");
-      const panel = byId("workspaceArduinoWorld");
-      if (!frame || !panel) return false;
-      captureEditor();
-      frame.src = url;
-      panel.classList.add("has-frame");
-      simulatorVisible = true;
-      render(); persist(); return true;
+    captureEditor();
+    persist();
+    try {
+      root.location.assign(url);
+      return true;
+    } catch (error) {
+      console.error("Could not open the simulator page:", error);
+      return false;
     }
-    const frame = byId(workspace === "boards" ? "workspaceBoardsFrame" : "workspaceWorldFrame");
-    const panel = byId(workspace === "boards" ? "workspaceBoards" : "workspaceWorld");
-    if (!frame || !panel) return false;
-    captureEditor(); state.active = workspace; simulatorVisible = true; frame.src = url; panel.classList.add("has-frame");
-    render(); persist(); return true;
-  }
-
-  function returnToEditor() {
-    simulatorVisible = false;
-    render();
-  }
-
-  function resetSimulator(workspace) {
-    const frameId = workspace === "arduino" ? "workspaceArduinoFrame" : workspace === "boards" ? "workspaceBoardsFrame" : "workspaceWorldFrame";
-    const panelId = workspace === "arduino" ? "workspaceArduinoWorld" : workspace === "boards" ? "workspaceBoards" : "workspaceWorld";
-    const frame = byId(frameId), panel = byId(panelId);
-    if (!frame || !panel) return;
-    frame.src = "about:blank";
-    panel.classList.remove("has-frame");
   }
 
   function syncWorldProject(id) {
@@ -444,18 +413,20 @@
   function wrapLegacyActions() {
     const originalSetLevel = root.setProjectLevel;
     root.setProjectLevel = function (level, persistLevel = true) {
+      if (ready && !busy && (level === "advanced" || level === "beginner")) {
+        return selectProject("arduino", level === "advanced" ? "esp32" : "uno");
+      }
       const result = originalSetLevel(level, persistLevel);
       if (!ready || busy) return result;
-      if (level === "advanced" || level === "beginner") return selectProject("arduino", level === "advanced" ? "esp32" : "uno");
       if (level === "intermediate") return selectWorkspace(state.active === "world" ? "world" : "boards");
       return result;
     };
 
     const originalSetPair = root.setBoardPair;
     root.setBoardPair = function (pair) {
+      if (ready && !busy) captureEditor();
       const result = originalSetPair(pair);
       if (ready && !busy && state.active !== "arduino") {
-        resetSimulator(state.active); simulatorVisible = false;
         const project = currentProject();
         if (project) project.pair = root.IDEEditorBridge.read().pair;
         persist(); render();
@@ -497,15 +468,43 @@
     byId("workspaceMainTabs").addEventListener("click", event => {
       const button = event.target.closest("[data-workspace]"); if (button) selectWorkspace(button.dataset.workspace);
     });
-    byId("workspaceBackToCode").addEventListener("click", returnToEditor);
+    const editor = byId("editor");
+    editor.addEventListener("input", () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(captureEditor, 180);
+    });
+    editor.addEventListener("blur", captureEditor);
+    root.addEventListener("pagehide", captureEditor);
+    root.addEventListener("beforeunload", captureEditor);
+  }
+
+  function showBootError(error) {
+    const hint = byId("workspaceProjectHint");
+    const message = error instanceof Error ? error.message : String(error || "Unknown startup error");
+    console.error("IDE workspace failed to initialize:", error);
+    if (hint) {
+      hint.textContent = "Workspace startup failed: " + message;
+      hint.title = error?.stack || message;
+      hint.dataset.state = "error";
+      hint.style.color = "#ff9b9b";
+    }
   }
 
   function boot() {
-    if (ready || !root.IDEEditorBridge || !byId("editor")) return;
-    state = createState(); ready = true;
-    if (!["arduino", "world", "boards"].includes(state.active)) state.active = "arduino";
-    wrapLegacyActions();
-    applyCurrentFile(); render(); persist();
+    if (ready) return;
+    if (!root.IDEEditorBridge || !root.WorkbenchTemplates || !byId("editor")) return;
+    try {
+      state = createState();
+      if (!["arduino", "world", "boards"].includes(state.active)) state.active = "arduino";
+      wrapLegacyActions();
+      ready = true;
+      applyCurrentFile();
+      render();
+      persist();
+    } catch (error) {
+      ready = false;
+      showBootError(error);
+    }
   }
 
   root.IDEFileTabs = {
@@ -529,7 +528,6 @@
     compileFiles: fileList,
     sourceForBoard,
     openSimulator: runInFrame,
-    returnToEditor,
     newFile: addFile,
     closeFile: removeFile,
     activateFile,
@@ -542,4 +540,4 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
   else queueMicrotask(boot);
-})();
+})(window);

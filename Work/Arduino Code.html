@@ -585,9 +585,9 @@ header::-webkit-scrollbar{
 #consoleHeader{background:#152237}
 #console{background:#0b1220}
 </style>
-<link rel="stylesheet" href="css/ide-builder.css?v=1.5.42">
-<link rel="stylesheet" href="css/board-pins.css?v=1.5.42">
-<link rel="stylesheet" href="css/ide-workspace.css?v=1.5.42">
+<link rel="stylesheet" href="css/ide-builder.css?v=1.5.49">
+<link rel="stylesheet" href="css/board-pins.css?v=1.5.49">
+<link rel="stylesheet" href="css/ide-workspace.css?v=1.5.49">
 </head>
 <body>
 
@@ -734,10 +734,6 @@ header::-webkit-scrollbar{
     <span id="workspaceProjectHint" role="status"></span>
   </div>
   <div id="workspaceFileTabs" role="tablist" aria-label="Project files"></div>
-  <div id="workspaceRunBar" hidden>
-    <button type="button" id="workspaceBackToCode">← Back to code</button>
-    <span id="workspaceRunTitle">Simulator</span>
-  </div>
   <div id="workspaceDeck">
     <section id="workspaceArduino" class="workspaceCodePanel" aria-label="Code editor for selected project">
       <div id="editorWrap">
@@ -759,18 +755,6 @@ header::-webkit-scrollbar{
         <div id="compileArtifacts" aria-label="Compiled build files" hidden></div>
       </div>
     </section>
-    <section id="workspaceArduinoWorld" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabArduino" hidden>
-      <iframe id="workspaceArduinoFrame" title="Arduino Uno or ESP32 2D simulator" src="about:blank"></iframe>
-      <div class="workspaceFrameEmpty" id="workspaceArduinoEmpty">Click Run to open the 2D board and breadboard workbench with OLEDs, sensors, solar power, and servo controls.</div>
-    </section>
-    <section id="workspaceWorld" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabWorld" hidden>
-      <iframe id="workspaceWorldFrame" title="3D World simulator" src="about:blank"></iframe>
-      <div class="workspaceFrameEmpty" id="workspaceWorldEmpty">Choose a world project, then click Run.</div>
-    </section>
-    <section id="workspaceBoards" class="workspaceView workspaceSimulatorView" role="tabpanel" aria-labelledby="mainTabBoards" hidden>
-      <iframe id="workspaceBoardsFrame" title="Two board simulator" src="about:blank"></iframe>
-      <div class="workspaceFrameEmpty" id="workspaceBoardsEmpty">Choose a two-board project, then click Run.</div>
-    </section>
   </div>
 </main>
 <div id="codeBlocksOverlay" class="code-blocks-overlay">
@@ -784,14 +768,14 @@ header::-webkit-scrollbar{
     <iframe src="Code%20Blocks.html" id="codeBlocksFrame"></iframe>
 
 </div>
-<script src="js/gse-config.js?v=1.5.42"></script>
-<script src="js/workbench-templates.js?v=1.5.42"></script>
-<script src="js/ide-projects.js?v=1.5.42"></script>
-<script src="js/board-pins.js?v=1.5.42"></script>
-<script src="js/ide-builder.js?v=1.5.42"></script>
-<script src="js/compile-client.js?v=1.5.42"></script>
-<script src="js/ide-esp32-examples.js?v=1.5.42"></script>
-<script src="js/ide-menus.js?v=1.5.42"></script>
+<script src="js/gse-config.js?v=1.5.49"></script>
+<script src="js/workbench-templates.js?v=1.5.49"></script>
+<script src="js/ide-projects.js?v=1.5.49"></script>
+<script src="js/board-pins.js?v=1.5.49"></script>
+<script src="js/ide-builder.js?v=1.5.49"></script>
+<script src="js/compile-client.js?v=1.5.49"></script>
+<script src="js/ide-esp32-examples.js?v=1.5.49"></script>
+<script src="js/ide-menus.js?v=1.5.49"></script>
 <script>
 // Populate the editor menu from the same catalog as the workbench.
 {
@@ -3891,7 +3875,7 @@ async function runSimulator(){
       multiURL.searchParams.set("model",selectedWorkbenchProject);
       multiURL.searchParams.set("example",selectedWorkbenchExample);
       if(built)multiURL.searchParams.set("cfg",JSON.stringify(built));
-       multiURL.searchParams.set("simVersion","1.5.42");
+       multiURL.searchParams.set("simVersion","1.5.49");
        if(window.IDEFileTabs?.openSimulator(multiURL.href,workspace==="boards"?"boards":"world"))return;
        window.location.href=multiURL.href;
       return;
@@ -3912,8 +3896,7 @@ async function runSimulator(){
     const simulatorURL = new URL("Arduino%20Uno.html", window.location.href);
     simulatorURL.searchParams.set("gse", token);
     simulatorURL.searchParams.set("board", selectedBoard);
-    simulatorURL.searchParams.set("simVersion", "1.5.42");
-    simulatorURL.searchParams.set("embed", "1");
+    simulatorURL.searchParams.set("simVersion", "1.5.49");
     if(window.IDEFileTabs?.openSimulator(simulatorURL.href,"arduino"))return;
     window.location.href = simulatorURL.href;
 
@@ -4879,10 +4862,10 @@ window.IDEEditorBridge = {
   src="../Guide/Assets/js/Live.js"
 ></script>
 
-<script src="js/ide-tabs.js?v=1.5.42"></script>
+<script src="js/ide-tabs.js?v=1.5.49"></script>
 
 <script>
-const EDITOR_OFFLINE_CACHE_VERSION = "1.5.42";
+const EDITOR_OFFLINE_CACHE_VERSION = "1.5.49";
 let editorWorkspacePending = false;
 let editorWorkspaceToastTimer = null;
 

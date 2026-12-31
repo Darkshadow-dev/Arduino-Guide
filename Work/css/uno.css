@@ -574,34 +574,36 @@ body{background:#17191d;font-family:Arial,Helvetica,sans-serif;color:#fff}
 
 /* END FILE: Uno simulator stylesheet */
 
-/* Compact board view inside the two-board workbench */
-.workbench-embed #backButton,.workbench-embed .workbenchTitle,.workbench-embed #simulatorMobileHint{display:none!important}
-.workbench-embed #workspace{position:fixed;inset:0;width:100%;height:100%;display:block;border:0;border-radius:0;overflow:auto}
-.workbench-embed #simulator{width:100%;min-width:0;height:640px;overflow:hidden}
-.workbench-embed #simulatorStatus{position:absolute;top:44px;left:12px;margin:0;width:auto;max-width:calc(100% - 24px);padding:5px 8px;font-size:10px}
-.workbench-embed #arduinoUno{top:91px;width:500px;height:390px;transform:translateX(-50%) scale(.62);transform-origin:top center}
-.workbench-embed #breadboard{top:352px;width:620px;height:470px;transform:translateX(-50%) scale(.55);transform-origin:top center}
-.workbench-embed #consoleSidebar{position:fixed;top:6px;left:8px;width:auto;height:auto;max-height:85vh;padding:0;z-index:500;display:block;overflow:auto}
-.workbench-embed #consoleSidebar[aria-expanded="true"]{position:fixed;top:6px;left:8px;width:min(290px,calc(100vw - 16px));height:auto}
-.workbench-embed #consoleSidebar[aria-expanded="false"] #consoleToggle{height:34px;flex-direction:row;padding:6px 9px}
+/* Embedded simulator keeps its own console, Back button, and component drawer. */
+.workbench-embed .workbenchTitle,.workbench-embed #simulatorMobileHint{display:none!important}
+.workbench-embed.workbench-frame #backButton{display:none!important}
+.workbench-embed #workspace{position:fixed;inset:0;width:100%;height:100%;display:block;border:0;border-radius:0;overflow:auto;scrollbar-gutter:stable}
+.workbench-embed #simulator{width:100%;min-width:0;min-height:920px;height:max(920px,100dvh);overflow:hidden}
+.workbench-embed #backButton{position:fixed;top:7px;left:108px;z-index:510;min-height:36px;padding:6px 11px;border-color:#4b7580;border-radius:9px;background:#18313d;color:#eaffff;font-size:12px;box-shadow:0 6px 18px #0005}
+.workbench-embed body.console-open #backButton{left:310px}
+.workbench-embed #simulatorStatus{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:490;width:min(310px,calc(100vw - 300px));min-width:150px;max-width:310px;margin:0;padding:8px 11px;font-size:11px}
+.workbench-embed #arduinoUno{top:clamp(60px,4.5vw,86px);width:500px;height:390px;transform:translateX(-50%) scale(.96);transform-origin:top center}
+.workbench-embed #breadboard{top:clamp(440px,29vw,520px);width:620px;height:470px;transform:translateX(-50%) scale(.92);transform-origin:top center}
+.workbench-embed #consoleSidebar{position:fixed;top:6px;left:8px;width:auto;height:auto;max-height:calc(100dvh - 12px);padding:0;z-index:500;display:block;overflow:visible}
+.workbench-embed #consoleSidebar[aria-expanded="false"]{width:auto;height:auto;overflow:visible}
+.workbench-embed #consoleSidebar[aria-expanded="true"]{position:fixed;top:6px;left:8px;width:min(290px,calc(100vw - 16px));height:min(650px,calc(100dvh - 12px));max-height:calc(100dvh - 12px);overflow:auto}
+.workbench-embed #consoleSidebar[aria-expanded="false"] #consoleToggle{width:auto;height:36px;min-height:36px;flex-direction:row;padding:6px 10px}
 .workbench-embed #consoleSidebar[aria-expanded="false"] .consoleToggleLabel{writing-mode:horizontal-tb;transform:none}
-.workbench-embed #controlsToggle{position:fixed;display:block;top:6px;right:8px;z-index:501;min-height:34px}
-.workbench-embed #simulatorSidebar{position:fixed;top:46px;right:8px;bottom:8px;width:min(320px,calc(100vw - 16px));height:auto;max-height:none;transform:translateX(calc(100% + 20px));z-index:450}
-.workbench-embed body.simulator-controls-open #simulatorSidebar{transform:translateX(0)}
-@media(max-width:370px){
-  .workbench-embed #arduinoUno{transform:translateX(-50%) scale(.52)}
-  .workbench-embed #breadboard{top:310px;transform:translateX(-50%) scale(.48)}
-}
-
-/* Board controls live in the parent workbench header. */
-.workbench-embed #consoleSidebar[aria-expanded="false"],.workbench-embed #controlsToggle{display:none!important}
-.workbench-embed #consoleSidebar[aria-expanded="true"]{z-index:500;max-height:calc(100% - 12px);overflow:auto}
-.workbench-embed #consolePanel{height:auto;min-height:0}
+.workbench-embed #consolePanel{height:auto;min-height:0;max-height:calc(100dvh - 70px)}
+.workbench-embed #controlsToggle{position:fixed;display:block;top:6px;right:8px;z-index:501;min-height:36px;padding:6px 10px;border:1px solid #4b7580;border-radius:9px;background:#18313d;color:#eaffff;font-size:12px;font-weight:700;box-shadow:0 6px 18px #0005}
+.workbench-embed #simulatorSidebar{position:fixed;top:48px;right:8px;bottom:8px;width:min(320px,calc(100vw - 16px));height:auto;max-height:none;transform:translateX(calc(100% + 20px));z-index:450}
 .workbench-embed #simulatorSidebar{visibility:hidden}
-.workbench-embed body.simulator-controls-open #simulatorSidebar{visibility:visible}
-.workbench-embed #simulatorStatus{top:12px;left:12px}
-.workbench-embed #arduinoUno{top:55px}
-.workbench-embed #breadboard{top:310px}
-@media(max-width:370px){.workbench-embed #breadboard{top:275px}}
-
-.workbench-embed #simulator{height:590px}
+.workbench-embed body.simulator-controls-open #simulatorSidebar{transform:translateX(0);visibility:visible}
+@media(max-height:680px){
+  .workbench-embed #simulator{min-height:820px;height:820px}
+  .workbench-embed #arduinoUno{top:55px;transform:translateX(-50%) scale(.90)}
+  .workbench-embed #breadboard{top:405px;transform:translateX(-50%) scale(.82)}
+}
+@media(max-width:1400px) and (min-width:701px){
+  .workbench-embed #arduinoUno{transform:translateX(-50%) scale(.84)}
+  .workbench-embed #breadboard{transform:translateX(-50%) scale(.80)}
+}
+@media(max-width:700px){
+  .workbench-embed #arduinoUno{transform:translateX(-50%) scale(.68)}
+  .workbench-embed #breadboard{top:360px;transform:translateX(-50%) scale(.62)}
+}

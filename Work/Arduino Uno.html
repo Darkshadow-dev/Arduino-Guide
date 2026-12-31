@@ -6,17 +6,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" type="image/png" href="../Assets/Images/Website-Guide.png">
 <title>Arduino Uno Simulator</title>
-<script src="js/gse-config.js?v=1.5.38"></script>
-<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("workbench-embed");</script>
-<link rel="stylesheet" href="css/uno.css?v=1.5.38">
+<script src="js/gse-config.js?v=1.5.49"></script>
+<script>
+const isWorkbenchEmbed=new URLSearchParams(location.search).get("embed")==="1";
+if(isWorkbenchEmbed)document.documentElement.classList.add("workbench-embed");
+if(isWorkbenchEmbed&&window.parent!==window)document.documentElement.classList.add("workbench-frame");
+</script>
+<script>
+function backToEditor(){
+    const embedded=new URLSearchParams(location.search).get("embed")==="1";
+    if(embedded&&window.parent!==window){
+        window.parent.postMessage({type:"GSE_EDITOR_BACK"},location.origin);
+        return;
+    }
+    if(embedded){
+        location.href=new URL("Arduino%20Code.html",location.href).href;
+        return;
+    }
+    if(history.length>1){history.back();return;}
+    location.href=new URL("../Arduino%20Guide.html",location.href).href;
+}
+</script>
+<link rel="stylesheet" href="css/uno.css?v=1.5.49">
 <style>
 #oled16Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#061313}
-html.workbench-embed #backButton{display:none}
 </style>
 </head>
 <body>
 
-<button id="backButton" onclick="history.back()">← Back</button>
+<button id="backButton" type="button" onclick="backToEditor()">← Back to code</button>
 
 <aside id="simulatorMobileHint" role="status" hidden>
     <span>Designed for computers. On mobile, swipe to pan around the workbench; landscape gives you more space.</span>
@@ -615,7 +633,7 @@ function toggleConsoleSidebar(){
     toggle.setAttribute("aria-expanded",String(expanded));
     panel.hidden=!expanded;
     workspace.classList.toggle("console-expanded",expanded);
-    document.getElementById("backButton").hidden=expanded;
+    document.body.classList.toggle("console-open",expanded);
     toggle.querySelector(".consoleToggleLabel").textContent=expanded?"Close console":"Console";
     notifyWorkbenchPanel("console",expanded);
 }
@@ -2056,6 +2074,8 @@ function applyBoardProfile(){
     if(chip)chip.innerHTML=esp32?"ESP32<br>DUAL-CORE MCU":"ATMEGA328P<br>MICROCONTROLLER";
     const pinTitle=document.querySelector(".pinHeaderTitle");
     if(pinTitle)pinTitle.textContent=esp32?"GPIO PINS • BASIC PROFILE":"DIGITAL PINS • 2–13";
+    const simulatorVersion=document.getElementById("simulatorVersion");
+    if(simulatorVersion)simulatorVersion.textContent=esp32?"GSE SIMULATOR • ESP32":"GSE SIMULATOR • UNO";
     document.title=esp32?"ESP32 Basics Simulator":"Arduino Uno Simulator";
     document.querySelectorAll("#sensorLab input[type=range][id^=sensor]").forEach(input=>{
         const max=getAnalogMaximum();
